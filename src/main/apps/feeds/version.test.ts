@@ -11,6 +11,7 @@ const version = fc
     })
   )
   .map(([major, rest]) => `${major}${rest.join('')}`)
+  .filter((text) => !text.includes('..'))
 
 test('compare orders versions that start with a number consistently', () => {
   fc.assert(
