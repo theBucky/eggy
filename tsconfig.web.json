@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/renderer", "src/shared"],
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.svelte", "src/shared"],
   "compilerOptions": {
     "lib": ["esnext", "dom"],
     "types": ["svelte", "vite/client"],

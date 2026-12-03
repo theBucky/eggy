@@ -11,8 +11,7 @@
     "hooks": "$primitives/hooks",
     "lib": "$primitives"
   },
-  "typescript": true,
-  "registry": "https://shadcn-svelte.com/registry",
+  "typescript": { "config": "tsconfig.web.json" },
   "style": "mira",
   "iconLibrary": "tabler",
   "menuColor": "default-translucent",

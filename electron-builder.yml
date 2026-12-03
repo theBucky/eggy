@@ -1,7 +1,4 @@
 appId: com.revolt.eggy
-productName: eggy
-directories:
-  buildResources: build
 files:
   - out/**
 electronLanguages: en
