@@ -42,7 +42,7 @@ const LAYERS: Layer[] = [
   }
 ]
 
-const NODE_ONLY = new Set([...builtinModules, 'electron', 'original-fs', '@electron-toolkit/utils'])
+const NODE_ONLY = new Set([...builtinModules, 'electron', 'original-fs'])
 
 const REPO = resolve(import.meta.dirname, '../../..')
 

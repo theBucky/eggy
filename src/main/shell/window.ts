@@ -1,7 +1,6 @@
 import { app, BrowserWindow, nativeTheme, shell, type Rectangle } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { is } from '@electron-toolkit/utils'
 import * as z from 'zod'
 import { installContextMenu } from './menu'
 import { resizer, type Resizer } from './resizer'
@@ -79,7 +78,7 @@ export function createWindow(): MainWindow {
     return { action: 'deny' }
   })
 
-  if (is.dev && process.env.ELECTRON_RENDERER_URL) {
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
     window.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
     window.loadFile(join(import.meta.dirname, '../renderer/index.html'))

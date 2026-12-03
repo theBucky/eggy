@@ -1,5 +1,4 @@
-import { Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
-import { is } from '@electron-toolkit/utils'
+import { app, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '$shared/shell'
 
 export function installMenu(run: (command: MenuCommand) => void): void {
@@ -35,7 +34,7 @@ export function installMenu(run: (command: MenuCommand) => void): void {
           { label: 'Check for Upgrades', accelerator: 'Command+R', click: () => run('refresh') },
           { type: 'separator' },
           { role: 'togglefullscreen' },
-          ...(is.dev ? developer : [])
+          ...(app.isPackaged ? [] : developer)
         ]
       },
       { role: 'windowMenu' }
