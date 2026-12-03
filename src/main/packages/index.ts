@@ -121,22 +121,12 @@ async function installed(): Promise<Package[]> {
   return [...formulae, ...casks].toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
-async function read(): Promise<PackageList> {
+async function list(): Promise<PackageList> {
   try {
     return { status: 'listed', packages: await installed() }
   } catch (cause) {
     return errorCode(cause) === 'ENOENT' ? { status: 'missing' } : failure(cause)
   }
-}
-
-let launchList: Promise<PackageList> | undefined = read()
-
-function list(): Promise<PackageList> {
-  const listing = launchList ?? read()
-
-  launchList = undefined
-
-  return listing
 }
 
 async function check(): Promise<PackageCheck> {
