@@ -1,8 +1,8 @@
-import { ipcMain, nativeTheme, type BrowserWindow } from 'electron'
+import { nativeTheme, type BrowserWindow } from 'electron'
 import { homedir } from 'node:os'
 import type { Handlers, Send } from '$platform/ipc'
 import type { Events } from '$shared/ipc'
-import type { Launch, Requests } from '$shared/shell'
+import type { Requests } from '$shared/shell'
 import { installMenu } from './menu'
 import { restoreTheme, setTheme } from './theme'
 import { createWindow } from './window'
@@ -15,10 +15,6 @@ type Shell = {
 
 export function open(): Shell {
   restoreTheme()
-
-  ipcMain.on('launch', (event) => {
-    event.returnValue = { home: homedir(), theme: nativeTheme.themeSource } satisfies Launch
-  })
 
   const { window, pane } = createWindow()
 
@@ -35,6 +31,7 @@ export function open(): Shell {
     window,
     send,
     handlers: {
+      launch: () => ({ home: homedir(), theme: nativeTheme.themeSource }),
       setTheme: (_, theme) => setTheme(theme),
       planWindowExpansion: (_, width) => pane.planExpansion(width),
       planWindowCollapse: () => pane.planCollapse(),

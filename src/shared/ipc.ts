@@ -13,7 +13,7 @@ export type Requests = Join<
 
 export type Events = Join<Join<Join<apps.Events, optimize.Events>, packages.Events>, shell.Events>
 
-export type Api = shell.Launch & {
+export type Api = {
   invoke: <Channel extends keyof Requests>(
     channel: Channel,
     ...args: Parameters<Requests[Channel]>

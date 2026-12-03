@@ -1,6 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { Api, Events, Requests } from '$shared/ipc'
-import type { Launch } from '$shared/shell'
 
 function invoke<Channel extends keyof Requests>(
   channel: Channel,
@@ -18,11 +17,4 @@ function on<Channel extends keyof Events>(
   ipcRenderer.on(channel, (_, ...args) => listener(...(args as Events[Channel])))
 }
 
-const api: Api = {
-  // SAFETY: main answers this channel with a value that satisfies `Launch`.
-  ...(ipcRenderer.sendSync('launch') as Launch),
-  invoke,
-  on
-}
-
-contextBridge.exposeInMainWorld('api', api)
+contextBridge.exposeInMainWorld('api', { invoke, on } satisfies Api)

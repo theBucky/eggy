@@ -4,12 +4,8 @@ export type Theme = (typeof THEMES)[number]
 
 export type MenuCommand = 'settings' | 'refresh'
 
-export type Launch = {
-  home: string
-  theme: Theme
-}
-
 export type Requests = {
+  launch: () => { home: string; theme: Theme }
   setTheme: (theme: Theme) => void
   planWindowExpansion: (width: number) => number
   planWindowCollapse: () => number
