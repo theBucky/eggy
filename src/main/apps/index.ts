@@ -69,7 +69,9 @@ async function upgrade(
       report({ stage: 'install' })
     }
 
-    return await install(staged)
+    const { version, build } = await install(staged)
+
+    return { status: 'upgraded', version, build }
   } catch (cause) {
     return failure(cause)
   }

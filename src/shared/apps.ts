@@ -27,9 +27,10 @@ export type CheckOutcome =
   | { status: 'outdated'; release: Release }
   | Failure
 
-export type InstallOutcome = { status: 'upgraded'; version: string; build: string } | Failure
-
-export type UpgradeOutcome = InstallOutcome | { status: 'discarded' }
+export type UpgradeOutcome =
+  | { status: 'upgraded'; version: string; build: string }
+  | { status: 'discarded' }
+  | Failure
 
 export type Progress =
   | { stage: 'download'; percent: number | undefined }

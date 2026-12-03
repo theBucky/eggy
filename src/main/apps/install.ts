@@ -1,9 +1,8 @@
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { net, shell } from 'electron'
-import { failure } from '$platform/errors'
 import { output } from '$platform/exec'
-import type { InstallOutcome, Progress, Release } from '$shared/apps'
+import type { Progress, Release } from '$shared/apps'
 import { unpack } from './archive'
 import { readBundle, type Bundle } from './bundle'
 import type { Update } from './feeds/feed'
@@ -101,22 +100,17 @@ export async function stage(
   throw new Error(`${bundle.name} is already up to date.`)
 }
 
-export async function install({ bundle, replacement }: Staged): Promise<InstallOutcome> {
+export async function install({ bundle, replacement }: Staged): Promise<Bundle> {
   const { path } = bundle
+  const wasRunning = await forceQuit(bundle)
 
-  try {
-    const wasRunning = await forceQuit(bundle)
+  // Moving a whole bundle avoids the app management access needed to delete files inside.
+  await shell.trashItem(path)
+  await fs.rename(replacement, path)
 
-    // Moving a whole bundle avoids the app management access needed to delete files inside.
-    await shell.trashItem(path)
-    await fs.rename(replacement, path)
+  const installed = await readBundle(path)
 
-    const { version, build } = await readBundle(path)
+  if (wasRunning) await output('/usr/bin/open', ['-g', path]).catch(() => undefined)
 
-    if (wasRunning) await output('/usr/bin/open', ['-g', path]).catch(() => undefined)
-
-    return { status: 'upgraded', version, build }
-  } catch (cause) {
-    return failure(cause)
-  }
+  return installed
 }
