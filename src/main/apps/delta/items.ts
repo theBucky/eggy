@@ -94,10 +94,7 @@ async function extract(reader: Reader, { mode, length }: Item, path: string): Pr
   } else if (type === constants.S_IFREG) {
     await remove(path)
 
-    await using file = await fs.open(path, 'wx')
-
-    for await (const piece of reader.take(length)) await file.write(piece)
-
+    await fs.writeFile(path, reader.take(length), { flag: 'wx' })
     await fs.chmod(path, mode & 0o7777)
   }
 }

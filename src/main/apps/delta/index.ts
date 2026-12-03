@@ -70,11 +70,7 @@ export async function applyDelta(
   delta: string,
   destination: string
 ): Promise<void> {
-  const decoder = await decode(delta)
+  using decoder = await decode(delta)
 
-  try {
-    await patch(new Reader(decoder.stdout!), installed, destination)
-  } finally {
-    decoder.kill()
-  }
+  await patch(new Reader(decoder.stdout!), installed, destination)
 }
