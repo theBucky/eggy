@@ -141,7 +141,10 @@ export const knownApps: Framework = async (bundle) => {
         changelog: 'https://www.figma.com/release-notes/'
       })
     case 'com.yubico.yubioath':
-      return githubReleasesFeed(bundle, { repo: 'Yubico/yubioath-flutter', asset: /-macos\.dmg$/ })
+      return githubReleasesFeed(bundle, {
+        repo: 'Yubico/yubioath-flutter',
+        asset: (tag) => `yubico-authenticator-${tag}-macos.dmg`
+      })
     default:
       return undefined
   }

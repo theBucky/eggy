@@ -6,8 +6,8 @@ import { parse } from 'yaml'
 import * as z from 'zod'
 import type { Notes } from '$shared/apps'
 import type { Bundle } from '../bundle'
-import { parseXml } from '../xml'
 import { fetchFeed, type Feed, type Framework, type Update } from './feed'
+import { fetchGitHubReleases, type GitHubRelease } from './github-releases'
 import { verifyChecksum, verifySigner } from './verify'
 
 const Generic = z.object({
@@ -48,13 +48,6 @@ type Info = z.infer<typeof Info>
 const LatestRelease = z.object({ tag_name: z.string() })
 
 type Channel = string | number | undefined
-
-type Entry = {
-  tag: string | undefined
-  content: string | undefined
-}
-
-const tagLink = /\/tag\/(v?[^/]+)$/
 
 async function fetchInfo(url: string): Promise<Info> {
   return Info.parse(parse(await (await fetchFeed(url)).text()))
@@ -112,7 +105,7 @@ function follows(installed: Channel, candidate: Channel): boolean {
 
 async function findTag(
   releases: string,
-  entries: Entry[],
+  entries: GitHubRelease[],
   installed: string
 ): Promise<string | undefined> {
   const channel = prerelease(installed)?.[0]
@@ -125,9 +118,7 @@ async function findTag(
     return LatestRelease.parse(await response.json()).tag_name
   }
 
-  return entries.find(
-    ({ tag }) => tag !== undefined && valid(tag) && follows(channel, prerelease(tag)?.[0])
-  )?.tag
+  return entries.find(({ tag }) => valid(tag) && follows(channel, prerelease(tag)?.[0]))?.tag
 }
 
 export async function offerGitHubRelease(
@@ -152,24 +143,12 @@ function github(bundle: Bundle, config: GitHub): Feed {
   return {
     url: releases,
     check: async () => {
-      const atom = await (await fetchFeed(`${releases}.atom`)).text()
-
-      const entries = [...parseXml(atom).getElementsByTagName('entry')].map((entry): Entry => ({
-        tag: tagLink.exec(
-          entry.getElementsByTagName('link').item(0)?.getAttribute('href') ?? ''
-        )?.[1],
-        content: entry.getElementsByTagName('content').item(0)?.textContent?.trim()
-      }))
-
+      const entries = await fetchGitHubReleases(releases)
       const tag = await findTag(releases, entries, bundle.version)
 
       if (tag === undefined) throw new Error('The repository has no release for this channel.')
 
-      const content = entries.find((entry) => entry.tag === tag)?.content
-
-      // GitHub fills in an empty description with this placeholder.
-      const notes: Notes | undefined =
-        content && content !== 'No content.' ? { format: 'html', text: content } : undefined
+      const notes = entries.find((entry) => entry.tag === tag)?.notes
 
       return offerGitHubRelease(bundle, releases, tag, config.channel, notes)
     }

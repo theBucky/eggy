@@ -1,71 +1,83 @@
-import * as z from 'zod'
+import { net } from 'electron'
+import { prerelease } from 'semver'
+import type { Notes } from '$shared/apps'
 import type { Bundle } from '../bundle'
-import { fetchFeed, type Feed, type Update } from './feed'
-import { verifyChecksum, verifySigner } from './verify'
+import { parseXml } from '../xml'
+import { fetchFeed, type Feed } from './feed'
+import { verifySigner } from './verify'
 import { compare } from './version'
 
-const Asset = z.object({
-  name: z.string(),
-  size: z.number(),
-  browser_download_url: z.string(),
-  // GitHub publishes digests only for assets uploaded since mid-2025.
-  digest: z
-    .string()
-    .startsWith('sha256:')
-    .transform((digest) => digest.slice('sha256:'.length))
-    .nullable()
-})
-
-const Release = z.object({
-  tag_name: z.string(),
-  prerelease: z.boolean(),
-  published_at: z.iso.datetime().transform((text) => Date.parse(text)),
-  body: z.string().nullable(),
-  assets: z.array(Asset)
-})
+export type GitHubRelease = {
+  tag: string
+  date: number | undefined
+  notes: Notes | undefined
+}
 
 type Source = {
   repo: string
-  asset: RegExp
+  asset: (tag: string) => string
 }
 
-async function check(bundle: Bundle, { repo, asset }: Source): Promise<Update[]> {
-  const response = await fetchFeed(`https://api.github.com/repos/${repo}/releases`)
+const tagLink = /\/tag\/([^/]+)$/
 
-  const offers = z
-    .array(Release)
-    .parse(await response.json())
-    .flatMap((release) => {
-      const file = release.assets.find((candidate) => asset.test(candidate.name))
+export async function fetchGitHubReleases(releases: string): Promise<GitHubRelease[]> {
+  const atom = await (await fetchFeed(`${releases}.atom`)).text()
 
-      return file === undefined || release.prerelease ? [] : [{ release, file }]
-    })
+  return [...parseXml(atom).getElementsByTagName('entry')].flatMap((entry) => {
+    const link = entry.getElementsByTagName('link').item(0)?.getAttribute('href')
+    const tag = tagLink.exec(link ?? '')?.[1]
 
-  const newest = offers.toSorted((a, b) => compare(b.release.tag_name, a.release.tag_name)).at(0)
+    if (tag === undefined) return []
 
-  if (newest === undefined || compare(newest.release.tag_name, bundle.version) <= 0) return []
+    const date = Date.parse(entry.getElementsByTagName('updated').item(0)?.textContent ?? '')
+    const content = entry.getElementsByTagName('content').item(0)?.textContent?.trim()
 
-  const { release, file } = newest
-
-  return [
-    {
-      release: {
-        version: release.tag_name,
-        build: release.tag_name,
-        date: release.published_at,
-        url: file.browser_download_url,
-        size: file.size,
-        notes: release.body ? { format: 'markdown', text: release.body } : undefined
-      },
-      verify: async (archive, replacement) => {
-        if (file.digest !== null) await verifyChecksum(archive, 'sha256', 'hex', file.digest)
-
-        await verifySigner(bundle.path, replacement)
+    return [
+      {
+        tag,
+        date: Number.isNaN(date) ? undefined : date,
+        // GitHub fills in an empty description with this placeholder.
+        notes: content && content !== 'No content.' ? { format: 'html', text: content } : undefined
       }
-    }
-  ]
+    ]
+  })
 }
 
-export function githubReleasesFeed(bundle: Bundle, source: Source): Feed {
-  return { url: `https://github.com/${source.repo}/releases`, check: () => check(bundle, source) }
+export function githubReleasesFeed(bundle: Bundle, { repo, asset }: Source): Feed {
+  const releases = `https://github.com/${repo}/releases`
+
+  return {
+    url: releases,
+    check: async () => {
+      const newer = (await fetchGitHubReleases(releases))
+        .filter(({ tag }) => prerelease(tag) === null && compare(tag, bundle.version) > 0)
+        .toSorted((a, b) => compare(b.tag, a.tag))
+
+      for (const { tag, date, notes } of newer) {
+        const url = `${releases}/download/${tag}/${asset(tag)}`
+        const response = await net.fetch(url, { method: 'HEAD' })
+
+        // A release can ship without a build for macOS.
+        if (response.status === 404) continue
+
+        if (!response.ok) throw new Error(`The update feed answered with HTTP ${response.status}.`)
+
+        return [
+          {
+            release: {
+              version: tag,
+              build: tag,
+              date,
+              url,
+              size: Number(response.headers.get('content-length')) || undefined,
+              notes
+            },
+            verify: (_, replacement) => verifySigner(bundle.path, replacement)
+          }
+        ]
+      }
+
+      return []
+    }
+  }
 }
