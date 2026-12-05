@@ -4,17 +4,23 @@
 
   let { sources }: { sources: Sources } = $props()
 
-  let upgradeWidth = $state<number>()
+  const activity = $derived(
+    sources.checking ? 'Checking' : sources.bulk === 'running' ? 'Upgrading' : undefined
+  )
 </script>
 
-<div class="actions" data-fused={sources.checking || undefined}>
+<div class="actions" data-fused={activity}>
   <div class="fluid" aria-hidden="true">
     <div class="waist"></div>
     <div class="half left"></div>
     <div class="half right"></div>
   </div>
-  <span class="caption" aria-hidden="true">Checking</span>
-  <span class="sr-only" role="status">{sources.checking ? 'Checking' : ''}</span>
+  {#each ['Checking', 'Upgrading'] as caption (caption)}
+    <span class="caption" data-shown={caption === activity || undefined} aria-hidden="true">
+      {caption}
+    </span>
+  {/each}
+  <span class="sr-only" role="status">{activity}</span>
   <Button
     variant="secondary"
     class="col-start-1 row-start-1 bg-transparent hover:bg-transparent disabled:opacity-100"
@@ -29,14 +35,7 @@
     disabled={sources.bulk !== 'ready'}
     onclick={() => sources.upgradeOutdated()}
   >
-    <span
-      class="label right"
-      style:width={upgradeWidth === undefined ? undefined : `${upgradeWidth}px`}
-    >
-      <span bind:offsetWidth={upgradeWidth}>
-        {sources.bulk === 'running' ? 'Upgrading' : 'Upgrade everything'}
-      </span>
-    </span>
+    <span class="label right">Upgrade everything</span>
   </Button>
 </div>
 
@@ -339,14 +338,9 @@
     pointer-events: none;
   }
 
-  .actions[data-fused] .caption {
+  .caption[data-shown] {
     opacity: 1;
     filter: none;
-  }
-
-  .label {
-    display: inline-flex;
-    justify-content: center;
   }
 
   .actions :global(button:disabled > .label) {
@@ -399,14 +393,13 @@
       transition-property: opacity, filter;
     }
 
-    .actions[data-fused] .caption {
+    .caption[data-shown] {
       transition-duration: 150ms;
       transition-delay: 100ms;
     }
 
     .label {
       transition:
-        width 200ms ease-out,
         color 150ms cubic-bezier(0.4, 0, 0.2, 1),
         opacity 200ms ease-out 60ms,
         filter 200ms ease-out 60ms,
@@ -415,7 +408,6 @@
 
     .actions[data-fused] .label {
       transition:
-        width 200ms ease-out,
         color 150ms cubic-bezier(0.4, 0, 0.2, 1),
         opacity 100ms ease-out,
         filter 100ms ease-out,
