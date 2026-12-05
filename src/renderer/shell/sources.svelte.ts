@@ -17,7 +17,7 @@ export class Sources {
   bulk = $derived.by<Bulk>(() => {
     const states = this.#all.map((source) => source.bulk)
 
-    if (states.includes('ready')) return 'ready'
+    if (!this.checking && states.includes('ready')) return 'ready'
 
     return states.includes('running') ? 'running' : 'none'
   })
