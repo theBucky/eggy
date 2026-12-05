@@ -4,8 +4,8 @@
   import PackageCard from '$features/packages/package-card.svelte'
   import RepoCard from '$features/repos/repo-card.svelte'
   import Page from '$primitives/page.svelte'
-  import { Button } from '$primitives/ui/button'
   import { list, plural } from '$shared/english'
+  import HomeActions from './home-actions.svelte'
   import type { Sources } from './sources.svelte'
   import type { Detail } from './view'
 
@@ -51,22 +51,7 @@
   {/snippet}
 
   {#snippet actions()}
-    <Button variant="secondary" disabled={sources.busy} onclick={() => sources.refresh()}>
-      {#if sources.checking}
-        Checking
-      {:else if sources.checked}
-        Check again
-      {:else}
-        Check for upgrades
-      {/if}
-    </Button>
-    <Button
-      variant="primary"
-      disabled={sources.bulk !== 'ready'}
-      onclick={() => sources.upgradeOutdated()}
-    >
-      {sources.bulk === 'running' ? 'Upgrading' : 'Upgrade everything'}
-    </Button>
+    <HomeActions {sources} />
   {/snippet}
 
   <AppCard {apps} onselect={(id) => onselect({ page: 'app', id })} />
