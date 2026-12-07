@@ -22,6 +22,7 @@
     "node": true
   },
   "rules": {
+    "no-nested-ternary": "error",
     "oxc/no-accumulating-spread": "error",
     "typescript/no-floating-promises": "off",
     "typescript/no-unnecessary-condition": "error",

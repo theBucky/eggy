@@ -4,9 +4,13 @@
 
   let { sources }: { sources: Sources } = $props()
 
-  const activity = $derived(
-    sources.checking ? 'Checking' : sources.bulk === 'running' ? 'Upgrading' : undefined
-  )
+  const activity = $derived.by(() => {
+    if (sources.checking) return 'Checking'
+
+    if (sources.bulk === 'running') return 'Upgrading'
+
+    return undefined
+  })
 </script>
 
 <div class="actions" data-fused={activity}>

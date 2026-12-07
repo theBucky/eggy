@@ -15,7 +15,13 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   checking = $derived(this.#phase === 'scanning' || this.#phase === 'checking')
   busy = $derived(this.#phase !== 'idle' || this.#upgrading)
   upgradable = $derived.by(() => this.outdated.filter((entry) => this.canUpgrade(entry)))
-  bulk = $derived<Bulk>(this.upgradable.length > 0 ? 'ready' : this.#upgrading ? 'running' : 'none')
+  bulk = $derived.by((): Bulk => {
+    if (this.upgradable.length > 0) return 'ready'
+
+    if (this.#upgrading) return 'running'
+
+    return 'none'
+  })
 
   protected get phase(): Phase {
     return this.#phase
