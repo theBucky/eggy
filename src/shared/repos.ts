@@ -18,8 +18,13 @@ export type Sync = {
   behind: number
 }
 
+export type Remote = {
+  url: string
+  page: string | undefined
+}
+
 export type Tracking = {
-  remote: string
+  remote: Remote
   sync: Sync | undefined
   history: History
 }

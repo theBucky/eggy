@@ -4,6 +4,7 @@
   import { nameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
+  import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
   import Page from '$primitives/page.svelte'
   import Section from '$primitives/section.svelte'
@@ -66,7 +67,11 @@
         <Badge variant={badge.variant}>{badge.label}</Badge>
       </dd>
       <dt>Remote</dt>
-      <dd class="truncate font-mono text-xs select-text">{repo.remote}</dd>
+      {#if repo.remote.page === undefined}
+        <dd class="truncate font-mono text-xs select-text">{repo.remote.url}</dd>
+      {:else}
+        <MetaLink href={repo.remote.page}>{repo.remote.url}</MetaLink>
+      {/if}
     </MetaList>
 
     {#if task?.status === 'failed'}

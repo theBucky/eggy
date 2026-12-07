@@ -60,33 +60,38 @@ function parseLog(stdout: string, pages?: string): Commit[] {
   })
 }
 
-function commitPagesOf(remote: string): string | undefined {
+function webOriginOf(url: URL): string | undefined {
+  if (url.protocol === 'https:' || url.protocol === 'http:') return url.origin
+
+  if (url.protocol === 'ssh:' || url.protocol === 'git:') return `https://${url.hostname}`
+
+  return undefined
+}
+
+function commitRouteOf(hostname: string): string {
+  if (hostname === 'bitbucket.org') return 'commits'
+
+  if (hostname.endsWith('.googlesource.com')) return '+'
+
+  return 'commit'
+}
+
+function pagesOf(remote: string): { repo: string; commits: string } | undefined {
   const scp = /^(?:[^@/]+@)?([^/:]+):(?!\/\/)(.+)$/.exec(remote)
   const url = URL.parse(scp ? `ssh://${scp[1]}/${scp[2]}` : remote)
 
   if (url === null) return undefined
 
-  const repo = url.pathname.replace(/(\.git)?\/?$/, '')
+  const origin = webOriginOf(url)
 
-  const route =
-    url.hostname === 'bitbucket.org'
-      ? 'commits'
-      : url.hostname.endsWith('.googlesource.com')
-        ? '+'
-        : 'commit'
+  if (origin === undefined) return undefined
 
-  if (url.protocol === 'https:' || url.protocol === 'http:') {
-    return `${url.origin}${repo}/${route}/`
-  }
+  const repo = origin + url.pathname.replace(/(\.git)?\/?$/, '')
 
-  if (url.protocol === 'ssh:' || url.protocol === 'git:') {
-    return `https://${url.hostname}${repo}/${route}/`
-  }
-
-  return undefined
+  return { repo, commits: `${repo}/${commitRouteOf(url.hostname)}/` }
 }
 
-async function readHistory(path: string, remote: string): Promise<History> {
+async function readHistory(path: string, pages: string | undefined): Promise<History> {
   const [unpushed, bases] = await Promise.all([
     git(path, [...log, '@{upstream}..HEAD']),
     git(path, ['merge-base', '--all', 'HEAD', '@{upstream}'])
@@ -99,15 +104,16 @@ async function readHistory(path: string, remote: string): Promise<History> {
 
   return {
     unpushed: parseLog(unpushed.stdout),
-    pushed: parseLog(pushed.stdout, commitPagesOf(remote))
+    pushed: parseLog(pushed.stdout, pages)
   }
 }
 
 async function readTracking(path: string): Promise<Tracking> {
-  const remote = (await git(path, ['ls-remote', '--get-url'])).stdout.trim()
-  const [sync, history] = await Promise.all([readSync(path), readHistory(path, remote)])
+  const url = (await git(path, ['ls-remote', '--get-url'])).stdout.trim()
+  const pages = pagesOf(url)
+  const [sync, history] = await Promise.all([readSync(path), readHistory(path, pages?.commits)])
 
-  return { remote, sync, history }
+  return { remote: { url, page: pages?.repo }, sync, history }
 }
 
 async function readRepo(path: string): Promise<Repo | undefined> {
