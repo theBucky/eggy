@@ -1,6 +1,6 @@
-import { mkdir, readdir } from 'node:fs/promises'
+import { mkdir, readdir, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
-import { output } from '$platform/exec'
+import { exec, output } from '$platform/exec'
 import { readBundle, type Bundle } from './bundle'
 import { applyDelta } from './delta'
 
@@ -12,6 +12,27 @@ async function findBundle(dir: string, id: string): Promise<string> {
   }
 
   throw new Error(`The download holds no app with the identifier ${id}.`)
+}
+
+async function expand(image: string, work: string): Promise<string> {
+  if ((await stat(image)).size < 128 * 1024 * 1024) return image
+
+  const { stdout: format } = await exec('/usr/bin/hdiutil', ['imageinfo', '-format', image])
+
+  if (!['ULMO', 'UDBZ'].includes(format.trim())) return image
+
+  const expanded = join(work, 'expanded.dmg')
+
+  const { exit } = await exec('/usr/bin/hdiutil', [
+    'convert',
+    image,
+    '-format',
+    'UDRO',
+    '-o',
+    expanded
+  ])
+
+  return exit === 0 ? expanded : image
 }
 
 // ditto keeps the symlinks, extended attributes, and code signatures that an app bundle relies on.
@@ -35,20 +56,12 @@ export async function unpack(archive: string, work: string, bundle: Bundle): Pro
 
   if (type === '.dmg') {
     const mount = join(work, 'mount')
+    const image = await expand(archive, work)
 
     // Like Sparkle, this accepts any license agreement the disk image asks about on stdin.
     await output(
       '/usr/bin/hdiutil',
-      [
-        'attach',
-        archive,
-        '-mountpoint',
-        mount,
-        '-readonly',
-        '-noverify',
-        '-nobrowse',
-        '-noautoopen'
-      ],
+      ['attach', image, '-mountpoint', mount, '-readonly', '-noverify', '-nobrowse', '-noautoopen'],
       { input: 'yes\n' }
     )
 
