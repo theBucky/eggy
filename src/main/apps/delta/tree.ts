@@ -8,6 +8,12 @@ type Sum = {
   digest: () => Buffer
 }
 
+type Entry = {
+  relative: string
+  stats: Stats
+  type: number
+}
+
 const fts = { directory: 1, file: 8, link: 12 } as const
 
 function uint(value: number, bytes: 2 | 8): Buffer {
@@ -38,52 +44,54 @@ function typeOf(stats: Stats): number | undefined {
   return stats.isSymbolicLink() ? fts.link : undefined
 }
 
-async function* walk(root: string, relative = ''): AsyncGenerator<[string, Stats]> {
-  const names = await fs.readdir(join(root, relative), { encoding: 'buffer' })
+async function* walk(root: string, folder = ''): AsyncGenerator<Entry> {
+  const names = await fs.readdir(join(root, folder), { encoding: 'buffer' })
 
   for (const name of names.sort((a, b) => a.compare(b))) {
-    const path = `${relative}/${name.toString()}`
-    const stats = await fs.lstat(join(root, path))
+    const relative = `${folder}/${name.toString()}`
+    const stats = await fs.lstat(join(root, relative))
+    const type = typeOf(stats)
 
-    yield [path, stats]
+    // Sparkle leaves out a custom folder icon.
+    if (type !== undefined && relative !== '/Icon\r') yield { relative, stats, type }
 
-    if (stats.isDirectory()) yield* walk(root, path)
+    if (stats.isDirectory()) yield* walk(root, relative)
   }
 }
 
 export async function hashTree(root: string, version: number): Promise<Buffer> {
   const sum = (): Sum => (version >= 4 ? crcSum() : createHash('sha1'))
-  const tree = sum()
+  const placeholder = version >= 4 ? Buffer.alloc(0) : Buffer.alloc(20, 0xdd)
 
-  for await (const [relative, stats] of walk(root)) {
-    const type = typeOf(stats)
-
-    // Sparkle leaves out a custom folder icon.
-    if (type === undefined || relative === '/Icon\r') continue
-
+  const recordOf = async ({ relative, stats, type }: Entry): Promise<Buffer> => {
     const path = join(root, relative)
+    const contents = sum()
 
-    if (type !== fts.directory) {
-      const contents = sum()
+    if (type === fts.link) {
+      contents.update(await fs.readlink(path, { encoding: 'buffer' }))
+    } else if (type === fts.file) {
+      if (version >= 4) contents.update(uint(stats.size, 8))
 
-      if (type === fts.link) {
-        contents.update(await fs.readlink(path, { encoding: 'buffer' }))
-      } else {
-        if (version >= 4) contents.update(uint(stats.size, 8))
-
-        for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20 })) {
-          contents.update(chunk)
-        }
+      for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20 })) {
+        contents.update(chunk)
       }
-
-      tree.update(contents.digest())
-    } else if (version < 4) {
-      tree.update(Buffer.alloc(20, 0xdd))
     }
 
-    tree.update(Buffer.from(relative.normalize('NFD')))
-    tree.update(uint(type, 2))
-    tree.update(uint(type === fts.link ? 0o755 : stats.mode & 0o7777, 2))
+    return Buffer.concat([
+      type === fts.directory ? placeholder : contents.digest(),
+      Buffer.from(relative.normalize('NFD')),
+      uint(type, 2),
+      uint(type === fts.link ? 0o755 : stats.mode & 0o7777, 2)
+    ])
+  }
+
+  const entries = await Array.fromAsync(walk(root))
+  const tree = sum()
+
+  for (let start = 0; start < entries.length; start += 64) {
+    const records = await Promise.all(entries.slice(start, start + 64).map(recordOf))
+
+    tree.update(Buffer.concat(records))
   }
 
   return Buffer.concat([tree.digest()], 20)

@@ -31,14 +31,19 @@ export class Reader {
     }
   }
 
-  async read(length: number): Promise<Buffer> {
-    const buffer = Buffer.alloc(length)
+  async fill(buffer: Buffer): Promise<void> {
     let offset = 0
 
-    for await (const piece of this.take(length)) {
+    for await (const piece of this.take(buffer.length)) {
       buffer.set(piece, offset)
       offset += piece.length
     }
+  }
+
+  async read(length: number): Promise<Buffer> {
+    const buffer = Buffer.alloc(length)
+
+    await this.fill(buffer)
 
     return buffer
   }

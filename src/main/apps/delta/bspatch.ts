@@ -9,7 +9,7 @@ function offtin(buffer: Buffer, offset: number): number {
 }
 
 // Sparkle's BSDIFN40 variant of bsdiff leaves its blocks uncompressed, and the whole diff block
-// comes before the extra block, so the patched file fills in place over two passes.
+// comes before the extra block, so the patched file fills over two passes.
 export async function bspatch(
   reader: Reader,
   length: number,
@@ -36,41 +36,25 @@ export async function bspatch(
     from += add + offtin(control, offset + 16)
   }
 
-  await using old = await fs.open(source)
-  await using patched = await fs.open(path, 'wx')
-  const { size: oldSize } = await old.stat()
+  const old = await fs.readFile(source)
+  const patched = Buffer.alloc(size)
+  const before = new DataView(old.buffer, old.byteOffset, old.length)
+  const after = new DataView(patched.buffer, patched.byteOffset, patched.length)
 
   for (const { at, add, from } of steps) {
-    let offset = 0
+    await reader.fill(patched.subarray(at, at + add))
 
-    for await (const piece of reader.take(add)) {
-      const position = from + offset
-      const start = Math.max(position, 0)
-      const end = Math.min(position + piece.length, oldSize)
+    const shift = at - from
+    const end = Math.min(from + add, old.length)
 
-      if (end > start) {
-        const original = Buffer.alloc(end - start)
-
-        await old.read(original, 0, original.length, start)
-
-        const overlap = piece.subarray(start - position)
-
-        for (let index = 0; index < original.length; index++) {
-          overlap[index] = overlap.readUInt8(index) + original.readUInt8(index)
-        }
-      }
-
-      await patched.write(piece, 0, piece.length, at + offset)
-      offset += piece.length
+    for (let index = Math.max(from, 0); index < end; index++) {
+      after.setUint8(index + shift, after.getUint8(index + shift) + before.getUint8(index))
     }
   }
 
   for (const { at, add, copy } of steps) {
-    let offset = at + add
-
-    for await (const piece of reader.take(copy)) {
-      await patched.write(piece, 0, piece.length, offset)
-      offset += piece.length
-    }
+    await reader.fill(patched.subarray(at + add, at + add + copy))
   }
+
+  await fs.writeFile(path, patched, { flag: 'wx' })
 }
