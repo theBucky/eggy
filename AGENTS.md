@@ -18,5 +18,6 @@
 - tight grids, crisp layouts, 2px design rule.
 - top-level blocks: `mt-8`, including the first below the title. only a list of metadata about the title's subject gets `mt-6`.
 - vertical scroll containers: `my-2` to clear rounded corners. reduce padding to preserve edge spacing.
+- custom scroll containers: attach `verticalScrollbar` and pad the right by `pr-scrollbar`. `Page` and `Section` handle both.
 - use shadcn-svelte first. write custom markup and styles only when no component fits.
 - override primitive styles via `class` only on explicit request.
