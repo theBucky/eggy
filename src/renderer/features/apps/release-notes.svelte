@@ -43,10 +43,21 @@
 
 <script lang="ts">
   import IconExternalLink from '@tabler/icons-svelte/icons/external-link'
+  import { horizontalScrollbar } from '$primitives/scrollbar'
   import { Button } from '$primitives/ui/button'
   import type { Notes } from '$shared/apps'
 
   let { notes }: { notes: Notes } = $props()
+
+  function codeScrollbars(node: HTMLElement): () => void {
+    const unmounts = Array.from(node.querySelectorAll('pre'), horizontalScrollbar)
+
+    return () => {
+      for (const unmount of unmounts) {
+        unmount()
+      }
+    }
+  }
 </script>
 
 {#if notes.format === 'link'}
@@ -57,7 +68,10 @@
 {:else if notes.format === 'plain-text'}
   <p class="typeset text-base whitespace-pre-wrap select-text">{notes.text}</p>
 {:else}
-  <div class="typeset text-base select-text">
-    {@html render(notes.format, notes.text)}
-  </div>
+  {@const html = render(notes.format, notes.text)}
+  {#key html}
+    <div class="typeset text-base select-text" {@attach codeScrollbars}>
+      {@html html}
+    </div>
+  {/key}
 {/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Select as SelectPrimitive } from "bits-ui";
+	import { verticalScrollbar } from "$primitives/scrollbar";
 	import { cn, type WithoutChild } from "$primitives/utils.js";
 	import type { WithoutChildrenOrChild } from "$primitives/utils.js";
 	import SelectPortal from "./select-portal.svelte";
@@ -89,8 +90,9 @@
 						<SelectScrollUpButton />
 						<SelectPrimitive.Viewport
 							data-fluid-hover
+							{@attach verticalScrollbar}
 							class={cn(
-								"h-(--bits-select-anchor-height) w-full min-w-(--bits-select-anchor-width) p-1.5 scroll-py-1.5 before:rounded-lg before:bg-accent"
+								"h-(--bits-select-anchor-height) w-full min-w-(--bits-select-anchor-width) track-overflow-y p-1.5 pr-[max(--spacing(1.5),calc(var(--spacing-scrollbar)*var(--overflowing)))] scroll-py-1.5 before:rounded-lg before:bg-accent"
 							)}
 						>
 							{@render children?.()}
@@ -334,12 +336,12 @@
 		pointer-events: none;
 	}
 
-	.frame :global(:is([data-select-viewport] > *, [data-slot^="select-scroll"])) {
+	.frame :global(:is([data-select-viewport] > *, [data-slot^="select-scroll"], .scrollbar-frame)) {
 		transition: var(--list-motion, 0s);
 		transition-property: opacity, filter;
 	}
 
-	.frame[data-docked] :global(:is([data-select-viewport] > *, [data-slot^="select-scroll"])) {
+	.frame[data-docked] :global(:is([data-select-viewport] > *, [data-slot^="select-scroll"], .scrollbar-frame)) {
 		opacity: 0;
 		filter: blur(8px);
 	}

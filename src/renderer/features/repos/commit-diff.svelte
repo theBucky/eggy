@@ -10,6 +10,7 @@
   import { invoke } from '$client/api'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
+  import { verticalScrollbar } from '$primitives/scrollbar'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
   import { plural } from '$shared/english'
@@ -204,8 +205,12 @@
     </div>
   </header>
 
-  <div bind:this={root} class="mb-2 flex-1 overflow-y-auto select-text">
-    <div bind:this={summary} class="flex flex-col gap-2 p-5 wrap-anywhere">
+  <div
+    bind:this={root}
+    class="mb-2 flex-1 overflow-y-auto pr-scrollbar select-text"
+    {@attach verticalScrollbar}
+  >
+    <div bind:this={summary} class="flex flex-col gap-2 py-5 pr-2 pl-5 wrap-anywhere">
       <h2 class="text-lg font-semibold">{shown.subject}</h2>
       {#if detail?.reply.status === 'shown' && detail.reply.body}
         <p class="whitespace-pre-wrap text-foreground-secondary">{detail.reply.body}</p>

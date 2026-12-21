@@ -40,21 +40,12 @@
 
 @utility overflow-fade-y {
   --overflow-fade-size: min(25%, calc(var(--spacing) * 12));
-  mask-image:
-    linear-gradient(
-      transparent,
-      #000 calc(var(--overflow-fade-t) * var(--overflowing)),
-      #000 calc(100% - var(--overflow-fade-b) * var(--overflowing)),
-      transparent
-    ),
-    linear-gradient(#000 0 0);
-  mask-size:
-    100% 100%,
-    var(--overflow-fade-scrollbar, var(--spacing-scrollbar)) 100%;
-  mask-position:
-    0 0,
-    100% 0;
-  mask-repeat: no-repeat;
+  mask-image: linear-gradient(
+    transparent,
+    #000 calc(var(--overflow-fade-t) * var(--overflowing)),
+    #000 calc(100% - var(--overflow-fade-b) * var(--overflowing)),
+    transparent
+  );
   animation:
     overflow-fade-t 1ms ease-in-out both,
     overflow-fade-b 1ms ease-in-out both,
@@ -66,9 +57,14 @@
     0 calc(100% + 1px);
 }
 
+@utility track-overflow-y {
+  animation: overflowing 1ms both;
+  animation-timeline: scroll(self y);
+  animation-range: 0 calc(100% + 1px);
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
-  --overflow-fade-scrollbar: 0px;
 }
 
 @utility truncate-fade {

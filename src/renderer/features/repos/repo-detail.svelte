@@ -88,18 +88,16 @@
 
     {#if unpushed.length > 0 || pushed.length > 0}
       <Section title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
-        <div class="scroll-section">
-          <ItemGroup>
-            {#if showUnpushed}
-              {#each unpushed as commit (commit.hash)}
-                {@render row(commit, false)}
-              {/each}
-            {/if}
-            {#each pushed as commit (commit.hash)}
-              {@render row(commit, true)}
+        <ItemGroup>
+          {#if showUnpushed}
+            {#each unpushed as commit (commit.hash)}
+              {@render row(commit, false)}
             {/each}
-          </ItemGroup>
-        </div>
+          {/if}
+          {#each pushed as commit (commit.hash)}
+            {@render row(commit, true)}
+          {/each}
+        </ItemGroup>
       </Section>
     {/if}
   </Page>

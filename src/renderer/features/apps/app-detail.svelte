@@ -84,9 +84,7 @@
 
   {#if release?.notes}
     <Section title="Release notes">
-      <div class="scroll-section">
-        <ReleaseNotes notes={release.notes} />
-      </div>
+      <ReleaseNotes notes={release.notes} />
     </Section>
   {/if}
 </Page>

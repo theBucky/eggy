@@ -96,24 +96,22 @@
   {/if}
 
   {#if output !== undefined}
-    <Section title="Output">
-      <div class="scroll-section" {@attach follow}>
-        <div
-          class="font-mono text-xs wrap-anywhere whitespace-pre-wrap text-foreground-secondary select-text"
-        >
-          {#each output.trimEnd().split('\n') as line, index (index)}
-            <p class="min-h-lh">
-              {#if line.startsWith('==> ')}
-                <span class="text-info">==&gt;</span>
-                <span class="text-foreground">{line.slice(4)}</span>
-              {:else if line.startsWith('Error: ')}
-                <span class="text-destructive">{line}</span>
-              {:else}
-                {line}
-              {/if}
-            </p>
-          {/each}
-        </div>
+    <Section title="Output" {@attach follow}>
+      <div
+        class="font-mono text-xs wrap-anywhere whitespace-pre-wrap text-foreground-secondary select-text"
+      >
+        {#each output.trimEnd().split('\n') as line, index (index)}
+          <p class="min-h-lh">
+            {#if line.startsWith('==> ')}
+              <span class="text-info">==&gt;</span>
+              <span class="text-foreground">{line.slice(4)}</span>
+            {:else if line.startsWith('Error: ')}
+              <span class="text-destructive">{line}</span>
+            {:else}
+              {line}
+            {/if}
+          </p>
+        {/each}
       </div>
     </Section>
   {/if}

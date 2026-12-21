@@ -4,6 +4,7 @@
 @import './assets/typeset.css';
 @import './assets/fluid-hover.css';
 @import './assets/overflow-fade.css';
+@import './assets/scrollbar.css';
 
 @font-face {
   font-family: 'Geist Variable';
@@ -131,8 +132,7 @@
   --radius-lg: var(--radius);
   --radius-xl: 12px;
   --radius-2xl: 14px;
-  /* Fits the macOS overlay scrollbar, whose track widens to 16px under the pointer. */
-  --spacing-scrollbar: 16px;
+  --spacing-scrollbar: 12px;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring: linear(
     0,
@@ -155,10 +155,6 @@
 
 @utility stretched {
   @apply outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset;
-}
-
-@utility scroll-section {
-  @apply -mx-scrollbar my-2 overflow-fade-y overflow-y-auto px-scrollbar py-1;
 }
 
 @layer base {

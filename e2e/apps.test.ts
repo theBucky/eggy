@@ -13,6 +13,7 @@ import { makeSigner } from '../src/main/apps/fixtures/signer'
 import { makeMac, openEggy } from './eggy'
 
 const Address = z.object({ port: z.number() })
+const Box = z.object({ x: z.number(), y: z.number(), height: z.number() })
 
 const id = 'com.example.eggy-e2e'
 
@@ -63,6 +64,7 @@ type SparkleApp = {
   home: string
   zip: Buffer
   signed?: Buffer
+  notes?: string
   executable?: string
 }
 
@@ -70,6 +72,7 @@ async function installSparkleApp({
   home,
   zip,
   signed = zip,
+  notes = 'Fixes everything.',
   executable
 }: SparkleApp): Promise<string> {
   const signer = makeSigner()
@@ -82,7 +85,7 @@ async function installSparkleApp({
         '/appcast.xml',
         `<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>
 <sparkle:version>2.0.0</sparkle:version>
-<description>Fixes everything.</description>
+<description><![CDATA[${notes}]]></description>
 <enclosure url="Sample.zip" sparkle:edSignature="${signer.sign(signed)}"/>
 </item></channel></rss>`
       ]
@@ -173,6 +176,39 @@ test('a running app is force quit only after confirmation', async () => {
 
   expect(running.signalCode).toBe('SIGKILL')
   expect(versionOf(app)).toBe('2.0.0')
+})
+
+test('the scrollbar of a tall code block waits right below the notes and drags the code', async () => {
+  const mac = makeMac()
+  const code = Array.from({ length: 80 }, () => 'wide '.repeat(100)).join('\n')
+
+  await installSparkleApp({ home: mac.home, zip: zipRelease(), notes: `<pre>${code}</pre>` })
+
+  const page = await openEggy(mac)
+
+  await check(page)
+  await page.getByRole('main').getByRole('button', { name: 'Sample' }).click()
+
+  const notes = page.locator('section .overflow-y-auto')
+  const bar = page.locator('[data-axis="x"] > .scrollbar')
+  const thumb = bar.locator('.scrollbar-thumb')
+
+  await notes.hover()
+  await page.mouse.wheel(200, 0)
+  await bar.hover()
+
+  const port = Box.parse(await notes.boundingBox())
+  const track = Box.parse(await bar.boundingBox())
+
+  expect(track.y).toBeCloseTo(port.y + port.height, 0)
+
+  const held = Box.parse(await thumb.boundingBox())
+
+  await page.mouse.move(held.x + 10, held.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(held.x + 110, held.y + 2)
+  await page.mouse.up()
+  await expect.poll(async () => (await thumb.boundingBox())?.x).toBeCloseTo(held.x + 100, 0)
 })
 
 test('an electron-updater release altered after signing is refused', async () => {
