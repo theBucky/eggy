@@ -1,15 +1,18 @@
 import type { App } from '$shared/apps'
 
 export class QuitPrompt {
-  open = $state(false)
-  apps = $state<App[]>([])
-  #quit = Promise.withResolvers<boolean>()
+  // Outlives the answer, since the dialog still names the apps while fading out.
+  apps = $state<Array<App>>([])
+  #quit = $state.raw<PromiseWithResolvers<boolean>>()
+
+  get open(): boolean {
+    return this.#quit !== undefined
+  }
 
   ask(app: App): Promise<boolean> {
-    if (!this.open) {
-      this.open = true
-      this.apps = []
+    if (this.#quit === undefined) {
       this.#quit = Promise.withResolvers()
+      this.apps = []
     }
 
     this.apps.push(app)
@@ -18,7 +21,7 @@ export class QuitPrompt {
   }
 
   answer(quit: boolean): void {
-    this.open = false
-    this.#quit.resolve(quit)
+    this.#quit?.resolve(quit)
+    this.#quit = undefined
   }
 }

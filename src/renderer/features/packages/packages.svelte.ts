@@ -40,26 +40,38 @@ export class Packages extends Source<Entry> {
     on('packageOutput', (kind, fullName, text) => {
       const task = this.find(idOf({ kind, fullName }))?.task
 
-      if (task?.status === 'running') task.output += text
+      if (task?.status === 'running') {
+        task.output += text
+      }
     })
   }
 
   statusOf(entry: Entry): Status {
     const { package: pkg, task } = entry
 
-    if (this.pending(entry)) return 'running'
+    if (this.pending(entry)) {
+      return 'running'
+    }
 
-    if (task?.status === 'failed') return 'failed'
+    if (task?.status === 'failed') {
+      return 'failed'
+    }
 
-    if (this.phase === 'checking') return 'running'
+    if (this.phase === 'checking') {
+      return 'running'
+    }
 
-    if (pkg.state === 'outdated') return 'outdated'
+    if (pkg.state === 'outdated') {
+      return 'outdated'
+    }
 
     return task === undefined && this.listing?.status !== 'checked' ? 'unknown' : 'current'
   }
 
-  async upgrade(entries: Entry[]): Promise<void> {
-    for (const entry of entries) entry.task = { status: 'queued' }
+  async upgrade(entries: Array<Entry>): Promise<void> {
+    for (const entry of entries) {
+      entry.task = { status: 'queued' }
+    }
 
     this.#queue = this.#queue.then(async () => {
       for (const entry of entries) {
@@ -76,7 +88,9 @@ export class Packages extends Source<Entry> {
 
         entry.task = { output: entry.task.output, ...outcome }
 
-        if (reply.status === 'listed') this.#merge(reply.packages)
+        if (reply.status === 'listed') {
+          this.#merge(reply.packages)
+        }
       }
     })
 
@@ -88,7 +102,9 @@ export class Packages extends Source<Entry> {
   }
 
   protected async check(): Promise<void> {
-    if (this.installed) this.#apply(await invoke('checkPackages'))
+    if (this.installed) {
+      this.#apply(await invoke('checkPackages'))
+    }
   }
 
   protected pending({ task }: Entry): boolean {
@@ -96,19 +112,24 @@ export class Packages extends Source<Entry> {
   }
 
   #apply(reply: PackageList | PackageCheck): void {
-    if (reply.status === 'missing') this.entries = []
-    else if (reply.status !== 'failed') this.entries = reply.packages.map(entryOf)
+    if (reply.status === 'missing') {
+      this.entries = []
+    } else if (reply.status !== 'failed') {
+      this.entries = reply.packages.map(entryOf)
+    }
 
     this.listing = reply.status === 'failed' ? reply : { status: reply.status }
   }
 
-  #merge(packages: Package[]): void {
+  #merge(packages: Array<Package>): void {
     const entries = new Map(this.entries.map((entry) => [entry.id, entry]))
 
     this.entries = packages.map((pkg) => {
       const entry = entries.get(idOf(pkg))
 
-      if (entry === undefined) return entryOf(pkg)
+      if (entry === undefined) {
+        return entryOf(pkg)
+      }
 
       entry.package = pkg
 

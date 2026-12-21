@@ -1,15 +1,16 @@
 import { builtinModules } from 'node:module'
 import { posix, relative, resolve } from 'node:path'
-import { defineRule, eslintCompatPlugin, type ESTree } from '@oxlint/plugins'
+import { defineRule, eslintCompatPlugin } from '@oxlint/plugins'
+import type { ESTree } from '@oxlint/plugins'
 
 type Layer = {
   root: string
   module: 'files' | 'folder' | 'children'
-  aliases: string[]
-  packages: 'node' | 'browser' | string[]
+  aliases: Array<string>
+  packages: 'node' | 'browser' | Array<string>
 }
 
-const LAYERS: Layer[] = [
+const LAYERS: Array<Layer> = [
   { root: 'src/shared', module: 'folder', aliases: [], packages: [] },
   { root: 'src/preload', module: 'folder', aliases: ['$shared'], packages: ['electron'] },
   { root: 'src/main', module: 'files', aliases: ['$platform', '$shared'], packages: 'node' },
@@ -50,11 +51,13 @@ const list = new Intl.ListFormat('en')
 
 type Module = { layer: Layer; root: string }
 
-function rootOf({ root, module }: Layer, path: string[]): string | undefined {
+function rootOf({ root, module }: Layer, path: Array<string>): string | undefined {
   const folder = root.split('/')
   const below = path.length - folder.length
 
-  if (!folder.every((segment, index) => segment === path[index])) return undefined
+  if (!folder.every((segment, index) => segment === path[index])) {
+    return undefined
+  }
 
   if (module === 'children') {
     return below > 1 ? path.slice(0, folder.length + 1).join('/') : undefined
@@ -69,14 +72,18 @@ function moduleOf(file: string): Module | undefined {
   for (const layer of LAYERS) {
     const root = rootOf(layer, path)
 
-    if (root !== undefined) return { layer, root }
+    if (root !== undefined) {
+      return { layer, root }
+    }
   }
 
   return undefined
 }
 
 function allows({ layer, root }: Module, file: string, specifier: string): boolean {
-  if (specifier.startsWith('/')) return false
+  if (specifier.startsWith('/')) {
+    return false
+  }
 
   if (specifier.startsWith('.')) {
     const target = posix.join(posix.dirname(file), specifier)
@@ -92,7 +99,9 @@ function allows({ layer, root }: Module, file: string, specifier: string): boole
     return layer.aliases.some((alias) => alias === segments[0]) && !segments.includes('..')
   }
 
-  if (layer.packages === 'node') return true
+  if (layer.packages === 'node') {
+    return true
+  }
 
   const name = segments.slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
 
@@ -112,7 +121,9 @@ function sourcesOf({ module, aliases, packages }: Layer): string {
 }
 
 function textOf(node: ESTree.Node): string | undefined {
-  if (node.type === 'Literal') return String(node.value)
+  if (node.type === 'Literal') {
+    return String(node.value)
+  }
 
   if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
     return node.quasis[0]?.value.cooked ?? undefined
@@ -122,7 +133,9 @@ function textOf(node: ESTree.Node): string | undefined {
 }
 
 function loads(callee: ESTree.Node): boolean {
-  if (callee.type === 'Identifier') return callee.name === 'require'
+  if (callee.type === 'Identifier') {
+    return callee.name === 'require'
+  }
 
   return (
     callee.type === 'MemberExpression' &&
@@ -146,7 +159,9 @@ export const imports = defineRule({
       const specifier = textOf(node)
       const file = relative(REPO, context.filename)
 
-      if (specifier === undefined || !file.startsWith('src/')) return
+      if (specifier === undefined || !file.startsWith('src/')) {
+        return
+      }
 
       const owner = moduleOf(file)
 
@@ -165,15 +180,21 @@ export const imports = defineRule({
       ImportDeclaration: ({ source }) => check(source),
       ImportExpression: ({ source }) => check(source),
       ExportNamedDeclaration: ({ source }) => {
-        if (source !== null) check(source)
+        if (source !== null) {
+          check(source)
+        }
       },
       ExportAllDeclaration: ({ source }) => check(source),
       TSImportType: ({ source }) => check(source),
       CallExpression: ({ callee, arguments: [first] }) => {
-        if (first === undefined || !loads(callee)) return
+        if (first === undefined || !loads(callee)) {
+          return
+        }
 
         for (const pattern of first.type === 'ArrayExpression' ? first.elements : [first]) {
-          if (pattern !== null) check(pattern)
+          if (pattern !== null) {
+            check(pattern)
+          }
         }
       }
     }

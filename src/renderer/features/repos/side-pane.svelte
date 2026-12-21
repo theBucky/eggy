@@ -1,5 +1,6 @@
 <script lang="ts" generics="Item">
-  import { untrack, type Snippet } from 'svelte'
+  import { untrack } from 'svelte'
+  import type { Snippet } from 'svelte'
   import { invoke } from '$client/api'
 
   const PANE_WIDTH = 640
@@ -33,9 +34,13 @@
       const open = next !== undefined
       const opened = shown !== undefined
 
-      if (open) shown = next
+      if (open) {
+        shown = next
+      }
 
-      if (sliding === undefined && open !== opened) slide(open)
+      if (sliding === undefined && open !== opened) {
+        slide(open)
+      }
     })
   })
 
@@ -45,7 +50,7 @@
   })
 
   async function slide(open: boolean): Promise<void> {
-    const from = open ? 0 : wrapper!.getBoundingClientRect().width
+    const from = open || !wrapper ? 0 : wrapper.getBoundingClientRect().width
 
     sliding = { width: `${from}px`, content: open ? PANE_WIDTH : from }
 
@@ -53,14 +58,16 @@
       ? await invoke('planWindowExpansion', PANE_WIDTH - COLUMN_SHARE)
       : await invoke('planWindowCollapse')
 
-    if (destroyed) return
+    if (destroyed) {
+      return
+    }
 
     const to = open ? Math.min(PANE_WIDTH, layout.clientWidth + grown - COLUMN_MIN_WIDTH) : 0
     const content = Math.max(from, to)
 
     if (grown === 0) {
       sliding = { width: `${to}px`, content }
-      await wrapper!.animate([{ width: `${from}px` }, { width: `${to}px` }], {
+      await wrapper?.animate([{ width: `${from}px` }, { width: `${to}px` }], {
         duration: 200,
         easing: 'ease-in-out'
       }).finished
@@ -71,13 +78,19 @@
       await invoke('moveWindow')
     }
 
-    if (destroyed) return
+    if (destroyed) {
+      return
+    }
 
-    if ((item !== undefined) !== open) return slide(item !== undefined)
+    if ((item !== undefined) !== open) {
+      return slide(item !== undefined)
+    }
 
     sliding = undefined
 
-    if (!open) shown = undefined
+    if (!open) {
+      shown = undefined
+    }
   }
 </script>
 

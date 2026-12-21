@@ -3,7 +3,9 @@
   import DOMPurify from 'dompurify'
 
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName === 'A') node.setAttribute('target', '_blank')
+    if (node.tagName === 'A') {
+      node.setAttribute('target', '_blank')
+    }
   })
 
   const decoder = new TextDecoder()

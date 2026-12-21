@@ -1,16 +1,16 @@
 <script lang="ts">
   import IconAlertCircle from '@tabler/icons-svelte/icons/alert-circle'
-  import * as Alert from './ui/alert'
+  import { Alert, AlertDescription, AlertTitle } from './ui/alert'
 
   let { title, message }: { title: string; message: string } = $props()
 </script>
 
 <div class="mt-8">
-  <Alert.Root variant="destructive">
+  <Alert variant="destructive">
     <IconAlertCircle />
-    <Alert.Title>{title}</Alert.Title>
-    <Alert.Description>
+    <AlertTitle>{title}</AlertTitle>
+    <AlertDescription>
       <p class="wrap-anywhere whitespace-pre-wrap select-text">{message}</p>
-    </Alert.Description>
-  </Alert.Root>
+    </AlertDescription>
+  </Alert>
 </div>

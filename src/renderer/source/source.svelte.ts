@@ -7,8 +7,8 @@ export type Bulk = 'none' | 'running' | 'ready'
 export abstract class Source<Entry extends { id: string } = { id: string }> {
   abstract readonly checked: boolean
   abstract readonly checkFailed: boolean
-  abstract readonly outdated: Entry[]
-  entries = $state<Entry[]>([])
+  abstract readonly outdated: Array<Entry>
+  entries = $state<Array<Entry>>([])
   #phase = $state<Phase>('idle')
   #upgrading = $derived(this.entries.some((entry) => this.pending(entry)))
   scanning = $derived(this.#phase === 'scanning')
@@ -16,9 +16,13 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   busy = $derived(this.#phase !== 'idle' || this.#upgrading)
   upgradable = $derived.by(() => this.outdated.filter((entry) => this.canUpgrade(entry)))
   bulk = $derived.by((): Bulk => {
-    if (this.upgradable.length > 0) return 'ready'
+    if (this.upgradable.length > 0) {
+      return 'ready'
+    }
 
-    if (this.#upgrading) return 'running'
+    if (this.#upgrading) {
+      return 'running'
+    }
 
     return 'none'
   })
@@ -55,7 +59,7 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
 
   abstract statusOf(entry: Entry): Status
 
-  abstract upgrade(entries: Entry[]): Promise<void>
+  abstract upgrade(entries: Array<Entry>): Promise<void>
 
   protected abstract list(): Promise<void>
 

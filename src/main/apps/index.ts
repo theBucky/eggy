@@ -7,7 +7,8 @@ import type { App, CheckOutcome, Events, Progress, Requests, UpgradeOutcome } fr
 import { readBundle } from './bundle'
 import { feedOf, fetchUpdates } from './feeds'
 import { fs, rmSync } from './fs'
-import { install, stage, type Staged } from './install'
+import { install, stage } from './install'
+import type { Staged } from './install'
 import { isRunning } from './processes'
 
 const folders = ['/Applications', join(homedir(), 'Applications')]
@@ -18,7 +19,9 @@ async function readApp(path: string): Promise<App | undefined> {
   const bundle = await readBundle(path)
   const feed = await feedOf(bundle)
 
-  if (feed === undefined) return undefined
+  if (feed === undefined) {
+    return undefined
+  }
 
   const { name, version, build } = bundle
   const icon = await nativeImage.createThumbnailFromPath(path, { width: 96, height: 96 })
@@ -26,7 +29,7 @@ async function readApp(path: string): Promise<App | undefined> {
   return { path, name, version, build, feed: feed.url, icon: icon.toDataURL() }
 }
 
-async function list(): Promise<App[]> {
+async function list(): Promise<Array<App>> {
   const listed = await Promise.all(
     folders.map(async (folder) =>
       (await fs.readdir(folder).catch(() => [])).flatMap((name) =>
@@ -45,8 +48,8 @@ async function check(path: string): Promise<CheckOutcome> {
     const release = (await fetchUpdates(await readBundle(path))).at(0)?.release
 
     return release === undefined ? { status: 'current' } : { status: 'outdated', release }
-  } catch (cause) {
-    return failure(cause)
+  } catch (error) {
+    return failure(error)
   }
 }
 
@@ -64,7 +67,9 @@ async function upgrade(
       waiting.set(path, { staged, answer: resolve })
       report({ stage: 'waiting' })
 
-      if (!(await promise)) return { status: 'discarded' }
+      if (!(await promise)) {
+        return { status: 'discarded' }
+      }
 
       report({ stage: 'install' })
     }
@@ -72,8 +77,8 @@ async function upgrade(
     const { version, build } = await install(staged)
 
     return { status: 'upgraded', version, build }
-  } catch (cause) {
-    return failure(cause)
+  } catch (error) {
+    return failure(error)
   }
 }
 
@@ -83,7 +88,9 @@ function answerQuit(path: string, quit: boolean): void {
 }
 
 export function discardWaiting(): void {
-  for (const { staged } of waiting.values()) rmSync(staged.work, { recursive: true, force: true })
+  for (const { staged } of waiting.values()) {
+    rmSync(staged.work, { recursive: true, force: true })
+  }
 }
 
 export function handlers(send: Send<Events>): Handlers<Requests> {

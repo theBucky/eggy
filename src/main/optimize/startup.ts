@@ -4,7 +4,7 @@ import { shell } from 'electron'
 import { exec, output } from '$platform/exec'
 import { list, plural } from '$shared/english'
 import type { OptimizeOutcome, Review } from '$shared/optimize'
-import { entries, exists } from './support'
+import { entries, exists } from './files'
 
 const LOGIN_ITEMS = `tell application "System Events"
   set listing to ""
@@ -16,7 +16,9 @@ return listing`
 
 // An app that moved still opens at login, so Spotlight looks for it by name before it counts as gone.
 async function findable(name: string): Promise<boolean> {
-  if (name.includes("'") || name.includes('\\')) return true
+  if (name.includes("'") || name.includes('\\')) {
+    return true
+  }
 
   const found = await output('/usr/bin/mdfind', [`kMDItemFSName == '${name}.app'`], {
     timeout: 5000
@@ -40,7 +42,9 @@ export async function loginItems(): Promise<OptimizeOutcome> {
     throw new Error("System Events didn't list login items within two minutes.")
   }
 
-  if (ran.exit !== 0) throw new Error(ran.stderr.trim() || "Couldn't list login items.")
+  if (ran.exit !== 0) {
+    throw new Error(ran.stderr.trim() || "Couldn't list login items.")
+  }
 
   const items = ran.stdout.split('\n').flatMap((line) => {
     const [name, path] = line.split('\t')
@@ -48,12 +52,16 @@ export async function loginItems(): Promise<OptimizeOutcome> {
     return name === undefined || path === undefined ? [] : [{ name, path }]
   })
 
-  if (items.length === 0) return { status: 'unchanged', message: 'No login items.' }
+  if (items.length === 0) {
+    return { status: 'unchanged', message: 'No login items.' }
+  }
 
-  const gone: string[] = []
+  const gone: Array<string> = []
 
   for (const { name, path } of items) {
-    if (!(await exists(path)) && !(await findable(name))) gone.push(name)
+    if (!(await exists(path)) && !(await findable(name))) {
+      gone.push(name)
+    }
   }
 
   if (gone.length === 0) {
@@ -81,7 +89,9 @@ async function programOf(plist: string): Promise<string | undefined> {
       timeout: 5000
     })
 
-    if (ran.exit === 0 && ran.stdout.trim() !== '') return ran.stdout.trim()
+    if (ran.exit === 0 && ran.stdout.trim() !== '') {
+      return ran.stdout.trim()
+    }
   }
 
   return undefined
@@ -90,7 +100,9 @@ async function programOf(plist: string): Promise<string | undefined> {
 async function missing(program: string): Promise<boolean> {
   const volume = /^\/Volumes\/[^/]+/.exec(program)?.[0]
 
-  if (volume !== undefined && !(await exists(volume))) return false
+  if (volume !== undefined && !(await exists(volume))) {
+    return false
+  }
 
   return !(await exists(program))
 }
@@ -98,9 +110,11 @@ async function missing(program: string): Promise<boolean> {
 export async function launchAgents(): Promise<OptimizeOutcome> {
   const plists = (await entries(LAUNCH_AGENTS)).filter((name) => name.endsWith('.plist'))
 
-  if (plists.length === 0) return { status: 'unchanged', message: 'No launch agents.' }
+  if (plists.length === 0) {
+    return { status: 'unchanged', message: 'No launch agents.' }
+  }
 
-  const gone: string[] = []
+  const gone: Array<string> = []
 
   for (const name of plists) {
     const program = await programOf(join(LAUNCH_AGENTS, name))

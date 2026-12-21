@@ -1,9 +1,11 @@
-import { app, BrowserWindow, nativeTheme, shell, type Rectangle } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as z from 'zod'
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import type { Rectangle } from 'electron'
+import { z } from 'zod'
 import { installContextMenu } from './menu'
-import { resizer, type Resizer } from './resizer'
+import { resizer } from './resizer'
+import type { Resizer } from './resizer'
 
 const SavedBounds = z.object({
   x: z.number(),
@@ -73,15 +75,17 @@ export function createWindow(): MainWindow {
   app.on('activate', () => window.show())
 
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (['http:', 'https:'].includes(new URL(url).protocol)) shell.openExternal(url)
+    if (['http:', 'https:'].includes(new URL(url).protocol)) {
+      void shell.openExternal(url)
+    }
 
     return { action: 'deny' }
   })
 
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    window.loadURL(process.env.ELECTRON_RENDERER_URL)
+    void window.loadURL(process.env.ELECTRON_RENDERER_URL)
   } else {
-    window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+    void window.loadFile(join(import.meta.dirname, '../renderer/index.html'))
   }
 
   return { window, pane }

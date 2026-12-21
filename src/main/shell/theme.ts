@@ -1,8 +1,9 @@
-import { app, nativeTheme } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import * as z from 'zod'
-import { THEMES, type Theme } from '$shared/shell'
+import { app, nativeTheme } from 'electron'
+import { z } from 'zod'
+import { THEMES } from '$shared/shell'
+import type { Theme } from '$shared/shell'
 
 const SavedTheme = z.enum(THEMES)
 

@@ -16,11 +16,11 @@ export type Package = {
 }
 
 export type PackageList =
-  | { status: 'listed'; packages: Package[] }
+  | { status: 'listed'; packages: Array<Package> }
   | { status: 'missing' }
   | Failure
 
-export type PackageCheck = { status: 'checked'; packages: Package[] } | Failure
+export type PackageCheck = { status: 'checked'; packages: Array<Package> } | Failure
 
 export type PackageUpgrade = { status: 'upgraded' } | Failure
 

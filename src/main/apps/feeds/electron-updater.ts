@@ -3,11 +3,16 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gt, prerelease, valid } from 'semver'
 import { parse } from 'yaml'
-import * as z from 'zod'
+import { z } from 'zod'
 import type { Notes } from '$shared/apps'
 import type { Bundle } from '../bundle'
-import { fetchFeed, type Feed, type Framework, type Update } from './feed'
-import { fetchGitHubReleases, type GitHubRelease } from './github-releases'
+import { fetchFeed } from './feed'
+import type { Feed, Framework, Update } from './feed'
+import { fetchGitHubReleases } from './github-releases'
+import type { GitHubRelease } from './github-releases'
+import { parseDate, parseReply } from './parse'
+import { parseUpdateInfo, pickArchive } from './update-info'
+import type { UpdateInfo } from './update-info'
 import { verifyChecksum, verifySigner } from './verify'
 
 const Generic = z.object({
@@ -29,53 +34,27 @@ type GitHub = z.infer<typeof GitHub>
 
 const Config = z.discriminatedUnion('provider', [Generic, GitHub])
 
-const File = z.object({
-  url: z.string(),
-  sha512: z.string(),
-  size: z.number().optional()
-})
-
-type File = z.infer<typeof File>
-
-const Info = z.object({
-  version: z.string(),
-  files: z.array(File),
-  releaseDate: z.string().optional()
-})
-
-type Info = z.infer<typeof Info>
-
 const LatestRelease = z.object({ tag_name: z.string() })
 
 type Channel = string | number | undefined
 
-async function fetchInfo(url: string): Promise<Info> {
-  return Info.parse(parse(await (await fetchFeed(url)).text()))
+async function fetchInfo(url: string): Promise<UpdateInfo> {
+  return parseUpdateInfo(await (await fetchFeed(url)).text())
 }
 
-function pickArchive(files: File[]): File {
-  const isArm = (file: File): boolean => file.url.includes('arm64')
-  const native = process.arch === 'arm64' && files.some(isArm)
-  const zips = files.filter((file) => isArm(file) === native && file.url.endsWith('.zip'))
-  const zip = zips.find((file) => file.url.includes(process.arch)) ?? zips.at(0)
+function offer(bundle: Bundle, info: UpdateInfo, base: string, notes?: Notes): Array<Update> {
+  if (!gt(info.version, bundle.version)) {
+    return []
+  }
 
-  if (zip === undefined) throw new Error('The update offers no zip archive for this Mac.')
-
-  return zip
-}
-
-function offer(bundle: Bundle, info: Info, base: string, notes?: Notes): Update[] {
-  if (!gt(info.version, bundle.version)) return []
-
-  const file = pickArchive(info.files)
-  const date = Date.parse(info.releaseDate ?? '')
+  const file = pickArchive(info.files, process.arch)
 
   return [
     {
       release: {
         version: info.version,
         build: info.version,
-        date: Number.isNaN(date) ? undefined : date,
+        date: parseDate(info.releaseDate),
         url: new URL(file.url, base).href,
         size: file.size,
         notes
@@ -105,7 +84,7 @@ function follows(installed: Channel, candidate: Channel): boolean {
 
 async function findTag(
   releases: string,
-  entries: GitHubRelease[],
+  entries: Array<GitHubRelease>,
   installed: string
 ): Promise<string | undefined> {
   const channel = prerelease(installed)?.[0]
@@ -115,7 +94,7 @@ async function findTag(
       headers: { accept: 'application/json' }
     })
 
-    return LatestRelease.parse(await response.json()).tag_name
+    return parseReply(LatestRelease, await response.json()).tag_name
   }
 
   return entries.find(({ tag }) => valid(tag) && follows(channel, prerelease(tag)?.[0]))?.tag
@@ -127,7 +106,7 @@ export async function offerGitHubRelease(
   tag: string,
   channel: string,
   notes: Notes | undefined
-): Promise<Update[]> {
+): Promise<Array<Update>> {
   const base = `${releases}/download/${tag}/`
   const info = await fetchInfo(`${base}${prerelease(tag)?.[0] ?? channel}-mac.yml`)
 
@@ -146,7 +125,9 @@ function github(bundle: Bundle, config: GitHub): Feed {
       const entries = await fetchGitHubReleases(releases)
       const tag = await findTag(releases, entries, bundle.version)
 
-      if (tag === undefined) throw new Error('The repository has no release for this channel.')
+      if (tag === undefined) {
+        throw new Error('The repository has no release for this channel.')
+      }
 
       const notes = entries.find((entry) => entry.tag === tag)?.notes
 
@@ -158,11 +139,15 @@ function github(bundle: Bundle, config: GitHub): Feed {
 export const electronUpdater: Framework = async (bundle) => {
   const path = join(bundle.path, 'Contents/Resources/app-update.yml')
 
-  if (!existsSync(path)) return undefined
+  if (!existsSync(path)) {
+    return undefined
+  }
 
   const config = Config.safeParse(parse(await readFile(path, 'utf8')))
 
-  if (!config.success) return undefined
+  if (!config.success) {
+    return undefined
+  }
 
   return config.data.provider === 'generic'
     ? genericFeed(bundle, config.data)

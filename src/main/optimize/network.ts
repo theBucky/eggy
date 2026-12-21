@@ -1,5 +1,6 @@
 import { exec, output } from '$platform/exec'
-import { EXIT, command, guarded, quote, type Guard, type Prepared } from './root'
+import { EXIT, command, guarded, quote } from './root'
+import type { Guard, Prepared } from './root'
 
 // Refreshing network state makes a connected VPN drop and reconnect. A VPN shows up either as a
 // connected network service or, for tunnels such as wg-quick that bypass network services, as a
@@ -16,7 +17,7 @@ printf '%s\\n' "$interfaces" | /usr/bin/awk '
   stopped: { status: 'skipped', message: 'Skipped while a VPN is connected.' }
 }
 
-const LABELS = ['com.apple.mDNSResponder', 'com.apple.mDNSResponder.reloaded']
+const LABELS = new Set(['com.apple.mDNSResponder', 'com.apple.mDNSResponder.reloaded'])
 
 // macOS 27 refuses `launchctl kill` on mDNSResponder even for root. Its own service account may still
 // signal the processes it owns, and `-u` keeps a same-named process of another user out of reach.
@@ -39,7 +40,7 @@ export function dnsCache(): Promise<Prepared> {
       )
     ).trim()
 
-    if (!LABELS.includes(label)) {
+    if (!LABELS.has(label)) {
       throw new Error(`mDNSResponder runs under an unexpected label, ${label}.`)
     }
 
@@ -52,9 +53,12 @@ case $refusal in
 esac`
 
     return {
+      status: 'planned',
       script,
       interpret: ({ code, printed }) => {
-        if (code === 0) return { status: 'applied', message: 'Refreshed the DNS cache.' }
+        if (code === 0) {
+          return { status: 'applied', message: 'Refreshed the DNS cache.' }
+        }
 
         if (code === EXIT.refused) {
           return { status: 'skipped', message: "macOS doesn't allow refreshing mDNSResponder." }
@@ -88,9 +92,12 @@ async function healthy(): Promise<boolean> {
 
 export function networkStack(): Promise<Prepared> {
   return guarded(NO_VPN, async () => {
-    if (await healthy()) return { status: 'unchanged', message: 'The network is healthy.' }
+    if (await healthy()) {
+      return { status: 'unchanged', message: 'The network is healthy.' }
+    }
 
     return {
+      status: 'planned',
       script: `${command('/sbin/route', '-n', 'flush')} >/dev/null && ${command('/usr/sbin/arp', '-a', '-d')} >/dev/null`,
       interpret: ({ code, printed }) =>
         code === 0

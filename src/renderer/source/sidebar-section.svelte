@@ -5,8 +5,8 @@
   import type { Snippet } from 'svelte'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
-  import * as Collapsible from '$primitives/ui/collapsible'
-  import * as Sidebar from '$primitives/ui/sidebar'
+  import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '$primitives/ui/collapsible'
+  import { SidebarGroup, SidebarGroupLabel } from '$primitives/ui/sidebar'
   import { cn } from '$primitives/utils'
   import type { Source } from './source.svelte'
 
@@ -27,13 +27,13 @@
   let open = $state(false)
 </script>
 
-<Collapsible.Root bind:open>
+<Collapsible bind:open>
   {#snippet child({ props })}
-    <Sidebar.Group {...props}>
+    <SidebarGroup {...props}>
       <div class="flex items-center gap-1">
-        <Sidebar.GroupLabel class="flex-1">
+        <SidebarGroupLabel class="flex-1">
           {#snippet child({ props })}
-            <Collapsible.Trigger {...props}>
+            <CollapsibleTrigger {...props}>
               {label}
               <IconChevronRight
                 class={cn(
@@ -41,9 +41,9 @@
                   open && 'rotate-90'
                 )}
               />
-            </Collapsible.Trigger>
+            </CollapsibleTrigger>
           {/snippet}
-        </Sidebar.GroupLabel>
+        </SidebarGroupLabel>
         <Toolbar>
           <ToolbarButton
             label={checkLabel}
@@ -61,11 +61,11 @@
           />
         </Toolbar>
       </div>
-      <Collapsible.Content hiddenUntilFound>
+      <CollapsibleContent hiddenUntilFound>
         <div class="pt-1">
           {@render children()}
         </div>
-      </Collapsible.Content>
-    </Sidebar.Group>
+      </CollapsibleContent>
+    </SidebarGroup>
   {/snippet}
-</Collapsible.Root>
+</Collapsible>

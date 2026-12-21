@@ -1,5 +1,5 @@
 <script lang="ts">
-  import * as Sidebar from '$primitives/ui/sidebar'
+  import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '$primitives/ui/sidebar'
   import SidebarSection from '$source/sidebar-section.svelte'
   import StatusDot from '$source/status-dot.svelte'
   import type { Packages } from './packages.svelte'
@@ -23,14 +23,14 @@
   checkLabel="Check for upgrades"
   upgradeVerb="Upgrade"
 >
-  <Sidebar.Menu>
+  <SidebarMenu>
     {#each shown as entry (entry.id)}
-      <Sidebar.MenuItem>
-        <Sidebar.MenuButton isActive={entry.id === selected} onclick={() => onselect(entry.id)}>
+      <SidebarMenuItem>
+        <SidebarMenuButton isActive={entry.id === selected} onclick={() => onselect(entry.id)}>
           <StatusDot status={packages.statusOf(entry)} />
           <span class="flex-1 truncate-fade">{entry.package.name}</span>
-        </Sidebar.MenuButton>
-      </Sidebar.MenuItem>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
     {/each}
-  </Sidebar.Menu>
+  </SidebarMenu>
 </SidebarSection>

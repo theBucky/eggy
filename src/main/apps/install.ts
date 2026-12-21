@@ -4,7 +4,8 @@ import { net, shell } from 'electron'
 import { output } from '$platform/exec'
 import type { Progress, Release } from '$shared/apps'
 import { unpack } from './archive'
-import { readBundle, type Bundle } from './bundle'
+import { readBundle } from './bundle'
+import type { Bundle } from './bundle'
 import type { Update } from './feeds/feed'
 import { fs } from './fs'
 import { forceQuit } from './processes'
@@ -34,6 +35,7 @@ async function download(
     throw new Error(`The download answered with HTTP ${response.status}.`)
   }
 
+  const body: ReadableStream<Uint8Array> = response.body
   const total = Number(response.headers.get('content-length')) || release.size
   await using handle = await fs.open(file, 'w')
   let received = 0
@@ -41,11 +43,13 @@ async function download(
 
   report({ stage: 'download', percent: total === undefined ? undefined : 0 })
 
-  for await (const chunk of response.body) {
+  for await (const chunk of body) {
     await handle.write(chunk)
     received += chunk.length
 
-    if (total === undefined) continue
+    if (total === undefined) {
+      continue
+    }
 
     const percent = Math.min(Math.floor((received / total) * 100), 100)
 
@@ -78,22 +82,24 @@ async function prepare(
     await update.verify(archive, replacement)
 
     return { bundle, work, replacement, [Symbol.asyncDispose]: discard }
-  } catch (cause) {
+  } catch (error) {
     await discard()
-    throw cause
+    throw error
   }
 }
 
 export async function stage(
   bundle: Bundle,
-  updates: Update[],
+  updates: Array<Update>,
   report: (progress: Progress) => void
 ): Promise<Staged> {
   for (const [index, update] of updates.entries()) {
     try {
       return await prepare(bundle, update, report)
-    } catch (cause) {
-      if (index === updates.length - 1) throw cause
+    } catch (error) {
+      if (index === updates.length - 1) {
+        throw error
+      }
     }
   }
 
@@ -110,7 +116,9 @@ export async function install({ bundle, replacement }: Staged): Promise<Bundle> 
 
   const installed = await readBundle(path)
 
-  if (wasRunning) await output('/usr/bin/open', ['-g', path]).catch(() => undefined)
+  if (wasRunning) {
+    await output('/usr/bin/open', ['-g', path]).catch(() => undefined)
+  }
 
   return installed
 }

@@ -1,4 +1,5 @@
-import { OPTIMIZATIONS, type Optimization } from '$shared/optimize'
+import { OPTIMIZATIONS } from '$shared/optimize'
+import type { Optimization } from '$shared/optimize'
 
 type Group = 'Applications' | 'Finder' | 'Network' | 'System'
 

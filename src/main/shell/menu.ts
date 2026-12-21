@@ -1,8 +1,9 @@
-import { app, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { app, Menu } from 'electron'
+import type { BrowserWindow, MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '$shared/shell'
 
 export function installMenu(run: (command: MenuCommand) => void): void {
-  const developer: MenuItemConstructorOptions[] = [
+  const developer: Array<MenuItemConstructorOptions> = [
     { type: 'separator' },
     { role: 'forceReload' },
     { role: 'toggleDevTools' }
@@ -46,6 +47,8 @@ export function installContextMenu(window: BrowserWindow): void {
   const copy = Menu.buildFromTemplate([{ role: 'copy' }])
 
   window.webContents.on('context-menu', (_, { selectionText }) => {
-    if (selectionText !== '') copy.popup({ window })
+    if (selectionText !== '') {
+      copy.popup({ window })
+    }
   })
 }

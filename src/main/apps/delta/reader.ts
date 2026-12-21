@@ -5,7 +5,7 @@ export function corrupt(): Error {
 }
 
 export class Reader {
-  #chunks: AsyncIterator<Buffer>
+  #chunks: AsyncIterator<Buffer, undefined>
   #rest: Buffer = Buffer.alloc(0)
 
   constructor(stream: Readable) {
@@ -17,7 +17,9 @@ export class Reader {
       if (this.#rest.length === 0) {
         const { done, value } = await this.#chunks.next()
 
-        if (done) throw corrupt()
+        if (done) {
+          throw corrupt()
+        }
 
         this.#rest = value
       }

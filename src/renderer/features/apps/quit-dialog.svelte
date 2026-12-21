@@ -1,5 +1,14 @@
 <script lang="ts">
-  import * as AlertDialog from '$primitives/ui/alert-dialog'
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle
+  } from '$primitives/ui/alert-dialog'
   import { list } from '$shared/english'
   import type { QuitPrompt } from './quit-prompt.svelte'
 
@@ -8,33 +17,33 @@
   const names = $derived(list.format(prompt.apps.map(({ name }) => name)))
 </script>
 
-<AlertDialog.Root
+<AlertDialog
   open={prompt.open}
   onOpenChange={(open) => {
     if (!open) prompt.answer(false)
   }}
 >
-  <AlertDialog.Content>
+  <AlertDialogContent>
     <div class="flex flex-wrap gap-2">
       {#each prompt.apps as app (app.path)}
         <img src={app.icon} alt="" class="size-10" />
       {/each}
     </div>
-    <AlertDialog.Header>
-      <AlertDialog.Title>
+    <AlertDialogHeader>
+      <AlertDialogTitle>
         {prompt.apps.length === 1
           ? `${names} is running`
           : `${prompt.apps.length} apps are running`}
-      </AlertDialog.Title>
-      <AlertDialog.Description>
+      </AlertDialogTitle>
+      <AlertDialogDescription>
         Upgrading force quits and reopens {names}, and unsaved changes are lost.
-      </AlertDialog.Description>
-    </AlertDialog.Header>
-    <AlertDialog.Footer>
-      <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-      <AlertDialog.Action variant="destructive" onclick={() => prompt.answer(true)}>
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <AlertDialogFooter>
+      <AlertDialogCancel>Cancel</AlertDialogCancel>
+      <AlertDialogAction variant="destructive" onclick={() => prompt.answer(true)}>
         Quit and upgrade
-      </AlertDialog.Action>
-    </AlertDialog.Footer>
-  </AlertDialog.Content>
-</AlertDialog.Root>
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>

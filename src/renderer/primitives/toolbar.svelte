@@ -9,7 +9,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import * as Tooltip from './ui/tooltip'
+  import { Tooltip, TooltipContent } from './ui/tooltip'
 
   let { children }: { children: Snippet } = $props()
 
@@ -17,8 +17,8 @@
 </script>
 
 {@render children()}
-<Tooltip.Root {tether}>
+<Tooltip {tether}>
   {#snippet children({ payload })}
-    <Tooltip.Content>{payload}</Tooltip.Content>
+    <TooltipContent>{payload}</TooltipContent>
   {/snippet}
-</Tooltip.Root>
+</Tooltip>

@@ -35,7 +35,9 @@ export function progressOf(entry: Entry): Progress | undefined {
 export function failureOf(entry: Entry): Failure | undefined {
   const upgrade = upgradeOf(entry)
 
-  if (upgrade?.status === 'failed') return upgrade
+  if (upgrade?.status === 'failed') {
+    return upgrade
+  }
 
   return entry.standing?.status === 'failed' ? entry.standing : undefined
 }
@@ -57,34 +59,46 @@ export class Apps extends Source<Entry> {
     on('appProgress', (path, progress) => {
       const entry = this.find(path)
 
-      if (entry?.standing?.status !== 'outdated') return
+      if (entry?.standing?.status !== 'outdated') {
+        return
+      }
 
-      if (entry.standing.upgrade?.status !== 'running') return
+      if (entry.standing.upgrade?.status !== 'running') {
+        return
+      }
 
       entry.standing.upgrade.progress = progress
 
       if (progress.stage === 'waiting') {
-        this.prompt.ask(entry.app).then((quit) => invoke('answerAppQuit', path, quit))
+        void this.prompt.ask(entry.app).then((quit) => invoke('answerAppQuit', path, quit))
       }
     })
   }
 
   statusOf({ standing }: Entry): Status {
-    if (standing === undefined) return 'unknown'
+    if (standing === undefined) {
+      return 'unknown'
+    }
 
-    if (standing.status === 'checking') return 'running'
+    if (standing.status === 'checking') {
+      return 'running'
+    }
 
-    if (standing.status === 'outdated') return standing.upgrade?.status ?? 'outdated'
+    if (standing.status === 'outdated') {
+      return standing.upgrade?.status ?? 'outdated'
+    }
 
     return standing.status === 'failed' ? 'failed' : 'current'
   }
 
-  async upgrade(entries: Entry[]): Promise<void> {
+  async upgrade(entries: Array<Entry>): Promise<void> {
     await Promise.all(
       entries.map(async (entry) => {
         const { standing } = entry
 
-        if (standing?.status !== 'outdated') return
+        if (standing?.status !== 'outdated') {
+          return
+        }
 
         standing.upgrade = { status: 'running', progress: { stage: 'download', percent: 0 } }
 

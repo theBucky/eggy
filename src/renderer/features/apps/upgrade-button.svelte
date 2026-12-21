@@ -9,8 +9,10 @@
 </script>
 
 <script lang="ts">
-  import { Button, type ButtonVariant } from '$primitives/ui/button'
-  import { progressOf, type Apps, type Entry } from './apps.svelte'
+  import { Button } from '$primitives/ui/button'
+  import type { ButtonVariant } from '$primitives/ui/button'
+  import { progressOf } from './apps.svelte'
+  import type { Apps, Entry } from './apps.svelte'
   import './upgrade-button.css'
 
   let { apps, entry, variant }: { apps: Apps; entry: Entry; variant?: ButtonVariant } = $props()

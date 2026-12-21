@@ -1,5 +1,6 @@
-import { execFile, type ExecFileException } from 'node:child_process'
-import * as z from 'zod'
+import { execFile } from 'node:child_process'
+import type { ExecFileException } from 'node:child_process'
+import { z } from 'zod'
 
 export type Options = {
   cwd?: string
@@ -22,9 +23,13 @@ type Ran = {
 const ExitCode = z.object({ code: z.number() })
 
 function exitOf(error: ExecFileException | null): Exit {
-  if (error === null) return 0
+  if (error === null) {
+    return 0
+  }
 
-  if (error.killed) return 'timeout'
+  if (error.killed) {
+    return 'timeout'
+  }
 
   return ExitCode.safeParse(error).data?.code ?? error
 }
@@ -33,7 +38,7 @@ function exitOf(error: ExecFileException | null): Exit {
 // large pull that prints a diffstat line per file while updating the working tree.
 export function exec(
   file: string,
-  args: string[],
+  args: Array<string>,
   { input, report, timeout = 0, ...options }: Options = {}
 ): Promise<Ran> {
   return new Promise((resolve) => {
@@ -54,13 +59,21 @@ export function exec(
 }
 
 export function checked({ file, timeout, exit, stdout, stderr }: Ran): string {
-  if (exit === 0) return stdout
+  if (exit === 0) {
+    return stdout
+  }
 
-  if (exit === 'timeout') throw new Error(`${file} took longer than ${timeout / 1000} seconds.`)
+  if (exit === 'timeout') {
+    throw new Error(`${file} took longer than ${timeout / 1000} seconds.`)
+  }
 
   throw exit instanceof Error ? exit : new Error(stderr.trim() || `${file} exited with ${exit}.`)
 }
 
-export async function output(file: string, args: string[], options?: Options): Promise<string> {
+export async function output(
+  file: string,
+  args: Array<string>,
+  options?: Options
+): Promise<string> {
   return checked(await exec(file, args, options))
 }

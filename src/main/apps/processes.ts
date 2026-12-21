@@ -4,7 +4,7 @@ import { output } from '$platform/exec'
 import type { Bundle } from './bundle'
 
 // Bundles can also ship CLI tools whose processes must stay running.
-async function pidsOf({ executable }: Bundle): Promise<number[]> {
+async function pidsOf({ executable }: Bundle): Promise<Array<number>> {
   const lines = (await output('/bin/ps', ['-axo', 'pid=,comm='])).split('\n')
 
   return lines.flatMap((line) => {
@@ -21,8 +21,10 @@ export async function isRunning(bundle: Bundle): Promise<boolean> {
 function kill(pid: number): void {
   try {
     process.kill(pid, 'SIGKILL')
-  } catch (cause) {
-    if (errorCode(cause) !== 'ESRCH') throw cause
+  } catch (error) {
+    if (errorCode(error) !== 'ESRCH') {
+      throw error
+    }
   }
 }
 
@@ -30,9 +32,13 @@ export async function forceQuit(bundle: Bundle): Promise<boolean> {
   for (let pass = 0; pass < 20; pass++) {
     const pids = await pidsOf(bundle)
 
-    if (pids.length === 0) return pass > 0
+    if (pids.length === 0) {
+      return pass > 0
+    }
 
-    for (const pid of pids) kill(pid)
+    for (const pid of pids) {
+      kill(pid)
+    }
 
     await sleep(100)
   }

@@ -35,7 +35,6 @@
   --placeholder: color-mix(in srgb, var(--foreground) 36%, var(--background));
   --accent: light-dark(#1c1c1c14, #f5f5f514);
   --accent-foreground: var(--foreground);
-  --brand: #f54e00;
   --destructive: light-dark(#cd2834, #ff6161);
   --destructive-fill: light-dark(#cd2834, #ff616199);
   --destructive-foreground: #ffffff;
@@ -50,11 +49,6 @@
   --input: light-dark(#1c1c1c1f, #f5f5f51f);
   --ring: light-dark(#0a6dd3, #1f87fc);
   --scrim: light-dark(#1c1c1c33, #00000099);
-  --chart-1: light-dark(#1680f3, #1f87fc);
-  --chart-2: light-dark(#10ab61, #14c16f);
-  --chart-3: light-dark(#ee620d, #fc680e);
-  --chart-4: light-dark(#8351e4, #925dfc);
-  --chart-5: light-dark(#11a693, #13baa5);
   --radius: 8px;
   --sidebar: light-dark(#f5f5f5, #101010);
   --sidebar-foreground: var(--foreground);
@@ -113,7 +107,6 @@
   --color-placeholder: var(--placeholder);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-brand: var(--brand);
   --color-destructive: var(--destructive);
   --color-destructive-fill: var(--destructive-fill);
   --color-destructive-foreground: var(--destructive-foreground);
@@ -126,11 +119,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-scrim: var(--scrim);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-accent: var(--sidebar-accent);

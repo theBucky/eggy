@@ -13,7 +13,15 @@
   import PackageGroup from '$features/packages/package-group.svelte'
   import RepoDetail from '$features/repos/repo-detail.svelte'
   import RepoGroup from '$features/repos/repo-group.svelte'
-  import * as Sidebar from '$primitives/ui/sidebar'
+  import {
+    Sidebar,
+    SidebarContent,
+    SidebarInset,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider
+  } from '$primitives/ui/sidebar'
   import { Spinner } from '$primitives/ui/spinner'
   import Home from './home.svelte'
   import { Preferences } from './preferences.svelte'
@@ -33,27 +41,33 @@
   const repo = $derived(view.page === 'repo' ? repos.find(view.id) : undefined)
   const page = $derived('id' in view && !app && !pkg && !repo ? 'home' : view.page)
 
-  if (preferences.checkOnLaunch) sources.refresh()
-  else sources.scan()
+  if (preferences.checkOnLaunch) {
+    sources.refresh()
+  } else {
+    sources.scan()
+  }
 
   on('menuCommand', (command) => {
-    if (command === 'settings') view = { page: 'settings' }
-    else if (!sources.busy) sources.refresh()
+    if (command === 'settings') {
+      view = { page: 'settings' }
+    } else if (!sources.busy) {
+      sources.refresh()
+    }
   })
 </script>
 
 <div class="fixed inset-x-0 top-0 h-10 [-webkit-app-region:drag]"></div>
 
-<Sidebar.Provider style="--sidebar-width: 18rem">
-  <Sidebar.Root variant="inset">
+<SidebarProvider style="--sidebar-width: 18rem">
+  <Sidebar variant="inset">
     <div class="px-1 pt-12 pb-2">
-      <Sidebar.Menu>
+      <SidebarMenu>
         {@render nav('home', IconHome, 'Home', outdated)}
         {@render nav('optimize', IconGauge, 'Optimize', optimizing)}
-      </Sidebar.Menu>
+      </SidebarMenu>
     </div>
 
-    <Sidebar.Content class="overflow-fade-y">
+    <SidebarContent class="overflow-fade-y">
       <AppGroup {apps} selected={app?.id} onselect={(id) => (view = { page: 'app', id })} />
       {#if packages.installed}
         <PackageGroup
@@ -63,16 +77,16 @@
         />
       {/if}
       <RepoGroup {repos} selected={repo?.id} onselect={(id) => (view = { page: 'repo', id })} />
-    </Sidebar.Content>
+    </SidebarContent>
 
     <div class="px-1 py-2">
-      <Sidebar.Menu>
+      <SidebarMenu>
         {@render nav('settings', IconSettings, 'Settings')}
-      </Sidebar.Menu>
+      </SidebarMenu>
     </div>
-  </Sidebar.Root>
+  </Sidebar>
 
-  <Sidebar.Inset>
+  <SidebarInset>
     {#if page === 'settings'}
       <Settings {repos} {preferences} />
     {:else if page === 'optimize'}
@@ -92,8 +106,8 @@
     {:else}
       <Home {sources} onselect={(detail) => (view = detail)} />
     {/if}
-  </Sidebar.Inset>
-</Sidebar.Provider>
+  </SidebarInset>
+</SidebarProvider>
 
 <QuitDialog prompt={apps.prompt} />
 
@@ -103,13 +117,13 @@
   label: string,
   trailing?: Snippet
 )}
-  <Sidebar.MenuItem>
-    <Sidebar.MenuButton isActive={page === target} onclick={() => (view = { page: target })}>
+  <SidebarMenuItem>
+    <SidebarMenuButton isActive={page === target} onclick={() => (view = { page: target })}>
       <Icon />
       <span class="flex-1 truncate-fade">{label}</span>
       {@render trailing?.()}
-    </Sidebar.MenuButton>
-  </Sidebar.MenuItem>
+    </SidebarMenuButton>
+  </SidebarMenuItem>
 {/snippet}
 
 {#snippet outdated()}

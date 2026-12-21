@@ -3,11 +3,12 @@
   import IconFolderOpen from '@tabler/icons-svelte/icons/folder-open'
   import { SvelteSet } from 'svelte/reactivity'
   import { nameOf } from '$client/paths'
-  import * as Collapsible from '$primitives/ui/collapsible'
-  import * as Sidebar from '$primitives/ui/sidebar'
+  import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '$primitives/ui/collapsible'
+  import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '$primitives/ui/sidebar'
   import SidebarSection from '$source/sidebar-section.svelte'
   import StatusDot from '$source/status-dot.svelte'
-  import { behind, type Repos } from './repos.svelte'
+  import { behind } from './repos.svelte'
+  import type { Repos } from './repos.svelte'
 
   let {
     repos,
@@ -22,21 +23,24 @@
   const expanded = new SvelteSet<string>()
 
   function setExpanded(dir: string, open: boolean): void {
-    if (open) expanded.add(dir)
-    else expanded.delete(dir)
+    if (open) {
+      expanded.add(dir)
+    } else {
+      expanded.delete(dir)
+    }
   }
 </script>
 
 <SidebarSection label="Repositories" source={repos} checkLabel="Refresh" upgradeVerb="Pull">
-  <Sidebar.Menu>
+  <SidebarMenu>
     {#each repos.folders as { dir, label, entries } (dir)}
       {@const open = expanded.has(dir)}
-      <Collapsible.Root bind:open={() => open, (value) => setExpanded(dir, value)}>
+      <Collapsible bind:open={() => open, (value) => setExpanded(dir, value)}>
         {#snippet child({ props })}
-          <Sidebar.MenuItem {...props}>
-            <Collapsible.Trigger>
+          <SidebarMenuItem {...props}>
+            <CollapsibleTrigger>
               {#snippet child({ props })}
-                <Sidebar.MenuButton {...props}>
+                <SidebarMenuButton {...props}>
                   {#if open}
                     <IconFolderOpen />
                   {:else}
@@ -49,15 +53,15 @@
                       <span class="text-xs">{outdated} outdated</span>
                     {/if}
                   {/if}
-                </Sidebar.MenuButton>
+                </SidebarMenuButton>
               {/snippet}
-            </Collapsible.Trigger>
-            <Collapsible.Content hiddenUntilFound>
-              <Sidebar.Menu class="pt-1 pb-3">
+            </CollapsibleTrigger>
+            <CollapsibleContent hiddenUntilFound>
+              <SidebarMenu class="pt-1 pb-3">
                 {#each entries as entry (entry.id)}
                   {@const status = repos.statusOf(entry)}
-                  <Sidebar.MenuItem>
-                    <Sidebar.MenuButton
+                  <SidebarMenuItem>
+                    <SidebarMenuButton
                       isActive={entry.id === selected}
                       onclick={() => onselect(entry.id)}
                     >
@@ -74,14 +78,14 @@
                           +{entry.task.count}
                         </span>
                       {/if}
-                    </Sidebar.MenuButton>
-                  </Sidebar.MenuItem>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
                 {/each}
-              </Sidebar.Menu>
-            </Collapsible.Content>
-          </Sidebar.MenuItem>
+              </SidebarMenu>
+            </CollapsibleContent>
+          </SidebarMenuItem>
         {/snippet}
-      </Collapsible.Root>
+      </Collapsible>
     {/each}
-  </Sidebar.Menu>
+  </SidebarMenu>
 </SidebarSection>

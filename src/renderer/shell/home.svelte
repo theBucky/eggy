@@ -14,19 +14,29 @@
   const { apps, packages, repos } = $derived(sources)
 
   const headline = $derived.by(() => {
-    if (sources.scanning) return 'Scanning'
+    if (sources.scanning) {
+      return 'Scanning'
+    }
 
-    if (sources.checking) return 'Checking for upgrades'
+    if (sources.checking) {
+      return 'Checking for upgrades'
+    }
 
-    if (sources.outdated > 0) return `${plural(sources.outdated, 'upgrade', 'upgrades')} waiting`
+    if (sources.outdated > 0) {
+      return `${plural(sources.outdated, 'upgrade', 'upgrades')} waiting`
+    }
 
-    if (sources.checkFailed) return 'Some checks failed'
+    if (sources.checkFailed) {
+      return 'Some checks failed'
+    }
 
     return sources.checked ? 'Everything is up to date' : 'Nothing checked yet'
   })
 
   const summary = $derived.by(() => {
-    if (sources.scanning) return 'Listing applications, packages, and repositories.'
+    if (sources.scanning) {
+      return 'Listing applications, packages, and repositories.'
+    }
 
     const lagging = [
       apps.outdated.length > 0 && plural(apps.outdated.length, 'application', 'applications'),
@@ -34,7 +44,9 @@
       repos.outdated.length > 0 && plural(repos.outdated.length, 'repository', 'repositories')
     ].filter((count) => count !== false)
 
-    if (lagging.length > 0) return `${list.format(lagging)} behind.`
+    if (lagging.length > 0) {
+      return `${list.format(lagging)} behind.`
+    }
 
     const installed = [
       plural(apps.entries.length, 'application', 'applications'),

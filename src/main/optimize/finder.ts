@@ -6,7 +6,8 @@ import { errorCode } from '$platform/errors'
 import { exec, output } from '$platform/exec'
 import { plural } from '$shared/english'
 import type { OptimizeOutcome } from '$shared/optimize'
-import { NEEDS_FULL_DISK_ACCESS, broken } from './support'
+import { NEEDS_FULL_DISK_ACCESS } from './files'
+import { broken } from './plists'
 
 export async function quickLook(): Promise<OptimizeOutcome> {
   await output('/usr/bin/qlmanage', ['-r', 'cache'], { timeout: 15_000 })
@@ -19,18 +20,22 @@ const LISTS = /\.sfl[234]$/
 
 export async function sharedFileLists(): Promise<OptimizeOutcome> {
   const folder = join(homedir(), 'Library/Application Support/com.apple.sharedfilelist')
-  let names: string[]
+  let names: Array<string>
 
   try {
     names = await readdir(folder, { recursive: true })
-  } catch (cause) {
-    const code = errorCode(cause)
+  } catch (error) {
+    const code = errorCode(error)
 
-    if (code === 'ENOENT') return { status: 'unchanged', message: 'No favorites or recents.' }
+    if (code === 'ENOENT') {
+      return { status: 'unchanged', message: 'No favorites or recents.' }
+    }
 
-    if (code === 'EPERM') return NEEDS_FULL_DISK_ACCESS
+    if (code === 'EPERM') {
+      return NEEDS_FULL_DISK_ACCESS
+    }
 
-    throw cause
+    throw error
   }
 
   // Each app keeps its own recent documents, which it rewrites whenever it opens a file.
@@ -40,9 +45,13 @@ export async function sharedFileLists(): Promise<OptimizeOutcome> {
 
   const found = await broken(paths)
 
-  if (found.length === 0) return { status: 'unchanged', message: 'No broken favorites or recents.' }
+  if (found.length === 0) {
+    return { status: 'unchanged', message: 'No broken favorites or recents.' }
+  }
 
-  for (const path of found) await shell.trashItem(path)
+  for (const path of found) {
+    await shell.trashItem(path)
+  }
 
   return {
     status: 'applied',
@@ -60,7 +69,9 @@ export async function networkVolumes(): Promise<OptimizeOutcome> {
       timeout: 5000
     })
 
-    if (read.exit === 0 && read.stdout.trim() === '1') continue
+    if (read.exit === 0 && read.stdout.trim() === '1') {
+      continue
+    }
 
     await output(
       '/usr/bin/defaults',

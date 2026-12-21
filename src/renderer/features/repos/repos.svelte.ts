@@ -66,11 +66,17 @@ export class Repos extends Source<Entry> {
   statusOf(entry: Entry): Status {
     const { task } = entry
 
-    if (unsettled(task)) return 'running'
+    if (unsettled(task)) {
+      return 'running'
+    }
 
-    if (task?.status === 'failed') return 'failed'
+    if (task?.status === 'failed') {
+      return 'failed'
+    }
 
-    if (behind(entry)) return 'outdated'
+    if (behind(entry)) {
+      return 'outdated'
+    }
 
     return task === undefined ? 'unknown' : 'current'
   }
@@ -78,15 +84,19 @@ export class Repos extends Source<Entry> {
   async chooseRoot(): Promise<void> {
     const root = await invoke('chooseRoot', this.root)
 
-    if (root === undefined) return
+    if (root === undefined) {
+      return
+    }
 
     this.root = root
     localStorage.setItem('root', root)
     await this.scan()
   }
 
-  async upgrade(entries: Entry[], command: PullCommand = 'pull'): Promise<void> {
-    for (const entry of entries) entry.task = { command, status: 'queued' }
+  async upgrade(entries: Array<Entry>, command: PullCommand = 'pull'): Promise<void> {
+    for (const entry of entries) {
+      entry.task = { command, status: 'queued' }
+    }
 
     await Promise.all(
       entries.map((entry) =>

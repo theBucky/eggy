@@ -8,8 +8,10 @@
 </script>
 
 <script lang="ts">
-  import { Button, type ButtonVariant } from '$primitives/ui/button'
-  import { pendingPull, type Entry, type Repos } from './repos.svelte'
+  import { Button } from '$primitives/ui/button'
+  import type { ButtonVariant } from '$primitives/ui/button'
+  import { pendingPull } from './repos.svelte'
+  import type { Entry, Repos } from './repos.svelte'
 
   let {
     repos,

@@ -1,10 +1,5 @@
-import {
-  CodeView,
-  createCSSVariablesTheme,
-  registerCustomTheme,
-  type CodeViewOptions,
-  type Hunk
-} from '@pierre/diffs'
+import { CodeView, createCSSVariablesTheme, registerCustomTheme } from '@pierre/diffs'
+import type { CodeViewOptions, Hunk } from '@pierre/diffs'
 import { WorkerPoolManager } from '@pierre/diffs/worker'
 import HighlightWorker from '@pierre/diffs/worker/worker-portable.js?worker'
 
@@ -93,7 +88,7 @@ export function createViewer(
   )
 }
 
-export function changesOf(hunks: Hunk[]): Changes {
+export function changesOf(hunks: Array<Hunk>): Changes {
   return {
     additions: hunks.reduce((sum, hunk) => sum + hunk.additionLines, 0),
     deletions: hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0)

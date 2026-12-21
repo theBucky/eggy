@@ -1,6 +1,8 @@
-import * as z from 'zod'
+import { z } from 'zod'
 import type { Bundle } from '../bundle'
-import { fetchFeed, type Feed, type Update } from './feed'
+import { fetchFeed } from './feed'
+import type { Feed, Update } from './feed'
+import { parseReply } from './parse'
 import { verifyChecksum, verifySigner } from './verify'
 
 const Answer = z.looseObject({ status: z.string() })
@@ -20,7 +22,7 @@ const Offer = z.object({
 
 const server = 'https://update.googleapis.com/service/update2/json'
 
-async function check(bundle: Bundle): Promise<Update[]> {
+async function check(bundle: Bundle): Promise<Array<Update>> {
   const response = await fetchFeed(server, {
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -46,22 +48,30 @@ async function check(bundle: Bundle): Promise<Update[]> {
   })
 
   // Google prefixes its JSON so that it can't run as a script.
-  const reply = Reply.parse(JSON.parse((await response.text()).replace(/^\)\]\}'/, '')))
+  const reply = parseReply(Reply, JSON.parse((await response.text()).replace(/^\)\]\}'/, '')))
   const [app] = reply.response.apps
 
-  if (app.status !== 'ok') throw new Error(`The update server answered ${app.status}.`)
+  if (app.status !== 'ok') {
+    throw new Error(`The update server answered ${app.status}.`)
+  }
 
-  const { status } = Answer.parse(app.updatecheck)
+  const { status } = parseReply(Answer, app.updatecheck)
 
-  if (status === 'noupdate') return []
+  if (status === 'noupdate') {
+    return []
+  }
 
-  if (status !== 'ok') throw new Error(`The update server answered ${status}.`)
+  if (status !== 'ok') {
+    throw new Error(`The update server answered ${status}.`)
+  }
 
-  const { nextversion, pipelines } = Offer.parse(app.updatecheck)
+  const { nextversion, pipelines } = parseReply(Offer, app.updatecheck)
   const [download] = pipelines[0].operations
   const url = download.urls.find((candidate) => candidate.url.startsWith('https:'))?.url
 
-  if (url === undefined) throw new Error('The update offers no secure download.')
+  if (url === undefined) {
+    throw new Error('The update offers no secure download.')
+  }
 
   return [
     {

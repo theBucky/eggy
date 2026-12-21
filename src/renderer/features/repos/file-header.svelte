@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { FileDiffMetadata } from '@pierre/diffs'
   import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right'
-  import * as Collapsible from '$primitives/ui/collapsible'
+  import { Collapsible, CollapsibleTrigger } from '$primitives/ui/collapsible'
   import { cn } from '$primitives/utils'
   import { changesOf, HEADER_HEIGHT } from './diff-viewer'
 
@@ -15,8 +15,8 @@
   const { additions, deletions } = $derived(changesOf(fileDiff.hunks))
 </script>
 
-<Collapsible.Root bind:open={() => open, ontoggle}>
-  <Collapsible.Trigger
+<Collapsible bind:open={() => open, ontoggle}>
+  <CollapsibleTrigger
     class={[
       'flex w-full items-center justify-between gap-3 border-y px-5 font-mono text-xs text-muted-foreground outline-none select-none focus-visible:bg-muted',
       !open && 'border-b-transparent'
@@ -47,5 +47,5 @@
         <span class="text-removed">-{deletions}</span>
       {/if}
     </span>
-  </Collapsible.Trigger>
-</Collapsible.Root>
+  </CollapsibleTrigger>
+</Collapsible>

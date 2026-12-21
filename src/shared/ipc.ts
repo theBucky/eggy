@@ -1,17 +1,17 @@
-import type * as apps from './apps'
-import type * as optimize from './optimize'
-import type * as packages from './packages'
-import type * as repos from './repos'
-import type * as shell from './shell'
+import type { Events as AppEvents, Requests as AppRequests } from './apps'
+import type { Events as OptimizeEvents, Requests as OptimizeRequests } from './optimize'
+import type { Events as PackageEvents, Requests as PackageRequests } from './packages'
+import type { Requests as RepoRequests } from './repos'
+import type { Events as ShellEvents, Requests as ShellRequests } from './shell'
 
 type Join<Left, Right extends Record<keyof Left & keyof Right, never>> = Left & Right
 
 export type Requests = Join<
-  Join<Join<Join<apps.Requests, optimize.Requests>, packages.Requests>, repos.Requests>,
-  shell.Requests
+  Join<Join<Join<AppRequests, OptimizeRequests>, PackageRequests>, RepoRequests>,
+  ShellRequests
 >
 
-export type Events = Join<Join<Join<apps.Events, optimize.Events>, packages.Events>, shell.Events>
+export type Events = Join<Join<Join<AppEvents, OptimizeEvents>, PackageEvents>, ShellEvents>
 
 export type Api = {
   invoke: <Channel extends keyof Requests>(

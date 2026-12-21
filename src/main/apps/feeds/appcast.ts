@@ -1,12 +1,15 @@
 import type { Element, NodeList } from '@xmldom/xmldom'
 import type { Notes, Release } from '$shared/apps'
 import { parseXml } from '../xml'
+import { parseDate } from './parse'
 import { compare } from './version'
 
 export type Appcast = {
   url: string
   channel?: string
 }
+
+export type Mac = { system: string; arch: string }
 
 export type Enclosure = {
   url: string
@@ -56,14 +59,14 @@ function notesOf(item: Element, base: string): Notes | undefined {
   return url ? { format: 'link', url: new URL(url, base).href } : undefined
 }
 
-function runsHere(item: Element, appcast: Appcast, system: string): boolean {
+function runsHere(item: Element, appcast: Appcast, { system, arch }: Mac): boolean {
   const channel = sparkleText(item, 'channel')
   const minimum = sparkleText(item, 'minimumSystemVersion')
   const maximum = sparkleText(item, 'maximumSystemVersion')
 
   return (
     (channel === undefined || channel === appcast.channel) &&
-    (process.arch === 'arm64' || !sparkleText(item, 'hardwareRequirements')?.includes('arm64')) &&
+    (arch === 'arm64' || !sparkleText(item, 'hardwareRequirements')?.includes('arm64')) &&
     (minimum === undefined || compare(minimum, system) <= 0) &&
     (maximum === undefined || compare(maximum, system) >= 0)
   )
@@ -72,7 +75,9 @@ function runsHere(item: Element, appcast: Appcast, system: string): boolean {
 function enclosureOf(element: Element | undefined, base: string): Enclosure | undefined {
   const url = element?.getAttribute('url')
 
-  if (!element || !url) return undefined
+  if (!element || !url) {
+    return undefined
+  }
 
   const size = Number(element.getAttribute('length'))
 
@@ -83,16 +88,13 @@ function enclosureOf(element: Element | undefined, base: string): Enclosure | un
   }
 }
 
-function parseItem(
-  item: Element,
-  appcast: Appcast,
-  system: string,
-  installed: string
-): Item | undefined {
+function parseItem(item: Element, appcast: Appcast, installed: string, mac: Mac): Item | undefined {
   const enclosure = [...item.children].find((element) => element.tagName === 'enclosure')
   const archive = enclosureOf(enclosure, appcast.url)
 
-  if (!enclosure || !archive || !runsHere(item, appcast, system)) return undefined
+  if (!enclosure || !archive || !runsHere(item, appcast, mac)) {
+    return undefined
+  }
 
   // Sparkle 2 moved these from the enclosure's attributes to elements of the item.
   const field = (name: string): string | undefined =>
@@ -100,9 +102,10 @@ function parseItem(
 
   const build = field('version')
 
-  if (build === undefined) return undefined
+  if (build === undefined) {
+    return undefined
+  }
 
-  const date = Date.parse(item.getElementsByTagName('pubDate').item(0)?.textContent ?? '')
   const deltas = item.getElementsByTagName('sparkle:deltas').item(0)
 
   const delta = [...(deltas?.children ?? [])].find(
@@ -113,7 +116,7 @@ function parseItem(
     release: {
       version: field('shortVersionString') ?? build,
       build,
-      date: Number.isNaN(date) ? undefined : date,
+      date: parseDate(item.getElementsByTagName('pubDate').item(0)?.textContent),
       notes: notesOf(item, appcast.url)
     },
     archive,
@@ -121,12 +124,16 @@ function parseItem(
   }
 }
 
-export function findItem(xml: string, appcast: Appcast, installed: string): Item | undefined {
-  const system = process.getSystemVersion()
+export function findItem(
+  xml: string,
+  appcast: Appcast,
+  installed: string,
+  mac: Mac
+): Item | undefined {
   let newest: Item | undefined
 
   for (const item of parseXml(xml).getElementsByTagName('item')) {
-    const parsed = parseItem(item, appcast, system, installed)
+    const parsed = parseItem(item, appcast, installed, mac)
 
     if (parsed && (!newest || compare(parsed.release.build, newest.release.build) > 0)) {
       newest = parsed

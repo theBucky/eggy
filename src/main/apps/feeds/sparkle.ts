@@ -1,14 +1,21 @@
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Bundle } from '../bundle'
-import { findItem, type Appcast, type Enclosure } from './appcast'
-import { fetchFeed, type Feed, type Framework, type Update } from './feed'
+import { findItem } from './appcast'
+import type { Appcast, Enclosure } from './appcast'
+import { fetchFeed } from './feed'
+import type { Feed, Framework, Update } from './feed'
 import { verifyEdSignature, verifySigner } from './verify'
 
-export function readAppcast(bundle: Bundle, xml: string, appcast: Appcast): Update[] {
-  const item = findItem(xml, appcast, bundle.build)
+export function readAppcast(bundle: Bundle, xml: string, appcast: Appcast): Array<Update> {
+  const item = findItem(xml, appcast, bundle.build, {
+    system: process.getSystemVersion(),
+    arch: process.arch
+  })
 
-  if (item === undefined) return []
+  if (item === undefined) {
+    return []
+  }
 
   const key = bundle.info.get('SUPublicEDKey')
 

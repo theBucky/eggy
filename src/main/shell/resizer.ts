@@ -1,4 +1,7 @@
-import { screen, systemPreferences, type BrowserWindow, type Rectangle } from 'electron'
+import { screen, systemPreferences } from 'electron'
+import type { BrowserWindow, Rectangle } from 'electron'
+import { collapse, expand, expansionOf } from './expansion'
+import type { Expansion } from './expansion'
 
 systemPreferences.registerDefaults({ NSWindowResizeTime: 0.1 })
 
@@ -10,7 +13,7 @@ export type Resizer = {
 }
 
 export function resizer(window: BrowserWindow, minWidth: number): Resizer {
-  let expansion: { width: number; shift: number; deferred: boolean } | undefined
+  let expansion: (Expansion & { deferred: boolean }) | undefined
   let planned: Rectangle | undefined
 
   function plan(to: Rectangle): number {
@@ -28,30 +31,25 @@ export function resizer(window: BrowserWindow, minWidth: number): Resizer {
 
     const bounds = planned ?? window.getBounds()
     const area = screen.getDisplayMatching(bounds).workArea
-    const right = Math.max(area.x + area.width - (bounds.x + bounds.width), 0)
-    const left = Math.max(bounds.x - area.x, 0)
-    const grown = Math.min(Math.round(width * window.webContents.getZoomFactor()), right + left)
+    const wanted = expansionOf(bounds, area, Math.round(width * window.webContents.getZoomFactor()))
 
-    if (grown === 0) return 0
+    if (wanted.width === 0) {
+      return 0
+    }
 
-    const shift = Math.max(grown - right, 0)
+    expansion = { ...wanted, deferred: false }
 
-    expansion = { width: grown, shift, deferred: false }
-
-    return plan({ ...bounds, x: bounds.x - shift, width: bounds.width + grown })
+    return plan(expand(bounds, wanted))
   }
 
   function collapsed(bounds: Rectangle): Rectangle {
-    if (expansion === undefined) return bounds
-
-    const width = Math.min(expansion.width, bounds.width - minWidth)
-    const shift = Math.min(expansion.shift, width)
-
-    return { ...bounds, x: bounds.x + shift, width: bounds.width - width }
+    return expansion === undefined ? bounds : collapse(bounds, expansion, minWidth)
   }
 
   function planCollapse(): number {
-    if (expansion === undefined) return 0
+    if (expansion === undefined) {
+      return 0
+    }
 
     if (window.isFullScreen()) {
       expansion.deferred = true
@@ -64,14 +62,18 @@ export function resizer(window: BrowserWindow, minWidth: number): Resizer {
 
     expansion = undefined
 
-    if (to.width === bounds.width) return 0
+    if (to.width === bounds.width) {
+      return 0
+    }
 
     return plan(to)
   }
 
   // On macOS the animated bounds change blocks until the window reaches its destination.
   function move(): void {
-    if (planned === undefined) return
+    if (planned === undefined) {
+      return
+    }
 
     const to = planned
 
@@ -80,7 +82,9 @@ export function resizer(window: BrowserWindow, minWidth: number): Resizer {
   }
 
   window.on('leave-full-screen', () => {
-    if (!expansion?.deferred) return
+    if (!expansion?.deferred) {
+      return
+    }
 
     planCollapse()
     move()

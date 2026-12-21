@@ -15,11 +15,13 @@ export class Sources {
   checkFailed = $derived(this.#all.some((source) => source.checkFailed))
   outdated = $derived(this.#all.reduce((count, source) => count + source.outdated.length, 0))
   bulk = $derived.by<Bulk>(() => {
-    const states = this.#all.map((source) => source.bulk)
+    const states = new Set(this.#all.map((source) => source.bulk))
 
-    if (!this.checking && states.includes('ready')) return 'ready'
+    if (!this.checking && states.has('ready')) {
+      return 'ready'
+    }
 
-    return states.includes('running') ? 'running' : 'none'
+    return states.has('running') ? 'running' : 'none'
   })
 
   async scan(): Promise<void> {

@@ -22,7 +22,7 @@ export const PRIVILEGED = [
   'dnsCache',
   'networkStack',
   'spotlight'
-] as const satisfies readonly Optimization[]
+] as const satisfies ReadonlyArray<Optimization>
 
 export type Privileged = (typeof PRIVILEGED)[number]
 
@@ -47,7 +47,7 @@ export type Machine = {
 
 export type Requests = {
   inspectMachine: () => Machine
-  optimize: (optimizations: Optimization[]) => void
+  optimize: (optimizations: Array<Optimization>) => void
   review: (target: Review) => void
 }
 

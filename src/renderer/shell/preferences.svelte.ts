@@ -20,6 +20,6 @@ export class Preferences {
 
   set theme(value: Theme) {
     this.#theme = value
-    invoke('setTheme', value)
+    void invoke('setTheme', value)
   }
 }

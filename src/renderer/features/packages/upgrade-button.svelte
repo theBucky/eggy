@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Button, type ButtonVariant } from '$primitives/ui/button'
+  import { Button } from '$primitives/ui/button'
+  import type { ButtonVariant } from '$primitives/ui/button'
   import type { Entry, Packages } from './packages.svelte'
 
   let { packages, entry, variant }: { packages: Packages; entry: Entry; variant?: ButtonVariant } =

@@ -38,7 +38,7 @@ export type Progress =
   | { stage: 'waiting' }
 
 export type Requests = {
-  listApps: () => App[]
+  listApps: () => Array<App>
   checkApp: (path: string) => CheckOutcome
   upgradeApp: (path: string) => UpgradeOutcome
   answerAppQuit: (path: string, quit: boolean) => void

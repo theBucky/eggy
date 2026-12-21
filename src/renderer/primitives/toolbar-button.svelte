@@ -3,7 +3,7 @@
   import { getTether } from './toolbar.svelte'
   import { Button } from './ui/button'
   import { Spinner } from './ui/spinner'
-  import * as Tooltip from './ui/tooltip'
+  import { TooltipTrigger } from './ui/tooltip'
 
   // Every tabler icon shares one type. Naming it through the package root would type-check every icon.
   type TablerIcon = typeof IconRefresh
@@ -25,7 +25,7 @@
   const tether = getTether()
 </script>
 
-<Tooltip.Trigger {tether} payload={label}>
+<TooltipTrigger {tether} payload={label}>
   {#snippet child({ props })}
     <Button {...props} variant="ghost" size="icon" aria-label={label} {disabled} {onclick}>
       {#if busy}
@@ -35,4 +35,4 @@
       {/if}
     </Button>
   {/snippet}
-</Tooltip.Trigger>
+</TooltipTrigger>

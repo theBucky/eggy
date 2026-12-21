@@ -20,7 +20,8 @@
   import Page from '$primitives/page.svelte'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
-  import { failureOf, labelOf, releaseOf, type Apps, type Entry } from './apps.svelte'
+  import { failureOf, labelOf, releaseOf } from './apps.svelte'
+  import type { Apps, Entry } from './apps.svelte'
   import ReleaseNotes from './release-notes.svelte'
   import UpgradeButton from './upgrade-button.svelte'
 

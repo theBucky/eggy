@@ -3,12 +3,14 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'jsonc-parser'
 import { prerelease } from 'semver'
-import * as z from 'zod'
+import { z } from 'zod'
 import { exec, output } from '$platform/exec'
 import { genericFeed, offerGitHubRelease } from './electron-updater'
-import { fetchFeed, type Framework } from './feed'
+import { fetchFeed } from './feed'
+import type { Framework } from './feed'
 import { githubReleasesFeed } from './github-releases'
 import { googleUpdaterFeed } from './google-updater'
+import { parseReply } from './parse'
 import { readAppcast, sparkleFeed } from './sparkle'
 import { squirrelFeed } from './squirrel'
 
@@ -27,7 +29,9 @@ export const knownApps: Framework = async (bundle) => {
         url: 'https://persistent.oaistatic.com/codex-app-prod/appcast.xml'
       })
     case 'com.tencent.xinWeChat': {
-      if (bundle.info.has('SUFeedURL')) return undefined
+      if (bundle.info.has('SUFeedURL')) {
+        return undefined
+      }
 
       // Store receipts can be missing. Only Tencent's Developer ID build uses the website feed.
       const signature = await exec('/usr/bin/codesign', [
@@ -37,7 +41,9 @@ export const knownApps: Framework = async (bundle) => {
         bundle.path
       ])
 
-      if (signature.exit !== 0) return undefined
+      if (signature.exit !== 0) {
+        return undefined
+      }
 
       return sparkleFeed(bundle, { url: 'https://dldir1.qq.com/weixin/mac/mac-release.xml' })
     }
@@ -102,7 +108,9 @@ export const knownApps: Framework = async (bundle) => {
     case 'com.t3tools.t3code': {
       const channel = prerelease(bundle.version)?.[0]
 
-      if (channel !== 'nightly') return undefined
+      if (channel !== 'nightly') {
+        return undefined
+      }
 
       const releases = 'https://github.com/pingdotgg/t3code/releases'
 
@@ -112,9 +120,10 @@ export const knownApps: Framework = async (bundle) => {
           // Mobile releases can push nightlies out of the GitHub release feed.
           const response = await fetchFeed(`${releases}/download/update-feed/${channel}.json`)
 
-          const { tag_name, body } = z
-            .object({ tag_name: z.string(), body: z.string().nullish() })
-            .parse(await response.json())
+          const { tag_name, body } = parseReply(
+            z.object({ tag_name: z.string(), body: z.string().nullish() }),
+            await response.json()
+          )
 
           return offerGitHubRelease(
             bundle,

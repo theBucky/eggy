@@ -1,4 +1,5 @@
-import { createHash, createPublicKey, verify, type BinaryToTextEncoding } from 'node:crypto'
+import { createHash, createPublicKey, verify } from 'node:crypto'
+import type { BinaryToTextEncoding } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
@@ -13,8 +14,11 @@ export async function verifyChecksum(
   digest: string
 ): Promise<void> {
   const hash = createHash(algorithm)
+  const chunks: AsyncIterable<Buffer> = createReadStream(archive)
 
-  for await (const chunk of createReadStream(archive)) hash.update(chunk)
+  for await (const chunk of chunks) {
+    hash.update(chunk)
+  }
 
   if (hash.digest(encoding) !== digest) {
     throw new Error("The download doesn't match the update's checksum.")
@@ -42,7 +46,9 @@ export async function verifyEdSignature(
     Buffer.from(signature, 'base64')
   )
 
-  if (!matches) throw new Error("The update's signature doesn't match the app's key.")
+  if (!matches) {
+    throw new Error("The update's signature doesn't match the app's key.")
+  }
 }
 
 export async function verifySigner(installed: string, replacement: string): Promise<void> {

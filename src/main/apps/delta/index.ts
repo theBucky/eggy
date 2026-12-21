@@ -1,4 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn } from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { output } from '$platform/exec'
 import { fs } from '../fs'
@@ -27,7 +28,9 @@ async function patch(reader: Reader, installed: string, destination: string): Pr
   }
 
   // Version 4 adds the app's creation date, which only Finder shows.
-  if (version >= 4) await reader.read(8)
+  if (version >= 4) {
+    await reader.read(8)
+  }
 
   if (!before.equals(await hashTree(installed, version))) {
     throw new Error("The delta doesn't patch the installed build.")
@@ -54,7 +57,9 @@ async function decode(delta: string): Promise<ChildProcess> {
 
   const algorithm = algorithms.get(header.readUInt8(4))
 
-  if (algorithm === undefined) throw new Error("The delta's compression isn't supported.")
+  if (algorithm === undefined) {
+    throw new Error("The delta's compression isn't supported.")
+  }
 
   const decoder = spawn('/usr/bin/compression_tool', ['-decode', '-a', algorithm], {
     stdio: [file.fd, 'pipe', 'ignore']
@@ -72,5 +77,9 @@ export async function applyDelta(
 ): Promise<void> {
   using decoder = await decode(delta)
 
-  await patch(new Reader(decoder.stdout!), installed, destination)
+  if (decoder.stdout === null) {
+    throw new Error("The delta's decoder has no output.")
+  }
+
+  await patch(new Reader(decoder.stdout), installed, destination)
 }

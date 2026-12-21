@@ -9,7 +9,9 @@ async function memoryUsed(): Promise<number> {
   function read(pattern: RegExp, label: string): number {
     const match = pattern.exec(stats)
 
-    if (match === null) throw new Error(`vm_stat no longer reports ${label}.`)
+    if (match === null) {
+      throw new Error(`vm_stat no longer reports ${label}.`)
+    }
 
     return Number(match[1])
   }

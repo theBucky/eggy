@@ -9,15 +9,21 @@ export type Update = {
 
 export type Feed = {
   url: string
-  check: () => Promise<Update[]>
+  check: () => Promise<Array<Update>>
 }
 
 export type Framework = (bundle: Bundle) => Promise<Feed | undefined>
 
+export function requireOk(response: Response): void {
+  if (!response.ok) {
+    throw new Error(`The update feed answered with HTTP ${response.status}.`)
+  }
+}
+
 export async function fetchFeed(url: string, init?: RequestInit): Promise<Response> {
   const response = await net.fetch(url, { headers: { accept: '*/*' }, ...init })
 
-  if (!response.ok) throw new Error(`The update feed answered with HTTP ${response.status}.`)
+  requireOk(response)
 
   return response
 }

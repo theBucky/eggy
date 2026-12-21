@@ -6,7 +6,9 @@ export type Handlers<Requests> = {
     : never
 }
 
-export type Send<Events extends Record<keyof Events, unknown[]>> = <Channel extends keyof Events>(
+export type Send<Events extends Record<keyof Events, Array<unknown>>> = <
+  Channel extends keyof Events
+>(
   channel: Channel,
   ...args: Events[Channel]
 ) => void

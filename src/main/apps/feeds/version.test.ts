@@ -1,7 +1,6 @@
-import assert from 'node:assert/strict'
-import { test } from 'node:test'
 import fc from 'fast-check'
-import { compare } from './version.ts'
+import { expect, test } from 'vitest'
+import { compare } from './version'
 
 const version = fc
   .tuple(
@@ -16,38 +15,40 @@ const version = fc
 test('compare orders versions that start with a number consistently', () => {
   fc.assert(
     fc.property(version, version, version, (a, b, c) => {
-      assert.equal(compare(a, b) + compare(b, a), 0)
+      expect(compare(a, b) + compare(b, a)).toBe(0)
 
-      if (compare(a, b) <= 0 && compare(b, c) <= 0) assert.ok(compare(a, c) <= 0)
+      if (compare(a, b) <= 0 && compare(b, c) <= 0) {
+        expect(compare(a, c)).toBeLessThanOrEqual(0)
+      }
     })
   )
 })
 
-test('compare ranks versions as Sparkle does', () => {
-  const ascending: [string, string][] = [
-    ['1.0', '1.1'],
-    ['0.9', '1.0a1'],
-    ['1.0a1', '1.0b1'],
-    ['1.0b', '1.0b2'],
-    ['1.0b9', '1.0b10'],
-    ['1.0b1', '1.0'],
-    ['1.0rc', '1.0'],
-    ['1.0', '1.0.1'],
-    ['1.5.5', '1.5.6a1'],
-    ['1.1.1b2', '1.1.2a1'],
-    ['1.0 (1234)', '1.0 (1235)'],
-    ['1.0b1 (1234)', '1.0 (1234)'],
-    ['1.0b5 (1234)', '1.0.1b5 (1234)'],
-    ['3.3 (5847)', '3.3.1b1 (5902)'],
-    ['2.0.0.2429', '2.0.0.2430'],
-    ['201210251627', '201211051041']
-  ]
+test.for([
+  ['1.0', '1.1'],
+  ['0.9', '1.0a1'],
+  ['1.0a1', '1.0b1'],
+  ['1.0b', '1.0b2'],
+  ['1.0b9', '1.0b10'],
+  ['1.0b1', '1.0'],
+  ['1.0rc', '1.0'],
+  ['1.0', '1.0.1'],
+  ['1.5.5', '1.5.6a1'],
+  ['1.1.1b2', '1.1.2a1'],
+  ['1.0 (1234)', '1.0 (1235)'],
+  ['1.0b1 (1234)', '1.0 (1234)'],
+  ['1.0b5 (1234)', '1.0.1b5 (1234)'],
+  ['3.3 (5847)', '3.3.1b1 (5902)'],
+  ['2.0.0.2429', '2.0.0.2430'],
+  ['201210251627', '201211051041']
+] as const)('compare ranks %s below %s, as Sparkle does', ([older, newer]) => {
+  expect(compare(older, newer)).toBe(-1)
+  expect(compare(newer, older)).toBe(1)
+})
 
-  for (const [older, newer] of ascending) {
-    assert.equal(compare(older, newer), -1)
-    assert.equal(compare(newer, older), 1)
-  }
-
-  assert.equal(compare('1.0', '1.0.0'), 0)
-  assert.equal(compare('1', '1.0.0'), 0)
+test.for([
+  ['1.0', '1.0.0'],
+  ['1', '1.0.0']
+] as const)('compare treats %s and %s as equal', ([short, long]) => {
+  expect(compare(short, long)).toBe(0)
 })

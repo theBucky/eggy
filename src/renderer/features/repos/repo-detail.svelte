@@ -10,12 +10,13 @@
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
   import { Button } from '$primitives/ui/button'
-  import * as Item from '$primitives/ui/item'
+  import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '$primitives/ui/item'
   import type { Commit } from '$shared/repos'
   import type { StatusBadge } from '$source/status'
   import CommitDiff from './commit-diff.svelte'
   import PullButton from './pull-button.svelte'
-  import { diverged, offsetsOf, type Entry, type Repos } from './repos.svelte'
+  import { diverged, offsetsOf } from './repos.svelte'
+  import type { Entry, Repos } from './repos.svelte'
   import SidePane from './side-pane.svelte'
 
   let { repos, entry }: { repos: Repos; entry: Entry } = $props()
@@ -35,11 +36,15 @@
       return { label: 'Checking', variant: 'secondary' }
     }
 
-    if (repo.sync === undefined) return { label: 'Gone', variant: 'destructive' }
+    if (repo.sync === undefined) {
+      return { label: 'Gone', variant: 'destructive' }
+    }
 
     const { ahead, behind } = repo.sync
 
-    if (ahead === 0 && behind === 0) return { label: 'Up to date', variant: 'success' }
+    if (ahead === 0 && behind === 0) {
+      return { label: 'Up to date', variant: 'success' }
+    }
 
     return { label: offsetsOf(repo.sync), variant: behind > 0 ? 'info' : 'secondary' }
   })
@@ -84,7 +89,7 @@
     {#if unpushed.length > 0 || pushed.length > 0}
       <Section title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
         <div class="scroll-section">
-          <Item.Group>
+          <ItemGroup>
             {#if showUnpushed}
               {#each unpushed as commit (commit.hash)}
                 {@render row(commit, false)}
@@ -93,7 +98,7 @@
             {#each pushed as commit (commit.hash)}
               {@render row(commit, true)}
             {/each}
-          </Item.Group>
+          </ItemGroup>
         </div>
       </Section>
     {/if}
@@ -122,7 +127,7 @@
 {#snippet row(commit: Commit, published: boolean)}
   {@const active = commit.hash === selected?.hash}
   <div role="listitem" class={[!published && 'opacity-50']}>
-    <Item.Root size="xs">
+    <Item size="xs">
       {#snippet child({ props })}
         <button
           {...props}
@@ -130,21 +135,21 @@
           aria-pressed={active}
           onclick={() => (selected = active ? undefined : commit)}
         >
-          <Item.Content>
-            <Item.Title>
+          <ItemContent>
+            <ItemTitle>
               <Badge variant="secondary">
                 <span class="font-mono">{commit.hash}</span>
               </Badge>
               <span class="line-clamp-1 text-left wrap-anywhere">{commit.subject}</span>
-            </Item.Title>
-            <Item.Description>
+            </ItemTitle>
+            <ItemDescription>
               <span class="line-clamp-1 wrap-anywhere">
                 {commit.author}, {ago(commit.date)}
               </span>
-            </Item.Description>
-          </Item.Content>
+            </ItemDescription>
+          </ItemContent>
         </button>
       {/snippet}
-    </Item.Root>
+    </Item>
   </div>
 {/snippet}

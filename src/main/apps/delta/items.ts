@@ -1,7 +1,8 @@
 import { join } from 'node:path'
 import { constants, fs } from '../fs'
 import { bspatch } from './bspatch'
-import { corrupt, type Reader } from './reader'
+import { corrupt } from './reader'
+import type { Reader } from './reader'
 
 type Item = {
   path: string
@@ -25,51 +26,68 @@ async function target(root: string, relative: string): Promise<string> {
 
     const stats = await fs.lstat(folder).catch(() => undefined)
 
-    if (stats === undefined) break
+    if (stats === undefined) {
+      break
+    }
 
-    if (stats.isSymbolicLink()) throw new Error(`The delta writes through a link at ${relative}.`)
+    if (stats.isSymbolicLink()) {
+      throw new Error(`The delta writes through a link at ${relative}.`)
+    }
   }
 
   return join(root, relative)
 }
 
-async function readItems(reader: Reader): Promise<Item[]> {
+async function readItems(reader: Reader): Promise<Array<Item>> {
   const paths = (await reader.read(await reader.uint(8))).toString().split('\0').slice(0, -1)
 
   if (paths.some((path) => path.split('/').includes('..'))) {
     throw new Error('The delta reaches outside the app.')
   }
 
-  const items: Item[] = []
+  const items: Array<Item> = []
 
   while (paths.length > 0) {
     const commands = await reader.uint(1)
 
-    if (commands === 0) break
+    if (commands === 0) {
+      break
+    }
 
     const path = paths[items.length]
 
-    if (path === undefined) throw corrupt()
+    if (path === undefined) {
+      throw corrupt()
+    }
 
     const item: Item = { path, commands, mode: 0, length: 0, clone: undefined }
 
     if (commands & (Command.clone | Command.diff)) {
-      if (commands & Command.permissions) item.mode = await reader.uint(2)
+      if (commands & Command.permissions) {
+        item.mode = await reader.uint(2)
+      }
 
       if (commands & Command.clone) {
         item.clone = paths[await reader.uint(4)]
 
-        if (item.clone === undefined) throw corrupt()
+        if (item.clone === undefined) {
+          throw corrupt()
+        }
       }
 
-      if (commands & Command.diff) item.length = await reader.uint(8)
+      if (commands & Command.diff) {
+        item.length = await reader.uint(8)
+      }
     } else if (commands & Command.extract) {
       item.mode = await reader.uint(2)
 
       const type = item.mode & constants.S_IFMT
 
-      if (type === constants.S_IFREG) item.length = await reader.uint(8)
-      else if (type === constants.S_IFLNK) item.length = await reader.uint(2)
+      if (type === constants.S_IFREG) {
+        item.length = await reader.uint(8)
+      } else if (type === constants.S_IFLNK) {
+        item.length = await reader.uint(2)
+      }
     } else if (commands & Command.permissions) {
       item.mode = await reader.uint(2)
     }
@@ -109,7 +127,9 @@ async function applyItem(
   const path = await target(destination, item.path)
   const source = join(installed, item.clone ?? item.path)
 
-  if (commands & Command.delete) await remove(path)
+  if (commands & Command.delete) {
+    await remove(path)
+  }
 
   if (commands & Command.diff) {
     await remove(path)

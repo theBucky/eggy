@@ -2,6 +2,9 @@
   "extends": "./tsconfig.json",
   "include": [
     "electron.vite.config.ts",
+    "vitest.config.ts",
+    "oxlint.config.ts",
+    "e2e",
     "src/main",
     "src/preload",
     "src/shared",

@@ -2,7 +2,9 @@
 
 - `pnpm dev`: run Electron with HMR.
 - `pnpm check`: lint, format check, typecheck, and tests.
-- `pnpm build`: typecheck (`tsc` for main/preload, `svelte-check` for the renderer) then build main/preload/renderer; `pnpm typecheck` runs checks alone.
+- `pnpm test`: lint rule tests, then core tests on the Node inside Electron. `pnpm test:app <file>` watches one core test file.
+- `pnpm test:e2e`: build, then drive the real app on a scratch volume. run after changes to upgrades, pulls, ipc, or the renderer.
+- `pnpm build`: typecheck (`tsrs` for main/preload, `svelte-check` for the renderer) then build main/preload/renderer; `pnpm typecheck` runs checks alone.
 - `pnpm dlx shadcn-svelte@latest add <component>`: vendor shadcn-svelte components into `src/renderer/primitives/ui` (directory is excluded from lint and format).
 
 ## boundaries

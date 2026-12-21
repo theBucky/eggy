@@ -5,8 +5,10 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { exec, output } from '$platform/exec'
 import { plural } from '$shared/english'
 import type { OptimizeOutcome } from '$shared/optimize'
-import { command, guarded, type Guard, type Prepared } from './root'
-import { NEEDS_FULL_DISK_ACCESS, access, sqlite } from './support'
+import { NEEDS_FULL_DISK_ACCESS, access } from './files'
+import { command, guarded } from './root'
+import type { Guard, Prepared } from './root'
+import { sqlite } from './sqlite'
 
 const home = homedir()
 
@@ -14,9 +16,13 @@ async function slow(): Promise<boolean> {
   const started = performance.now()
   const ran = await exec('/usr/bin/mdfind', ["kMDItemFSName == 'Applications'"], { timeout: 5000 })
 
-  if (ran.exit === 'timeout') return true
+  if (ran.exit === 'timeout') {
+    return true
+  }
 
-  if (ran.exit !== 0) throw new Error(ran.stderr.trim() || "Spotlight couldn't search.")
+  if (ran.exit !== 0) {
+    throw new Error(ran.stderr.trim() || "Spotlight couldn't search.")
+  }
 
   return performance.now() - started > 3000
 }
@@ -36,13 +42,18 @@ export async function spotlight(): Promise<Prepared> {
   return guarded(AC_POWER, async () => {
     const unchanged = { status: 'unchanged', message: 'Search responds normally.' } as const
 
-    if (!(await slow())) return unchanged
+    if (!(await slow())) {
+      return unchanged
+    }
 
     await sleep(1000)
 
-    if (!(await slow())) return unchanged
+    if (!(await slow())) {
+      return unchanged
+    }
 
     return {
+      status: 'planned',
       script: command('/usr/bin/mdutil', '-E', '/'),
       interpret: ({ code, printed }) =>
         code === 0
@@ -63,7 +74,9 @@ export async function notifications(): Promise<OptimizeOutcome> {
     return { status: 'unavailable', message: 'Notification Center keeps no database.' }
   }
 
-  if (readable === 'denied') return NEEDS_FULL_DISK_ACCESS
+  if (readable === 'denied') {
+    return NEEDS_FULL_DISK_ACCESS
+  }
 
   if ((await stat(database)).size < 50 * 2 ** 20) {
     return { status: 'unchanged', message: 'The database is under 50 MB.' }
@@ -72,12 +85,16 @@ export async function notifications(): Promise<OptimizeOutcome> {
   const deleted = await sqlite(database, [RECORDS, 'SELECT changes();'], 30_000)
   const busy = { status: 'skipped', message: 'Notification Center is using its database.' } as const
 
-  if (deleted === undefined) return busy
+  if (deleted === undefined) {
+    return busy
+  }
 
   const removed = Number(deleted)
   const compacted = (await sqlite(database, ['VACUUM;'], 60_000)) !== undefined
 
-  if (removed === 0 && !compacted) return busy
+  if (removed === 0 && !compacted) {
+    return busy
+  }
 
   // The agent reloads the trimmed database when launchd restarts it. A missing or stopped agent
   // reloads it on its next start, so its answer doesn't matter.
@@ -100,9 +117,13 @@ export async function quarantine(): Promise<OptimizeOutcome> {
   const database = join(home, 'Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2')
   const readable = await access(database)
 
-  if (readable === 'missing') return { status: 'unchanged', message: 'No download history.' }
+  if (readable === 'missing') {
+    return { status: 'unchanged', message: 'No download history.' }
+  }
 
-  if (readable === 'denied') return NEEDS_FULL_DISK_ACCESS
+  if (readable === 'denied') {
+    return NEEDS_FULL_DISK_ACCESS
+  }
 
   // secure_delete zeroes the records instead of leaving them readable in free pages, and prints its
   // new value before the count.
@@ -118,7 +139,9 @@ export async function quarantine(): Promise<OptimizeOutcome> {
 
   const count = Number(cleared.split('\n').at(-1))
 
-  if (count === 0) return { status: 'unchanged', message: 'No download history.' }
+  if (count === 0) {
+    return { status: 'unchanged', message: 'No download history.' }
+  }
 
   return {
     status: 'applied',

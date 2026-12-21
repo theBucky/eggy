@@ -5,9 +5,13 @@
   let { sources }: { sources: Sources } = $props()
 
   const activity = $derived.by(() => {
-    if (sources.checking) return 'Checking'
+    if (sources.checking) {
+      return 'Checking'
+    }
 
-    if (sources.bulk === 'running') return 'Upgrading'
+    if (sources.bulk === 'running') {
+      return 'Upgrading'
+    }
 
     return undefined
   })

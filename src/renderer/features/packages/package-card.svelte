@@ -3,7 +3,14 @@
   import { clauses } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
   import ListNote from '$primitives/list-note.svelte'
-  import * as Item from '$primitives/ui/item'
+  import {
+    Item,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemSeparator,
+    ItemTitle
+  } from '$primitives/ui/item'
   import StandingNote from '$source/standing-note.svelte'
   import type { Entry, Packages } from './packages.svelte'
   import UpgradeButton from './upgrade-button.svelte'
@@ -13,11 +20,11 @@
 
 <ListCard title="Packages">
   {#each packages.outdated as entry, index (entry.id)}
-    {#if index > 0}<Item.Separator decorative />{/if}
+    {#if index > 0}<ItemSeparator decorative />{/if}
     {@render row(entry)}
   {/each}
   {#if packages.listing?.status === 'failed'}
-    {#if packages.outdated.length > 0}<Item.Separator decorative />{/if}
+    {#if packages.outdated.length > 0}<ItemSeparator decorative />{/if}
     <ListNote><FailureText message={packages.listing.message} /></ListNote>
   {:else if packages.outdated.length === 0}
     <StandingNote source={packages} empty="No packages." />
@@ -26,10 +33,10 @@
 
 {#snippet row(entry: Entry)}
   {@const { package: pkg, task } = entry}
-  <Item.Root size="xs" role="listitem">
-    <Item.Content>
-      <Item.Title><span class="line-clamp-1">{pkg.name}</span></Item.Title>
-      <Item.Description>
+  <Item size="xs" role="listitem">
+    <ItemContent>
+      <ItemTitle><span class="line-clamp-1">{pkg.name}</span></ItemTitle>
+      <ItemDescription>
         {#if task?.status === 'failed'}
           <FailureText message={task.message} />
         {:else}
@@ -37,8 +44,8 @@
             {clauses(`${pkg.version} → ${pkg.latest}`, !pkg.requested && 'dependency')}
           </span>
         {/if}
-      </Item.Description>
-    </Item.Content>
-    <Item.Actions><UpgradeButton {packages} {entry} /></Item.Actions>
-  </Item.Root>
+      </ItemDescription>
+    </ItemContent>
+    <ItemActions><UpgradeButton {packages} {entry} /></ItemActions>
+  </Item>
 {/snippet}

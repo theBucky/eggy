@@ -1,6 +1,6 @@
 import { createSubscriber } from 'svelte/reactivity'
 
-export function clauses(...parts: (string | false)[]): string {
+export function clauses(...parts: Array<string | false>): string {
   return parts.filter((part) => part !== false).join(', ')
 }
 

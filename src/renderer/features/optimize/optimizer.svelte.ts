@@ -1,15 +1,10 @@
 import { invoke, on } from '$client/api'
-import {
-  OPTIMIZATIONS,
-  type Machine,
-  type Optimization,
-  type OptimizeOutcome,
-  type OptimizeState
-} from '$shared/optimize'
+import { OPTIMIZATIONS } from '$shared/optimize'
+import type { Machine, Optimization, OptimizeOutcome, OptimizeState } from '$shared/optimize'
 
 export class Optimizer {
   machine = $state.raw<Machine>()
-  batch = $state.raw<Optimization[]>([])
+  batch = $state.raw<Array<Optimization>>([])
   #states = $state<Partial<Record<Optimization, OptimizeState>>>({})
   outcomes = $derived(OPTIMIZATIONS.flatMap((optimization) => this.outcomeOf(optimization) ?? []))
   done = $derived(
@@ -37,8 +32,10 @@ export class Optimizer {
     this.machine = await invoke('inspectMachine').catch(() => this.machine)
   }
 
-  async optimize(optimizations: Optimization[]): Promise<void> {
-    for (const optimization of optimizations) delete this.#states[optimization]
+  async optimize(optimizations: Array<Optimization>): Promise<void> {
+    for (const optimization of optimizations) {
+      delete this.#states[optimization]
+    }
 
     this.batch = optimizations
     await invoke('optimize', optimizations)

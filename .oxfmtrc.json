@@ -5,10 +5,5 @@
   "trailingComma": "none",
   "sortPackageJson": false,
   "svelte": true,
-  "ignorePatterns": [
-    "**/*.md",
-    "build/icon.icon/**",
-    "src/renderer/primitives/ui/**",
-    "tools/oxlint/anti-slop/**"
-  ]
+  "ignorePatterns": ["**/*.md", "build/icon.icon/**", "src/renderer/primitives/ui/**"]
 }

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
-import { describe, it } from 'node:test'
 import { RuleTester } from 'oxlint/plugins-dev'
+import { describe, it } from 'vitest'
 import { imports } from './index.ts'
 
 RuleTester.describe = describe

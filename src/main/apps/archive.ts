@@ -1,25 +1,32 @@
 import { mkdir, readdir, stat } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
 import { exec, output } from '$platform/exec'
-import { readBundle, type Bundle } from './bundle'
+import { readBundle } from './bundle'
+import type { Bundle } from './bundle'
 import { applyDelta } from './delta'
 
 async function findBundle(dir: string, id: string): Promise<string> {
   for (const name of await readdir(dir)) {
     const path = join(dir, name)
 
-    if (name.endsWith('.app') && (await readBundle(path)).id === id) return path
+    if (name.endsWith('.app') && (await readBundle(path)).id === id) {
+      return path
+    }
   }
 
   throw new Error(`The download holds no app with the identifier ${id}.`)
 }
 
 async function expand(image: string, work: string): Promise<string> {
-  if ((await stat(image)).size < 128 * 1024 * 1024) return image
+  if ((await stat(image)).size < 128 * 1024 * 1024) {
+    return image
+  }
 
   const { stdout: format } = await exec('/usr/bin/hdiutil', ['imageinfo', '-format', image])
 
-  if (!['ULMO', 'UDBZ'].includes(format.trim())) return image
+  if (!['ULMO', 'UDBZ'].includes(format.trim())) {
+    return image
+  }
 
   const expanded = join(work, 'expanded.dmg')
 
@@ -86,7 +93,9 @@ export async function unpack(archive: string, work: string, bundle: Bundle): Pro
 
     const image = (await readdir(wrapped)).find((name) => extname(name) === '.dmg')
 
-    if (image === undefined) throw new Error('The download holds no disk image.')
+    if (image === undefined) {
+      throw new Error('The download holds no disk image.')
+    }
 
     return unpack(join(wrapped, image), work, bundle)
   }

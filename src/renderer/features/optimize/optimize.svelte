@@ -7,15 +7,17 @@
   import MetaList from '$primitives/meta-list.svelte'
   import Page from '$primitives/page.svelte'
   import { Button } from '$primitives/ui/button'
-  import * as Item from '$primitives/ui/item'
-  import { list, plural } from '$shared/english'
   import {
-    OPTIMIZATIONS,
-    PRIVILEGED,
-    isPrivileged,
-    type Optimization,
-    type OptimizeOutcome
-  } from '$shared/optimize'
+    Item,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemSeparator,
+    ItemTitle
+  } from '$primitives/ui/item'
+  import { list, plural } from '$shared/english'
+  import { OPTIMIZATIONS, PRIVILEGED, isPrivileged } from '$shared/optimize'
+  import type { Optimization, OptimizeOutcome } from '$shared/optimize'
   import { CATALOG, GROUPS } from './catalog'
   import type { Optimizer } from './optimizer.svelte'
 
@@ -40,13 +42,19 @@
   }
 
   const headline = $derived.by(() => {
-    if (optimizer.running) return 'Optimizing'
+    if (optimizer.running) {
+      return 'Optimizing'
+    }
 
     const applied = count('applied')
 
-    if (applied > 0) return `Applied ${plural(applied, 'optimization', 'optimizations')}`
+    if (applied > 0) {
+      return `Applied ${plural(applied, 'optimization', 'optimizations')}`
+    }
 
-    if (optimizer.outcomes.length === 0) return 'Not optimized yet'
+    if (optimizer.outcomes.length === 0) {
+      return 'Not optimized yet'
+    }
 
     return optimizer.outcomes.every(
       ({ status }) => status === 'unchanged' || status === 'unavailable'
@@ -56,21 +64,27 @@
   })
 
   const summary = $derived.by(() => {
-    if (optimizer.running) return `${optimizer.done} of ${optimizer.batch.length} done.`
+    if (optimizer.running) {
+      return `${optimizer.done} of ${optimizer.batch.length} done.`
+    }
 
     const counts = (
       ['unchanged', 'skipped', 'unavailable', 'failed', 'attention'] as const
     ).flatMap((status) => {
       const n = count(status)
 
-      if (n === 0) return []
+      if (n === 0) {
+        return []
+      }
 
       return [
         status === 'attention' ? plural(n, 'needs attention', 'need attention') : `${n} ${status}`
       ]
     })
 
-    if (counts.length > 0) return `${list.format(counts)}.`
+    if (counts.length > 0) {
+      return `${list.format(counts)}.`
+    }
 
     return `${OPTIMIZATIONS.length} tasks refresh caches, compact databases, and repair settings. ${PRIVILEGED.length} may ask for your password.`
   })
@@ -117,7 +131,7 @@
   {#each GROUPS as [group, optimizations] (group)}
     <ListCard title={group}>
       {#each optimizations as optimization, index (optimization)}
-        {#if index > 0}<Item.Separator decorative />{/if}
+        {#if index > 0}<ItemSeparator decorative />{/if}
         {@render row(optimization)}
       {/each}
     </ListCard>
@@ -127,9 +141,9 @@
 {#snippet row(optimization: Optimization)}
   {@const { name, description } = CATALOG[optimization]}
   {@const outcome = optimizer.outcomeOf(optimization)}
-  <Item.Root size="xs" role="listitem">
-    <Item.Content>
-      <Item.Title>
+  <Item size="xs" role="listitem">
+    <ItemContent>
+      <ItemTitle>
         <span class="line-clamp-1">{name}</span>
         {#if isPrivileged(optimization)}
           <IconLock
@@ -137,22 +151,22 @@
             aria-label="Needs an administrator"
           />
         {/if}
-      </Item.Title>
-      <Item.Description>
+      </ItemTitle>
+      <ItemDescription>
         {#if outcome}
           <span class={TONES[outcome.status]}>{outcome.message}</span>
         {:else}
           {description}
         {/if}
-      </Item.Description>
-    </Item.Content>
-    <Item.Actions>
+      </ItemDescription>
+    </ItemContent>
+    <ItemActions>
       <Button disabled={optimizer.running} onclick={() => optimizer.optimize([optimization])}>
         {optimizer.isRunning(optimization) ? 'Running' : 'Run'}
       </Button>
       {#if outcome?.status === 'attention'}
         <Button onclick={() => invoke('review', outcome.review)}>Review</Button>
       {/if}
-    </Item.Actions>
-  </Item.Root>
+    </ItemActions>
+  </Item>
 {/snippet}

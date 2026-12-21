@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { parsePatchFiles, type CodeViewDiffItem } from '@pierre/diffs'
+  import { parsePatchFiles } from '@pierre/diffs'
+  import type { CodeViewDiffItem } from '@pierre/diffs'
   import IconArrowsMoveVertical from '@tabler/icons-svelte/icons/arrows-move-vertical'
   import IconExternalLink from '@tabler/icons-svelte/icons/external-link'
   import IconFold from '@tabler/icons-svelte/icons/fold'
@@ -7,15 +8,16 @@
   import { mount, unmount } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { invoke } from '$client/api'
+  import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
   import { plural } from '$shared/english'
-  import type { Commit } from '$shared/repos'
+  import type { Commit, CommitReply } from '$shared/repos'
   import { changesOf, createViewer } from './diff-viewer'
   import FileHeader from './file-header.svelte'
 
-  type Detail = { commit: Commit; body: string; items: CodeViewDiffItem[] }
+  type Detail = { commit: Commit; reply: CommitReply; items: Array<CodeViewDiffItem> }
 
   let {
     path,
@@ -40,16 +42,9 @@
   const headers = new Map<string, { host: HTMLElement; header: ReturnType<typeof mount> }>()
 
   const shown = $derived(detail?.commit ?? commit)
+  const items = $derived(detail?.items ?? [])
+  const visible = $derived(revealed && detail !== undefined)
   const allCollapsed = $derived(expanded.size === 0)
-
-  const rendered = $derived(revealed ? detail : undefined)
-
-  const totals = $derived(
-    detail && {
-      files: detail.items.length,
-      ...changesOf(detail.items.flatMap(({ fileDiff }) => fileDiff.hunks))
-    }
-  )
 
   const viewer = createViewer({
     renderCodeViewHeader: () => summary,
@@ -59,7 +54,9 @@
   function headerOf({ id, fileDiff }: CodeViewDiffItem): HTMLElement {
     const mounted = headers.get(id)
 
-    if (mounted !== undefined) return mounted.host
+    if (mounted !== undefined) {
+      return mounted.host
+    }
 
     const host = document.createElement('div')
 
@@ -86,15 +83,19 @@
       return
     }
 
-    const top = host.closest('diffs-container')!.getBoundingClientRect().top
+    const file = host.closest('diffs-container')
 
-    if (top < root.getBoundingClientRect().top) viewer.scrollTo({ type: 'item', id, offset: -1 })
+    if (file && file.getBoundingClientRect().top < root.getBoundingClientRect().top) {
+      viewer.scrollTo({ type: 'item', id, offset: -1 })
+    }
 
     expanded.delete(id)
   }
 
   function unmountHeaders(): void {
-    for (const { header } of headers.values()) unmount(header)
+    for (const { header } of headers.values()) {
+      unmount(header)
+    }
 
     headers.clear()
   }
@@ -108,28 +109,30 @@
     }
   })
 
+  function itemsOf(hash: string, patch: string): Array<CodeViewDiffItem> {
+    const files = parsePatchFiles(patch, { cacheKeyPrefix: `${path}:${hash}` }).flatMap(
+      (parsed) => parsed.files
+    )
+
+    // A file whose type changes comes as a deletion and an addition under one name.
+    return files.map((fileDiff, index) => ({ id: `${hash}:${index}`, type: 'diff', fileDiff }))
+  }
+
   $effect(() => {
     const current = commit
     let live = true
 
-    invoke('showCommit', path, current.hash).then(({ body, patch }) => {
-      if (!live) return
-
-      const files = parsePatchFiles(patch, { cacheKeyPrefix: `${path}:${current.hash}` }).flatMap(
-        (parsed) => parsed.files
-      )
+    invoke('showCommit', path, current.hash).then((reply) => {
+      if (!live) {
+        return
+      }
 
       unmountHeaders()
       expanded.clear()
       detail = {
         commit: current,
-        body,
-        // A file whose type changes comes as a deletion and an addition under one name.
-        items: files.map((fileDiff, index) => ({
-          id: `${current.hash}:${index}`,
-          type: 'diff',
-          fileDiff
-        }))
+        reply,
+        items: reply.status === 'shown' ? itemsOf(current.hash, reply.patch) : []
       }
       viewer.scrollTo({ type: 'position', position: 0 })
     })
@@ -140,10 +143,12 @@
   })
 
   $effect(() => {
-    if (!rendered) return
+    if (!visible) {
+      return
+    }
 
     viewer.setItems(
-      rendered.items.map((item) => {
+      items.map((item) => {
         const open = expanded.has(item.id)
 
         return { ...item, collapsed: !open, version: Number(open) }
@@ -151,32 +156,39 @@
     )
   })
 
-  function toggleAll(items: CodeViewDiffItem[]): void {
-    if (allCollapsed) for (const { id } of items) expanded.add(id)
-    else expanded.clear()
+  function toggleAll(): void {
+    if (allCollapsed) {
+      for (const { id } of items) {
+        expanded.add(id)
+      }
+    } else {
+      expanded.clear()
+    }
   }
 </script>
 
-<section class={['flex size-full flex-col transition-opacity', !rendered && 'opacity-0']}>
+<section class={['flex size-full flex-col transition-opacity', !visible && 'opacity-0']}>
   <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5">
     <div class="flex min-w-0 items-center gap-3">
       <span class="font-mono text-xs select-text">{shown.hash}</span>
-      {#if totals}
-        <span class="truncate text-muted-foreground">{plural(totals.files, 'file', 'files')}</span>
+      {#if detail?.reply.status === 'shown'}
+        {@const { additions, deletions } = changesOf(
+          items.flatMap(({ fileDiff }) => fileDiff.hunks)
+        )}
+        <span class="truncate text-muted-foreground">{plural(items.length, 'file', 'files')}</span>
         <span class="flex gap-2 font-mono text-xs">
-          <span class="text-added">+{totals.additions}</span>
-          <span class="text-removed">-{totals.deletions}</span>
+          <span class="text-added">+{additions}</span>
+          <span class="text-removed">-{deletions}</span>
         </span>
       {/if}
     </div>
     <div class="flex items-center gap-1">
       <Toolbar>
-        {#if detail?.items.length}
-          {@const items = detail.items}
+        {#if items.length > 0}
           <ToolbarButton
             label={allCollapsed ? 'Expand all files' : 'Collapse all files'}
             icon={allCollapsed ? IconArrowsMoveVertical : IconFold}
-            onclick={() => toggleAll(items)}
+            onclick={toggleAll}
           />
         {/if}
         {#if detail?.commit.url}
@@ -195,13 +207,16 @@
   <div bind:this={root} class="mb-2 flex-1 overflow-y-auto select-text">
     <div bind:this={summary} class="flex flex-col gap-2 p-5 wrap-anywhere">
       <h2 class="text-lg font-semibold">{shown.subject}</h2>
-      {#if detail?.body}
-        <p class="whitespace-pre-wrap text-foreground-secondary">{detail.body}</p>
+      {#if detail?.reply.status === 'shown' && detail.reply.body}
+        <p class="whitespace-pre-wrap text-foreground-secondary">{detail.reply.body}</p>
       {/if}
       <p class="flex gap-2 pt-1 text-xs">
         <span class="text-foreground-secondary">{shown.author}</span>
         <span class="text-muted-foreground">committed {ago(shown.date)}</span>
       </p>
+      {#if detail?.reply.status === 'failed'}
+        <FailureAlert title="Couldn't read the commit" message={detail.reply.message} />
+      {/if}
     </div>
   </div>
 </section>

@@ -1,5 +1,6 @@
-import { nativeTheme, type BrowserWindow } from 'electron'
 import { homedir } from 'node:os'
+import { nativeTheme } from 'electron'
+import type { BrowserWindow } from 'electron'
 import type { Handlers, Send } from '$platform/ipc'
 import type { Events } from '$shared/ipc'
 import type { Requests } from '$shared/shell'
@@ -13,13 +14,15 @@ type Shell = {
   handlers: Handlers<Requests>
 }
 
-export function open(): Shell {
+export function openShell(): Shell {
   restoreTheme()
 
   const { window, pane } = createWindow()
 
   const send: Send<Events> = (channel, ...args) => {
-    if (!window.isDestroyed()) window.webContents.send(channel, ...args)
+    if (!window.isDestroyed()) {
+      window.webContents.send(channel, ...args)
+    }
   }
 
   installMenu((command) => {

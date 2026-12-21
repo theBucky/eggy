@@ -3,10 +3,18 @@
   import FailureText from '$primitives/failure-text.svelte'
   import ListCard from '$primitives/list-card.svelte'
   import { Badge } from '$primitives/ui/badge'
-  import * as Item from '$primitives/ui/item'
+  import {
+    Item,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemSeparator,
+    ItemTitle
+  } from '$primitives/ui/item'
   import StandingNote from '$source/standing-note.svelte'
   import PullButton from './pull-button.svelte'
-  import { behind, diverged, offsetsOf, pendingPull, type Entry, type Repos } from './repos.svelte'
+  import { behind, diverged, offsetsOf, pendingPull } from './repos.svelte'
+  import type { Entry, Repos } from './repos.svelte'
 
   let { repos, onselect }: { repos: Repos; onselect: (id: string) => void } = $props()
 
@@ -19,7 +27,7 @@
 
 <ListCard title="Repositories">
   {#each rows as entry, index (entry.id)}
-    {#if index > 0}<Item.Separator decorative />{/if}
+    {#if index > 0}<ItemSeparator decorative />{/if}
     {@render row(entry)}
   {:else}
     <StandingNote
@@ -33,24 +41,24 @@
   {@const { repo, task } = entry}
   {@const pull = pendingPull(entry)}
   {@const offsets = repo.sync && offsetsOf(repo.sync)}
-  <Item.Root size="xs" role="listitem">
-    <Item.Content>
-      <Item.Title>
+  <Item size="xs" role="listitem">
+    <ItemContent>
+      <ItemTitle>
         <button type="button" class="stretched shrink-0" onclick={() => onselect(entry.id)}>
           {nameOf(repo.path)}
         </button>
         <Badge variant="secondary">{repo.branch}</Badge>
         {#if task?.status === 'failed'}
-          <Item.Description><FailureText message={task.message} /></Item.Description>
+          <ItemDescription><FailureText message={task.message} /></ItemDescription>
         {:else if offsets}
           <Badge variant="info">{offsets}</Badge>
         {/if}
-      </Item.Title>
-    </Item.Content>
+      </ItemTitle>
+    </ItemContent>
     {#if behind(entry) || pull}
-      <Item.Actions class="relative">
+      <ItemActions class="relative">
         <PullButton {repos} {entry} command={pull ?? (diverged(entry) ? 'rebase' : 'pull')} />
-      </Item.Actions>
+      </ItemActions>
     {/if}
-  </Item.Root>
+  </Item>
 {/snippet}

@@ -1,7 +1,7 @@
 export class Pool {
   readonly #size: number
   readonly #running = new Set<string>()
-  readonly #waiting: { key: string; start: () => void }[] = []
+  readonly #waiting: Array<{ key: string; start: () => void }> = []
 
   constructor(size: number) {
     this.#size = size
@@ -26,7 +26,9 @@ export class Pool {
     while (this.#running.size < this.#size) {
       const next = this.#waiting.find(({ key }) => !this.#running.has(key))
 
-      if (next === undefined) return
+      if (next === undefined) {
+        return
+      }
 
       this.#waiting.splice(this.#waiting.indexOf(next), 1)
       this.#running.add(next.key)

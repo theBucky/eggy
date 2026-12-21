@@ -1,6 +1,8 @@
-import * as z from 'zod'
+import { z } from 'zod'
 import type { Bundle } from '../bundle'
-import { fetchFeed, type Feed, type Update } from './feed'
+import { fetchFeed } from './feed'
+import type { Feed, Update } from './feed'
+import { parseReply } from './parse'
 import { verifySigner } from './verify'
 import { compare } from './version'
 
@@ -11,15 +13,19 @@ type Source = {
   changelog: string
 }
 
-async function check(bundle: Bundle, source: Source): Promise<Update[]> {
+async function check(bundle: Bundle, source: Source): Promise<Array<Update>> {
   const response = await fetchFeed(source.url)
 
-  if (response.status === 204) return []
+  if (response.status === 204) {
+    return []
+  }
 
-  const offer = Offer.parse(await response.json())
+  const offer = parseReply(Offer, await response.json())
 
   // Some feeds, like Figma's, answer with their latest release even when that one is installed.
-  if (compare(offer.name, bundle.version) <= 0) return []
+  if (compare(offer.name, bundle.version) <= 0) {
+    return []
+  }
 
   return [
     {

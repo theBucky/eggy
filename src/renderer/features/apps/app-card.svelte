@@ -2,10 +2,19 @@
   import FailureText from '$primitives/failure-text.svelte'
   import { clauses, megabytes } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
-  import * as Item from '$primitives/ui/item'
+  import {
+    Item,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemMedia,
+    ItemSeparator,
+    ItemTitle
+  } from '$primitives/ui/item'
   import type { App, Release } from '$shared/apps'
   import StandingNote from '$source/standing-note.svelte'
-  import { failureOf, labelOf, releaseOf, type Apps, type Entry } from './apps.svelte'
+  import { failureOf, labelOf, releaseOf } from './apps.svelte'
+  import type { Apps, Entry } from './apps.svelte'
   import UpgradeButton from './upgrade-button.svelte'
 
   let { apps, onselect }: { apps: Apps; onselect: (id: string) => void } = $props()
@@ -24,7 +33,7 @@
 
 <ListCard title="Applications">
   {#each rows as entry, index (entry.id)}
-    {#if index > 0}<Item.Separator decorative />{/if}
+    {#if index > 0}<ItemSeparator decorative />{/if}
     {@render row(entry)}
   {:else}
     <StandingNote source={apps} empty="No applications." />
@@ -35,24 +44,24 @@
   {@const { app } = entry}
   {@const release = releaseOf(entry)}
   {@const failed = failureOf(entry)}
-  <Item.Root size="xs" role="listitem">
-    <Item.Media variant="image"><img src={app.icon} alt="" /></Item.Media>
-    <Item.Content>
-      <Item.Title>
+  <Item size="xs" role="listitem">
+    <ItemMedia variant="image"><img src={app.icon} alt="" /></ItemMedia>
+    <ItemContent>
+      <ItemTitle>
         <button type="button" class="stretched truncate" onclick={() => onselect(entry.id)}>
           {app.name}
         </button>
-      </Item.Title>
-      <Item.Description>
+      </ItemTitle>
+      <ItemDescription>
         {#if failed}
           <FailureText message={failed.message} />
         {:else if release}
           <span class="font-mono">{metaOf(app, release)}</span>
         {/if}
-      </Item.Description>
-    </Item.Content>
+      </ItemDescription>
+    </ItemContent>
     {#if release}
-      <Item.Actions class="relative"><UpgradeButton {apps} {entry} /></Item.Actions>
+      <ItemActions class="relative"><UpgradeButton {apps} {entry} /></ItemActions>
     {/if}
-  </Item.Root>
+  </Item>
 {/snippet}

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { crc32 } from 'node:zlib'
-import { createReadStream, fs, type Stats } from '../fs'
+import { createReadStream, fs } from '../fs'
+import type { Stats } from '../fs'
 
 type Sum = {
   update: (data: Uint8Array) => void
@@ -19,8 +20,11 @@ const fts = { directory: 1, file: 8, link: 12 } as const
 function uint(value: number, bytes: 2 | 8): Buffer {
   const buffer = Buffer.alloc(bytes)
 
-  if (bytes === 8) buffer.writeBigUInt64LE(BigInt(value))
-  else buffer.writeUInt16LE(value)
+  if (bytes === 8) {
+    buffer.writeBigUInt64LE(BigInt(value))
+  } else {
+    buffer.writeUInt16LE(value)
+  }
 
   return buffer
 }
@@ -37,9 +41,13 @@ function crcSum(): Sum {
 }
 
 function typeOf(stats: Stats): number | undefined {
-  if (stats.isDirectory()) return fts.directory
+  if (stats.isDirectory()) {
+    return fts.directory
+  }
 
-  if (stats.isFile()) return fts.file
+  if (stats.isFile()) {
+    return fts.file
+  }
 
   return stats.isSymbolicLink() ? fts.link : undefined
 }
@@ -53,9 +61,13 @@ async function* walk(root: string, folder = ''): AsyncGenerator<Entry> {
     const type = typeOf(stats)
 
     // Sparkle leaves out a custom folder icon.
-    if (type !== undefined && relative !== '/Icon\r') yield { relative, stats, type }
+    if (type !== undefined && relative !== '/Icon\r') {
+      yield { relative, stats, type }
+    }
 
-    if (stats.isDirectory()) yield* walk(root, relative)
+    if (stats.isDirectory()) {
+      yield* walk(root, relative)
+    }
   }
 }
 
@@ -70,9 +82,13 @@ export async function hashTree(root: string, version: number): Promise<Buffer> {
     if (type === fts.link) {
       contents.update(await fs.readlink(path, { encoding: 'buffer' }))
     } else if (type === fts.file) {
-      if (version >= 4) contents.update(uint(stats.size, 8))
+      if (version >= 4) {
+        contents.update(uint(stats.size, 8))
+      }
 
-      for await (const chunk of createReadStream(path, { highWaterMark: 1 << 20 })) {
+      const chunks: AsyncIterable<Buffer> = createReadStream(path, { highWaterMark: 1 << 20 })
+
+      for await (const chunk of chunks) {
         contents.update(chunk)
       }
     }

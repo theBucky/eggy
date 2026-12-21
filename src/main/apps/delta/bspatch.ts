@@ -1,9 +1,10 @@
 import { fs } from '../fs'
-import { corrupt, type Reader } from './reader'
+import { corrupt } from './reader'
+import type { Reader } from './reader'
 
 function offtin(buffer: Buffer, offset: number): number {
   const raw = buffer.readBigUInt64LE(offset)
-  const magnitude = Number(raw & 0x7fff_ffff_ffff_ffffn)
+  const magnitude = Number(raw & 0x7f_ff_ff_ff_ff_ff_ff_ffn)
 
   return raw >> 63n ? -magnitude : magnitude
 }
@@ -25,7 +26,7 @@ export async function bspatch(
   }
 
   const control = await reader.read(controlLength)
-  const steps: { at: number; add: number; copy: number; from: number }[] = []
+  const steps: Array<{ at: number; add: number; copy: number; from: number }> = []
 
   for (let offset = 0, at = 0, from = 0; at < size; offset += 24) {
     const add = offtin(control, offset)

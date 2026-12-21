@@ -1,18 +1,18 @@
 <script lang="ts">
   import { tilde } from '$client/paths'
   import { Button } from '$primitives/ui/button'
-  import * as Field from '$primitives/ui/field'
+  import { Field, FieldContent, FieldDescription, FieldTitle } from '$primitives/ui/field'
   import type { Repos } from './repos.svelte'
 
   let { repos }: { repos: Repos } = $props()
 </script>
 
-<Field.Field orientation="horizontal">
-  <Field.Content>
-    <Field.Title>Repository folder</Field.Title>
-    <Field.Description>
+<Field orientation="horizontal">
+  <FieldContent>
+    <FieldTitle>Repository folder</FieldTitle>
+    <FieldDescription>
       <span class="font-mono select-text">{tilde(repos.root)}</span>
-    </Field.Description>
-  </Field.Content>
+    </FieldDescription>
+  </FieldContent>
   <Button disabled={repos.busy} onclick={() => repos.chooseRoot()}>Change</Button>
-</Field.Field>
+</Field>
