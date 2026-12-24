@@ -99,10 +99,13 @@
       margin-block-start: 0.5em;
       padding-inline-start: 0.4em;
     }
+    :where(li:not(ul > li, ol > li)) {
+      margin-inline-start: 1.5em;
+    }
     :where(li > p, li > ul, li > ol) {
       margin-block-start: 0.5em;
     }
-    :where(ul > li, ol > li)::marker {
+    :where(li)::marker {
       color: var(--color-muted-foreground);
     }
 
