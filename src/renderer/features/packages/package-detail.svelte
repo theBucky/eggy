@@ -93,7 +93,7 @@
   {#if output !== undefined}
     <Section title="Output" {@attach follow}>
       <div
-        class="py-0.5 font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
+        class="font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
       >
         {#each output.trimEnd().split('\n') as line, index (index)}
           <p class="min-h-lh">

@@ -24,7 +24,7 @@
   </div>
   <Card>
     <div
-      class="my-2 overflow-y-auto px-scrollbar overflow-fade-y"
+      class="my-2 overflow-y-auto px-scrollbar py-1 overflow-fade-y"
       {@attach verticalScrollbar}
       {...attachments}
     >
