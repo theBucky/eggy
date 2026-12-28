@@ -10,6 +10,7 @@ export default defineConfig({
   frontendDist: 'out',
   bindings: 'src/renderer/client/mygo.ts',
   macos: {
+    minimumSystemVersion: '26.0',
     icon: 'build/AppIcon.icon',
     signingIdentity: 'Local Development Code Signing',
     entitlements: 'build/entitlements.plist',

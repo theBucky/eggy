@@ -9,7 +9,7 @@
 <section class="flex shrink-0 flex-col gap-3">
   <h2 class="truncate px-2 text-sm text-foreground-secondary">{title}</h2>
   <Card>
-    <div class="my-2">
+    <div class="m-2">
       <ItemGroup>{@render children()}</ItemGroup>
     </div>
   </Card>

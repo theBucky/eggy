@@ -102,23 +102,13 @@ func expectSync(t *testing.T, tracking repos.Tracking, want repos.Sync) {
 func fetch(t *testing.T, path string) repos.FetchResult {
 	t.Helper()
 
-	result, err := service.Fetch(t.Context(), path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return result
+	return service.Fetch(t.Context(), path)
 }
 
 func pull(t *testing.T, path string, command repos.PullCommand) repos.PullResult {
 	t.Helper()
 
-	result, err := service.Pull(t.Context(), path, command)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return result
+	return service.Pull(t.Context(), path, command)
 }
 
 func TestScanListsBranchesWithUpstream(t *testing.T) {
@@ -247,10 +237,8 @@ func TestConflictedRebaseIsAbortedAfterPageIsGone(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	result, err := service.Pull(ctx, mine, repos.Rebase)
-
-	if err != nil || !strings.HasSuffix(result.Failure, "\n\nRebase aborted, so the branch is unchanged.") {
-		t.Fatalf("got %+v, %v", result, err)
+	if result := service.Pull(ctx, mine, repos.Rebase); !strings.HasSuffix(result.Failure, "\n\nRebase aborted, so the branch is unchanged.") {
+		t.Fatalf("got %+v", result)
 	}
 
 	if branch := git(t, mine, "symbolic-ref", "--short", "HEAD"); branch != "main" {

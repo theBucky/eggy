@@ -10,7 +10,7 @@ import (
 )
 
 // Fetch reports a failed fetch in its result, since the tracking still applies.
-func (s *Service) Fetch(ctx context.Context, path string) (FetchResult, error) {
+func (s *Service) Fetch(ctx context.Context, path string) FetchResult {
 	// A killed git leaves its lock files behind, which fail every later fetch.
 	ctx = context.WithoutCancel(ctx)
 
@@ -23,11 +23,11 @@ func (s *Service) Fetch(ctx context.Context, path string) (FetchResult, error) {
 		result.Failure = "The upstream branch no longer exists."
 	}
 
-	return result, nil
+	return result
 }
 
 // Pull reports a failed pull in its result, since the tracking still applies.
-func (s *Service) Pull(ctx context.Context, path string, command PullCommand) (PullResult, error) {
+func (s *Service) Pull(ctx context.Context, path string, command PullCommand) PullResult {
 	ctx = context.WithoutCancel(ctx)
 
 	// Git keeps a paused rebase's state in one of these directories, even after switching branches.
@@ -65,11 +65,12 @@ func (s *Service) Pull(ctx context.Context, path string, command PullCommand) (P
 
 	if !pulled.ok || unmerged.stdout != "" {
 		result.Failure = failure
-		return result, nil
+
+		return result
 	}
 
-	count, err := strconv.Atoi(strings.TrimSpace(added.stdout))
-	result.Added = count
+	// A single-branch clone keeps no record of an upstream on another branch, which leaves no count.
+	result.Added, _ = strconv.Atoi(strings.TrimSpace(added.stdout))
 
-	return result, err
+	return result
 }

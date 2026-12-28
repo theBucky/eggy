@@ -23,7 +23,11 @@
     {@render actions?.()}
   </div>
   <Card>
-    <div class="my-2 overflow-y-auto overflow-fade-y" {@attach verticalScrollbar} {...attachments}>
+    <div
+      class="my-2 overflow-y-auto px-scrollbar overflow-fade-y"
+      {@attach verticalScrollbar}
+      {...attachments}
+    >
       {@render children()}
     </div>
   </Card>

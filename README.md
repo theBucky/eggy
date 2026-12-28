@@ -2,7 +2,7 @@
 
 # eggy
 
-macOS app that updates installed applications, Homebrew packages, and local git repositories, and runs routine system maintenance.
+macOS app that updates installed applications, Homebrew packages, and local git repositories, and runs routine system maintenance. Requires macOS 26 or later.
 
 ![Home in the light and dark themes with upgrades waiting across applications, packages, and repositories](docs/screenshots/home.png)
 
