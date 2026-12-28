@@ -4,6 +4,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import './assets/typeset.css';
+@import './assets/fluid-hover.css';
 @import './assets/overflow-fade.css';
 @import './assets/scrollbar.css';
 
@@ -16,6 +17,7 @@
   --muted-foreground: light-dark(#1c1c1c9e, #f5f5f59e);
   --foreground-quaternary: light-dark(#1c1c1c5c, #f5f5f55c);
   --card: light-dark(#ffffff, #1f1f1f);
+  --card-accent: color-mix(in srgb, var(--foreground) 8%, var(--card));
   --popover: light-dark(#ffffff, #1f1f1f);
   --editor: light-dark(#ffffff, #191919);
 
@@ -54,6 +56,7 @@
   --icon-accent: light-dark(#1680f3, #288afc);
 
   --sidebar: light-dark(#f5f5f5, #101010);
+  --sidebar-accent: color-mix(in srgb, var(--foreground) 8%, var(--sidebar));
 
   --diff-added: light-dark(#14c16f24, #14c16f14);
   --diff-added-strong: light-dark(#14c16f38, #14c16f33);
@@ -95,6 +98,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-foreground-quaternary: var(--foreground-quaternary);
   --color-card: var(--card);
+  --color-card-accent: var(--card-accent);
   --color-popover: var(--popover);
   --color-editor: var(--editor);
   --color-primary: var(--primary);
@@ -124,6 +128,7 @@
   --color-icon-danger: var(--icon-danger);
   --color-icon-accent: var(--icon-accent);
   --color-sidebar: var(--sidebar);
+  --color-sidebar-accent: var(--sidebar-accent);
 
   --radius-xs: 2px;
   --radius-sm: 4px;
@@ -149,6 +154,7 @@
   --spacing-scrollbar: 12px;
 
   --ease-sharp: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-heavy: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 

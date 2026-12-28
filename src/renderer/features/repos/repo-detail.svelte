@@ -4,6 +4,7 @@
   import type { Commit } from '$client/mygo'
   import { nameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
+  import FluidHover from '$primitives/fluid-hover.svelte'
   import { ago } from '$primitives/format'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
@@ -102,16 +103,18 @@
 
     {#if unpushed.length > 0 || pushed.length > 0}
       <Section title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
-        <ItemGroup>
-          {#if showUnpushed}
-            {#each unpushed as commit (commit.hash)}
-              {@render row(commit, false)}
+        <FluidHover
+          ><ItemGroup>
+            {#if showUnpushed}
+              {#each unpushed as commit (commit.hash)}
+                {@render row(commit, false)}
+              {/each}
+            {/if}
+            {#each pushed as commit (commit.hash)}
+              {@render row(commit, true)}
             {/each}
-          {/if}
-          {#each pushed as commit (commit.hash)}
-            {@render row(commit, true)}
-          {/each}
-        </ItemGroup>
+          </ItemGroup></FluidHover
+        >
       </Section>
     {/if}
   </Page>

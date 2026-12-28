@@ -16,9 +16,10 @@
 	bind:this={ref}
 	type="button"
 	data-slot="sidebar-menu-button"
+	data-fluid-hover-item
 	data-active={isActive}
 	class={cn(
-		"flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-base text-foreground-secondary ring-ring outline-none ring-inset not-data-active:hover:bg-hover focus-visible:ring-1 data-active:bg-accent data-active:text-foreground [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5 [&>svg]:icon",
+		"flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-base text-foreground-secondary ring-ring outline-none ring-inset focus-visible:ring-1 data-active:bg-sidebar-accent data-active:text-foreground [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5 [&>svg]:icon",
 		className
 	)}
 	{...restProps}

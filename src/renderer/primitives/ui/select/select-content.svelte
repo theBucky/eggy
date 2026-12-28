@@ -2,6 +2,7 @@
 	import { Select as SelectPrimitive } from "bits-ui";
 	import { cn, type WithoutChild } from "$primitives/utils.js";
 	import type { WithoutChildrenOrChild } from "$primitives/utils.js";
+	import FluidHover from "$primitives/fluid-hover.svelte";
 	import SelectPortal from "./select-portal.svelte";
 	import SelectScrollDownButton from "./select-scroll-down-button.svelte";
 	import SelectScrollUpButton from "./select-scroll-up-button.svelte";
@@ -33,8 +34,8 @@
 		{...restProps}
 	>
 		<SelectScrollUpButton />
-		<SelectPrimitive.Viewport>
-			{@render children?.()}
+		<SelectPrimitive.Viewport class="px-1.5">
+			<FluidHover class="[--hover:var(--accent)]" {children} />
 		</SelectPrimitive.Viewport>
 		<SelectScrollDownButton />
 	</SelectPrimitive.Content>
