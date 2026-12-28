@@ -7,14 +7,6 @@ import (
 	"github.com/egoist/mygo"
 )
 
-type Theme string
-
-const (
-	System Theme = "system"
-	Light  Theme = "light"
-	Dark   Theme = "dark"
-)
-
 type MenuCommand string
 
 const (
@@ -29,47 +21,35 @@ type Launch struct {
 	Theme Theme  `json:"theme"`
 }
 
-type Service struct{}
+type Service struct {
+	pane resizer
+}
 
 func (s *Service) Launch() (Launch, error) {
 	home, err := os.UserHomeDir()
 
-	return Launch{Home: home, Theme: System}, err
+	return Launch{Home: home, Theme: Theme(mygo.Theme.Source())}, err
 }
 
 func (s *Service) SetTheme(theme Theme) error {
-	return nil
+	return setTheme(theme)
 }
 
 // PlanExpansion returns how much wider the window will get to make room for a pane.
-func (s *Service) PlanExpansion(width float64) (float64, error) {
-	return 0, nil
+func (s *Service) PlanExpansion(width int) (change int) {
+	mygo.RunOnMain(func() { change = s.pane.planExpansion(width) })
+
+	return change
 }
 
 // PlanCollapse returns how much the window's width will change when the pane closes.
-func (s *Service) PlanCollapse() (float64, error) {
-	return 0, nil
+func (s *Service) PlanCollapse() (change int) {
+	mygo.RunOnMain(func() { change = s.pane.planCollapse() })
+
+	return change
 }
 
-// Move animates the window to the planned bounds and returns when the window gets there.
-func (s *Service) Move() error {
-	return nil
-}
-
-func Open(s *Service) {
-	window := mygo.NewWindow(mygo.WindowOptions{
-		Title:                "eggy",
-		URL:                  "/",
-		StateKey:             "main",
-		Width:                1150,
-		Height:               760,
-		MinWidth:             1150,
-		MinHeight:            760,
-		Hidden:               true,
-		TitleBarStyle:        mygo.TitleBarHidden,
-		TrafficLightPosition: &mygo.Point{X: 18, Y: 18},
-		BackgroundColor:      "light-dark(#f5f5f5, #101010)",
-	})
-
-	window.OnReadyToShow(window.Show)
+// Move puts the window at a share of the way to the planned bounds, and ends the plan at 1.
+func (s *Service) Move(share float64) {
+	mygo.RunOnMain(func() { s.pane.move(share) })
 }

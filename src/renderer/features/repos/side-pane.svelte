@@ -1,3 +1,12 @@
+<script lang="ts" module>
+  // The window has one plan at a time, also while one repository's page replaces another's.
+  let moving = Promise.resolve()
+
+  function queue(move: () => Promise<void>): void {
+    moving = moving.then(move)
+  }
+</script>
+
 <script lang="ts" generics="Item">
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
@@ -6,6 +15,7 @@
   const PANE_WIDTH = 640
   const COLUMN_SHARE = 240
   const COLUMN_MIN_WIDTH = 384
+  const DURATION = 200
 
   let {
     item,
@@ -46,13 +56,24 @@
 
   $effect(() => () => {
     destroyed = true
-    ShellService.planCollapse().then(() => ShellService.move())
+    queue(async () => {
+      if ((await ShellService.planCollapse()) !== 0) {
+        await animate(ShellService.move)
+      }
+    })
   })
 
-  async function slide(open: boolean): Promise<void> {
+  function slide(open: boolean): void {
     const from = open || !wrapper ? 0 : wrapper.getBoundingClientRect().width
 
     sliding = { width: `${from}px`, content: open ? PANE_WIDTH : from }
+    queue(() => resize(open, from))
+  }
+
+  async function resize(open: boolean, from: number): Promise<void> {
+    if (destroyed) {
+      return
+    }
 
     const grown = open
       ? await ShellService.planExpansion(PANE_WIDTH - COLUMN_SHARE)
@@ -66,16 +87,14 @@
     const content = Math.max(from, to)
 
     if (grown === 0) {
-      sliding = { width: `${to}px`, content }
-      await wrapper?.animate([{ width: `${from}px` }, { width: `${to}px` }], {
-        duration: 200,
-        easing: 'ease-in-out'
-      }).finished
+      await animate((share) => {
+        sliding = { width: `${from + (to - from) * share}px`, content }
+      })
     } else {
       const rate = (to - from) / grown
 
       sliding = { width: `calc(${from}px + (100vw - ${window.innerWidth}px) * ${rate})`, content }
-      await ShellService.move()
+      await animate(ShellService.move)
     }
 
     if (destroyed) {
@@ -83,13 +102,27 @@
     }
 
     if ((item !== undefined) !== open) {
-      return slide(item !== undefined)
+      slide(item !== undefined)
+
+      return
     }
 
     sliding = undefined
 
     if (!open) {
       shown = undefined
+    }
+  }
+
+  // WebKit paints a resize one frame late. One step per frame keeps that lag steady, where a timer
+  // of its own pace makes the pane's edge flicker.
+  async function animate(step: (share: number) => Promise<void> | void): Promise<void> {
+    const start = performance.now()
+
+    for (let time = 0; time < 1;) {
+      time = Math.min((performance.now() - start) / DURATION, 1)
+      await step(time * time * (3 - 2 * time))
+      await new Promise(requestAnimationFrame)
     }
   }
 </script>

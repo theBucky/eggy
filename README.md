@@ -44,9 +44,13 @@ Refreshing the DNS cache, flushing the routing table, and rebuilding the Spotlig
 
 ## Development
 
+Requires Go 1.27, Node.js, and pnpm.
+
 ```sh
 pnpm install
 pnpm dev
 ```
 
-`pnpm build:mac` packages the app and signs it with a local code signing identity named `Local Development Code Signing`.
+`pnpm check` runs the linters, format check, type checks, and tests. After changing an exported method or type of a Go service, `pnpm generate` updates the client the UI calls.
+
+`pnpm build` writes `dist/darwin-arm64/eggy.app`, signed with a local code signing identity named `Local Development Code Signing`. `pnpm build:dmg` also packages the app in a disk image.

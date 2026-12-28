@@ -169,6 +169,7 @@ export const AppService = {
   answerQuit: bind<[string, boolean], void>("AppService.AnswerQuit", (path: string, quit: boolean) => [path, quit]),
   /** Check returns the release that upgrades the app, or nil when the app is up to date. */
   check: bind<[string], Release | null>("AppService.Check", (path: string) => [path]),
+  /** List leaves out the apps that it can't read or that name no feed. */
   list: bind<[], App[]>("AppService.List", () => []),
   /** Upgrade returns nil when the user chose to keep the app running. */
   upgrade: bind<[string, Channel<Progress>], Installed | null>("AppService.Upgrade", (path: string, progress: Channel<Progress>) => [path, progress]),
@@ -203,8 +204,8 @@ export const OptimizeService = {
 
 export const ShellService = {
   launch: bind<[], Launch>("ShellService.Launch", () => []),
-  /** Move animates the window to the planned bounds and returns when the window gets there. */
-  move: bind<[], void>("ShellService.Move", () => []),
+  /** Move puts the window at a share of the way to the planned bounds, and ends the plan at 1. */
+  move: bind<[number], void>("ShellService.Move", (share: number) => [share]),
   /** PlanCollapse returns how much the window's width will change when the pane closes. */
   planCollapse: bind<[], number>("ShellService.PlanCollapse", () => []),
   /** PlanExpansion returns how much wider the window will get to make room for a pane. */
