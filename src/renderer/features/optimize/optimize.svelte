@@ -3,8 +3,8 @@
   import LockIcon from '@lucide/svelte/icons/lock'
   import { OptimizeService } from '$client/mygo'
   import type { Task, Update } from '$client/mygo'
-  import { list, plural } from '$primitives/english'
-  import { duration } from '$primitives/format'
+  import { plural } from '$primitives/english'
+  import { clauses, duration } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
   import MetaList from '$primitives/meta-list.svelte'
   import Page from '$primitives/page.svelte'
@@ -58,29 +58,26 @@
 
   const summary = $derived.by(() => {
     if (optimizer.running) {
-      return `${optimizer.done} of ${optimizer.batch.length} done.`
+      return `${optimizer.done} of ${optimizer.batch.length} done`
     }
 
-    const counts = (
-      ['unchanged', 'skipped', 'unavailable', 'failed', 'attention'] as const
-    ).flatMap((status) => {
-      const n = count(status)
-
-      if (n === 0) {
-        return []
-      }
-
-      return [
-        status === 'attention' ? plural(n, 'needs attention', 'need attention') : `${n} ${status}`
-      ]
-    })
-
-    if (counts.length > 0) {
-      return `${list.format(counts)}.`
+    if (optimizer.outcomes.length === 0) {
+      return `${TASKS.length} maintenance tasks, ${TASKS.filter(({ privileged }) => privileged).length} may need your password`
     }
 
-    return `${TASKS.length} tasks refresh caches, compact databases, and repair settings. ${TASKS.filter(({ privileged }) => privileged).length} may ask for your password.`
+    const failed = count('failed')
+    const attention = count('attention')
+    const skipped = count('skipped')
+
+    return (
+      clauses(
+        failed > 0 && `${failed} failed`,
+        attention > 0 && plural(attention, 'needs attention', 'need attention'),
+        skipped > 0 && `${skipped} skipped`
+      ) || `${plural(optimizer.outcomes.length, 'task', 'tasks')} done`
+    )
   })
+
   const action = $derived.by(() => {
     if (optimizer.running) {
       return 'Optimizing'
@@ -92,7 +89,7 @@
 
 <Page title={headline}>
   {#snippet subtitle()}
-    <p class="text-foreground-secondary">{summary}</p>
+    <p class="truncate text-foreground-secondary">{summary}</p>
   {/snippet}
 
   {#snippet actions()}

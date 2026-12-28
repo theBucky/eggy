@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { tilde } from '$client/paths'
   import AppCard from '$features/apps/app-card.svelte'
   import PackageCard from '$features/packages/package-card.svelte'
   import RepoCard from '$features/repos/repo-card.svelte'
-  import { list, plural } from '$primitives/english'
+  import { plural } from '$primitives/english'
+  import { clauses } from '$primitives/format'
   import Page from '$primitives/page.svelte'
   import HomeActions from './home-actions.svelte'
   import type { Sources } from './sources.svelte'
@@ -35,31 +35,31 @@
 
   const summary = $derived.by(() => {
     if (sources.scanning) {
-      return 'Listing applications, packages, and repositories.'
+      return 'Apps, packages, and repositories'
     }
 
-    const lagging = [
-      apps.outdated.length > 0 && plural(apps.outdated.length, 'application', 'applications'),
-      packages.outdated.length > 0 && plural(packages.outdated.length, 'package', 'packages'),
-      repos.outdated.length > 0 && plural(repos.outdated.length, 'repository', 'repositories')
-    ].filter((count) => count !== false)
+    const behind = sources.outdated > 0
+    const counts = [
+      { count: (behind ? apps.outdated : apps.entries).length, one: 'app', many: 'apps' },
+      {
+        count: (behind ? packages.outdated : packages.requested).length,
+        one: 'package',
+        many: 'packages'
+      },
+      {
+        count: (behind ? repos.outdated : repos.entries).length,
+        one: 'repository',
+        many: 'repositories'
+      }
+    ]
 
-    if (lagging.length > 0) {
-      return `${list.format(lagging)} behind.`
-    }
-
-    const installed = [
-      plural(apps.entries.length, 'application', 'applications'),
-      packages.installed && plural(packages.requested.length, 'package', 'packages')
-    ].filter((count) => count !== false)
-
-    return `${list.format(installed)} installed, ${plural(repos.entries.length, 'repository', 'repositories')} under ${tilde(repos.root)}.`
+    return clauses(...counts.map(({ count, one, many }) => count > 0 && plural(count, one, many)))
   })
 </script>
 
 <Page title={headline}>
   {#snippet subtitle()}
-    <p class="text-foreground-secondary">{summary}</p>
+    <p class="truncate text-foreground-secondary">{summary}</p>
   {/snippet}
 
   {#snippet actions()}

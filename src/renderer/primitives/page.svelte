@@ -28,14 +28,12 @@
         <img src={icon} alt="" class="-ml-1 size-10 shrink-0" />
       {/if}
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div class="flex h-8 items-center justify-between gap-4">
-          <h1 class="truncate text-lg font-medium">{title}</h1>
-          {#if actions}
-            <div class="flex shrink-0 gap-2">{@render actions()}</div>
-          {/if}
-        </div>
+        <h1 class="truncate text-lg/8 font-medium">{title}</h1>
         {@render subtitle?.()}
       </div>
+      {#if actions}
+        <div class="flex shrink-0 gap-2 self-start">{@render actions()}</div>
+      {/if}
     </div>
 
     {@render children()}
