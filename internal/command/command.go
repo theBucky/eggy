@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -144,12 +145,11 @@ var LoginEnv = sync.OnceValue(func() []string {
 		shell = "/bin/zsh"
 	}
 
-	env := os.Environ()
 	result, err := Command{Path: shell, Args: []string{"-lc", `printf %s "$PATH"`}}.Run(context.Background())
 
 	if err != nil || result.Stdout == "" {
-		return env
+		return os.Environ()
 	}
 
-	return append(env, "PATH="+result.Stdout)
+	return slices.Clip(append(os.Environ(), "PATH="+result.Stdout))
 })
