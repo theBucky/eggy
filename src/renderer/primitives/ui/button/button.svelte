@@ -4,7 +4,7 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "inline-flex shrink-0 items-center justify-center border border-transparent bg-origin-border text-base whitespace-nowrap transition-[color,background-color,scale] [transition-duration:100ms,100ms,50ms] outline-none select-none focus-visible:border-ring disabled:pointer-events-none disabled:bg-muted disabled:bg-none disabled:text-foreground-quaternary not-[[aria-haspopup]]:active:scale-98 motion-reduce:active:scale-100 [&_svg]:shrink-0",
+		base: "inline-flex shrink-0 items-center justify-center border border-transparent bg-origin-border text-base whitespace-nowrap transition-[background-color,scale] [transition-duration:100ms,50ms] outline-none select-none focus-visible:border-ring disabled:pointer-events-none disabled:bg-muted disabled:bg-none disabled:text-foreground-quaternary not-[[aria-haspopup]]:active:scale-98 motion-reduce:active:scale-100 [&_svg]:shrink-0",
 		variants: {
 			variant: {
 				default: "bg-primary bg-linear-to-b from-sheen font-medium text-primary-foreground focus-visible:border-transparent focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid hover:bg-primary-hover hover:from-sheen-hover",

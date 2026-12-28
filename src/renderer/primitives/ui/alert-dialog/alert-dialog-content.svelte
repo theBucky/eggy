@@ -20,7 +20,7 @@
 	<AlertDialogPrimitive.Content
 		bind:ref
 		data-slot="alert-dialog-content"
-		class={cn("fixed top-1/2 left-1/2 z-50 flex w-dialog -translate-x-1/2 -translate-y-1/2 flex-col rounded-4xl bg-popover shadow-dialog duration-200 ease-sharp outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97",
+		class={cn("fixed top-1/2 left-1/2 z-50 flex w-dialog -translate-x-1/2 -translate-y-1/2 flex-col rounded-4xl bg-popover shadow-dialog animation-duration-200 ease-sharp outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fill-mode-forwards data-closed:fade-out-0 data-closed:zoom-out-97",
 			className
 		)}
 		{...restProps}

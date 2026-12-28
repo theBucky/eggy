@@ -24,7 +24,7 @@
 		data-slot="tooltip-content"
 		{sideOffset}
 		{side}
-		class={cn("flex h-8 w-fit origin-(--bits-tooltip-content-transform-origin) items-center gap-3 rounded-lg bg-popover px-2.5 text-base shadow-popup duration-100 ease-sharp data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97",
+		class={cn("flex h-8 w-fit origin-(--bits-tooltip-content-transform-origin) items-center gap-3 rounded-lg bg-popover px-2.5 text-base shadow-popup animation-duration-100 ease-sharp data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-97 data-closed:animate-out data-closed:fill-mode-forwards data-closed:fade-out-0 data-closed:zoom-out-97",
 			className
 		)}
 		{...restProps}
