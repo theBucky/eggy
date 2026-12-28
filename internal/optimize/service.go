@@ -3,7 +3,6 @@ package optimize
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -73,8 +72,6 @@ type Machine struct {
 
 type Service struct{}
 
-var errUnported = errors.New("not ported yet")
-
 // Tasks returns every task in the order they run and are shown.
 func (s *Service) Tasks() []Task {
 	return []Task{
@@ -95,13 +92,17 @@ func (s *Service) Tasks() []Task {
 }
 
 func (s *Service) Inspect(ctx context.Context) (Machine, error) {
-	return Machine{}, errUnported
+	return inspect(ctx)
 }
 
 func (s *Service) Run(ctx context.Context, optimizations []Optimization, updates *mygo.Channel[Update]) error {
-	return errUnported
+	return run(ctx, optimizations, func(update Update) { _ = updates.Send(update) })
 }
 
 func (s *Service) Review(ctx context.Context, target Review) error {
-	return errUnported
+	if target == ReviewLoginItems {
+		return mygo.Shell.OpenExternal("x-apple.systempreferences:com.apple.LoginItems-Settings.extension")
+	}
+
+	return mygo.Shell.OpenPath(launchAgentsFolder())
 }
