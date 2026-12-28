@@ -3,8 +3,9 @@ package repos
 
 import (
 	"context"
-	"errors"
 	"time"
+
+	"github.com/egoist/mygo"
 )
 
 type Commit struct {
@@ -72,27 +73,16 @@ type Patch struct {
 
 type Service struct{}
 
-var errUnported = errors.New("not ported yet")
-
 // ChooseRoot returns an empty path when the user cancels.
 func (s *Service) ChooseRoot(ctx context.Context, current string) (string, error) {
-	return "", errUnported
-}
+	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
+		Parent:      mygo.CallerWindow(ctx),
+		DefaultPath: current,
+		Directory:   true,
+	})
+	if err != nil || len(paths) == 0 {
+		return "", err
+	}
 
-func (s *Service) Scan(ctx context.Context, root string) ([]Repo, error) {
-	return nil, errUnported
-}
-
-// Fetch reports a failed fetch in its result, since the tracking still applies.
-func (s *Service) Fetch(ctx context.Context, path string) (FetchResult, error) {
-	return FetchResult{}, errUnported
-}
-
-// Pull reports a failed pull in its result, since the tracking still applies.
-func (s *Service) Pull(ctx context.Context, path string, command PullCommand) (PullResult, error) {
-	return PullResult{}, errUnported
-}
-
-func (s *Service) Show(ctx context.Context, path, hash string) (Patch, error) {
-	return Patch{}, errUnported
+	return paths[0], nil
 }
