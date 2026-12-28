@@ -46,6 +46,13 @@ type Service struct {
 	mu sync.Mutex
 	// waiting holds the upgrades that wait for AnswerQuit, by the path of their app.
 	waiting map[string]pending
+
+	drawing sync.Mutex
+	icons   map[iconKey]string
+}
+
+type iconKey struct {
+	path, version, build string
 }
 
 type pending struct {

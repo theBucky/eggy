@@ -92,6 +92,10 @@ export class Packages extends Source<Entry> {
     return task?.status === 'queued' || task?.status === 'running'
   }
 
+  protected clear(entry: Entry): void {
+    entry.task = undefined
+  }
+
   async #load(status: 'listed' | 'checked', reply: Promise<Inventory | null>): Promise<void> {
     try {
       const inventory = await reply

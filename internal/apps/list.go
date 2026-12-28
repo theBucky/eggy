@@ -39,7 +39,7 @@ func (s *Service) List(ctx context.Context) ([]App, error) {
 			}
 
 			reading.Go(func() {
-				if app, err := readApp(ctx, filepath.Join(folder, entry.Name())); err == nil && app != nil {
+				if app, err := s.readApp(ctx, filepath.Join(folder, entry.Name())); err == nil && app != nil {
 					adding.Lock()
 					defer adding.Unlock()
 					apps = append(apps, *app)
@@ -60,7 +60,7 @@ func (s *Service) List(ctx context.Context) ([]App, error) {
 	return apps, nil
 }
 
-func readApp(ctx context.Context, path string) (*App, error) {
+func (s *Service) readApp(ctx context.Context, path string) (*App, error) {
 	app, err := bundle.Read(path)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func readApp(ctx context.Context, path string) (*App, error) {
 		return nil, err
 	}
 
-	icon, err := mygo.Shell.FileIcon(path, 96)
+	icon, err := s.icon(app)
 	if err != nil {
 		return nil, err
 	}
@@ -82,8 +82,32 @@ func readApp(ctx context.Context, path string) (*App, error) {
 		Version: app.Version,
 		Build:   app.Build,
 		Feed:    feed.URL,
-		Icon:    "data:image/png;base64," + base64.StdEncoding.EncodeToString(icon),
+		Icon:    icon,
 	}, nil
+}
+
+// icon draws one icon at a time, since each one holds up the main thread, which also presents the page.
+func (s *Service) icon(app bundle.Bundle) (string, error) {
+	s.drawing.Lock()
+	defer s.drawing.Unlock()
+
+	key := iconKey{path: app.Path, version: app.Version, build: app.Build}
+	if icon, ok := s.icons[key]; ok {
+		return icon, nil
+	}
+
+	png, err := mygo.Shell.FileIcon(app.Path, 96)
+	if err != nil {
+		return "", err
+	}
+
+	if s.icons == nil {
+		s.icons = map[iconKey]string{}
+	}
+
+	s.icons[key] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
+
+	return s.icons[key], nil
 }
 
 // Check returns the release that upgrades the app, or nil when the app is up to date.

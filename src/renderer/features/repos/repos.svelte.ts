@@ -71,7 +71,7 @@ export class Repos extends Source<Entry> {
   statusOf(entry: Entry): Status {
     const { task } = entry
 
-    if (unsettled(task)) {
+    if (unsettled(task) || (task === undefined && this.phase === 'checking')) {
       return 'running'
     }
 
@@ -146,5 +146,9 @@ export class Repos extends Source<Entry> {
 
   protected pending(entry: Entry): boolean {
     return pendingPull(entry) !== undefined
+  }
+
+  protected clear(entry: Entry): void {
+    entry.task = undefined
   }
 }

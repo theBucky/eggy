@@ -58,7 +58,7 @@ export class Apps extends Source<Entry> {
 
   statusOf({ standing }: Entry): Status {
     if (standing === undefined) {
-      return 'unknown'
+      return this.phase === 'checking' ? 'running' : 'unknown'
     }
 
     if (standing.status === 'checking') {
@@ -94,6 +94,10 @@ export class Apps extends Source<Entry> {
 
   protected pending(entry: Entry): boolean {
     return progressOf(entry) !== undefined
+  }
+
+  protected clear(entry: Entry): void {
+    entry.standing = undefined
   }
 
   async #upgrade(entry: Entry): Promise<void> {

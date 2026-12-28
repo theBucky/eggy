@@ -10,6 +10,7 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   abstract readonly outdated: Array<Entry>
   entries = $state<Array<Entry>>([])
   #phase = $state<Phase>('idle')
+  #listed = false
   #upgrading = $derived(this.entries.some((entry) => this.pending(entry)))
   scanning = $derived(this.#phase === 'scanning')
   checking = $derived(this.#phase === 'scanning' || this.#phase === 'checking')
@@ -41,13 +42,14 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
 
   async scan(): Promise<void> {
     this.#phase = 'scanning'
-    await this.list()
+    await this.#list()
     this.#phase = 'idle'
   }
 
   async refresh(): Promise<void> {
-    this.#phase = 'scanning'
-    await this.list()
+    this.#phase = this.#listed ? 'checking' : 'scanning'
+    this.entries.forEach((entry) => this.clear(entry))
+    await this.#list()
     this.#phase = 'checking'
     await this.check()
     this.#phase = 'idle'
@@ -66,4 +68,11 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   protected abstract check(): Promise<void>
 
   protected abstract pending(entry: Entry): boolean
+
+  protected abstract clear(entry: Entry): void
+
+  async #list(): Promise<void> {
+    await this.list()
+    this.#listed = true
+  }
 }
