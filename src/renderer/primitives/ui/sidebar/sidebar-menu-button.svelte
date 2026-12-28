@@ -18,7 +18,7 @@
 	data-slot="sidebar-menu-button"
 	data-active={isActive}
 	class={cn(
-		"flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-base text-foreground-secondary transition-colors duration-100 ring-ring outline-none ring-inset hover:bg-hover focus-visible:ring-1 active:bg-accent data-active:bg-accent data-active:text-foreground [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5 [&>svg]:icon",
+		"flex h-8 w-full items-center gap-2 rounded-lg px-2 text-left text-base text-foreground-secondary ring-ring outline-none ring-inset not-data-active:hover:bg-hover focus-visible:ring-1 data-active:bg-accent data-active:text-foreground [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:p-0.5 [&>svg]:icon",
 		className
 	)}
 	{...restProps}

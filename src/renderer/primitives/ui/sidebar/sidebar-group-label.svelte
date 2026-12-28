@@ -14,7 +14,7 @@
 	} = $props();
 
 	const mergedProps = $derived({
-		class: cn("flex h-7.5 items-center gap-1 rounded-lg pl-2.5 text-sm text-muted-foreground transition-colors duration-100 ring-ring outline-none ring-inset hover:text-foreground focus-visible:ring-1 [&>svg]:size-3 [&>svg]:shrink-0",
+		class: cn("group/label flex h-7.5 items-center gap-1 rounded-lg pl-2.5 text-sm text-muted-foreground ring-ring outline-none ring-inset focus-visible:ring-1 [&>svg]:size-3 [&>svg]:shrink-0",
 			className
 		),
 		"data-slot": "sidebar-group-label",

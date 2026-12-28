@@ -38,7 +38,8 @@
               <ChevronRightIcon
                 class={cn(
                   'transition-[rotate] duration-200 ease-sharp icon-tertiary',
-                  open && 'rotate-90'
+                  open &&
+                    'invisible rotate-90 group-hover/label:visible group-focus-visible/label:visible'
                 )}
               />
             </CollapsibleTrigger>

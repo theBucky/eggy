@@ -61,7 +61,7 @@
   <div class="flex h-screen">
     <Sidebar>
       <div class="h-11 shrink-0 [--app-region:drag]"></div>
-      <div class="p-2">
+      <div class="px-2 pt-2 pb-1">
         <SidebarMenu>
           {@render nav('home', HouseIcon, 'Home', outdated)}
           {@render nav('optimize', GaugeIcon, 'Optimize', optimizing)}

@@ -18,7 +18,7 @@
 <Collapsible bind:open={() => open, ontoggle}>
   <CollapsibleTrigger
     class={[
-      'flex w-full items-center justify-between gap-3 border-y pr-2 pl-5 font-sans text-sm text-muted-foreground transition-colors duration-100 outline-none select-none hover:bg-hover focus-visible:bg-muted active:bg-accent',
+      'flex w-full items-center justify-between gap-3 border-y pr-2 pl-5 font-sans text-sm text-muted-foreground outline-none select-none hover:bg-hover focus-visible:bg-muted',
       !open && 'border-b-transparent'
     ]}
     style="height: {HEADER_HEIGHT}px"

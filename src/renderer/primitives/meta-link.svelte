@@ -8,7 +8,7 @@
   <a
     {href}
     target="_blank"
-    class="truncate rounded-xs text-info underline-offset-2 outline-none hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid active:opacity-80"
+    class="truncate rounded-xs text-info underline-offset-2 outline-none hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
   >
     {@render children()}
   </a>

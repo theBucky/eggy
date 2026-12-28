@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="sidebar-content"
-	class={cn("no-scrollbar my-2 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 overflow-fade-y",
+	class={cn("no-scrollbar my-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 overflow-fade-y",
 		className
 	)}
 	{...restProps}

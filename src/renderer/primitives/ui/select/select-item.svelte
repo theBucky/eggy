@@ -33,7 +33,7 @@
 			{/if}
 		</span>
 		{#if selected}
-			<CheckIcon class="size-3.5 shrink-0" />
+			<CheckIcon class="size-3.5 shrink-0 icon-tertiary" />
 		{/if}
 	{/snippet}
 </SelectPrimitive.Item>
