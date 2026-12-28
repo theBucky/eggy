@@ -60,7 +60,7 @@
   }
 </script>
 
-<div class="py-1">
+<div class="px-2">
   {#if notes.format === 'link'}
     <Button variant="secondary" href={notes.content} target="_blank">
       Open release notes

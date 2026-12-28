@@ -5,7 +5,6 @@
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
   import Page from '$primitives/page.svelte'
-  import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
   import type { StatusBadge } from '$source/status'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
@@ -79,9 +78,7 @@
   {/if}
 
   {#if release?.notes}
-    <Section title="Release notes">
-      <ReleaseNotes notes={release.notes} />
-    </Section>
+    <ReleaseNotes notes={release.notes} />
   {/if}
 </Page>
 

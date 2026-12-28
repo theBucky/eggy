@@ -230,21 +230,21 @@ func TestUpgradeForceQuitsARunningAppOnlyAfterConfirmation(t *testing.T) {
 	})
 }
 
-func TestScrollbarOfATallCodeBlockWaitsBelowTheNotesAndScrollsTheCode(t *testing.T) {
+func TestScrollbarOfATallCodeBlockWaitsBelowThePageAndScrollsTheCode(t *testing.T) {
 	volume, zip := appstest.MakeVolume(t), zipRelease(t, "")
 	code := strings.Repeat(strings.Repeat("wide ", 100)+"\n", 80)
-	sparkle{zip: zip, signed: zip, notes: "<pre>" + code + "</pre>"}.install(t, volume)
+	sparkle{zip: zip, signed: zip, notes: "<p>Wide code.</p><pre>" + code + "</pre>"}.install(t, volume)
 	page := openEggy(t, volume)
 
 	check(t, page)
 	page.click(t, "Sample")
-	page.see(t, "heading", "Release notes")
+	page.see(t, "text", "Wide code.")
 
 	var press struct{ Gap, Moved float64 }
 	must(t, page.eval("page.pressTrack(200)", &press))
 
 	if math.Abs(press.Gap) > 0.5 {
-		t.Errorf("the scrollbar is %gpx away from the bottom edge of the notes", press.Gap)
+		t.Errorf("the scrollbar is %gpx away from the bottom edge of the page", press.Gap)
 	}
 
 	if math.Abs(press.Moved-200) > 0.5 {
