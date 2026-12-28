@@ -13,7 +13,6 @@
 		sideOffset = 4,
 		portalProps,
 		children,
-		preventScroll = true,
 		...restProps
 	}: WithoutChild<SelectPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof SelectPortal>>;
@@ -24,7 +23,6 @@
 	<SelectPrimitive.Content
 		bind:ref
 		{sideOffset}
-		{preventScroll}
 		data-slot="select-content"
 		class={cn(
 			"z-50 flex max-h-(--bits-select-content-available-height) w-menu origin-(--bits-select-content-transform-origin) flex-col rounded-2xl bg-popover py-1.5 shadow-popup duration-100 ease-sharp outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-97 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-97",
