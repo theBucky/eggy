@@ -20,7 +20,9 @@
 <AlertDialog
   open={prompt.open}
   onOpenChange={(open) => {
-    if (!open) prompt.answer(false)
+    if (!open) {
+      prompt.answer(false)
+    }
   }}
 >
   <AlertDialogContent>

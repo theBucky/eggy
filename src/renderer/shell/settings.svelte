@@ -28,6 +28,14 @@
   ]
 
   let { repos, preferences }: { repos: Repos; preferences: Preferences } = $props()
+
+  function chooseTheme(chosen: string): void {
+    const item = items.find(({ value }) => value === chosen)
+
+    if (item !== undefined) {
+      preferences.theme = item.value
+    }
+  }
 </script>
 
 <Page title="Settings">
@@ -51,11 +59,7 @@
             <FieldDescription>Follow the system appearance, or stay light or dark.</FieldDescription
             >
           </FieldContent>
-          <Select
-            type="single"
-            {items}
-            bind:value={() => preferences.theme, (value) => (preferences.theme = value as Theme)}
-          >
+          <Select type="single" {items} value={preferences.theme} onValueChange={chooseTheme}>
             <SelectTrigger id="theme">
               <SelectValue />
             </SelectTrigger>

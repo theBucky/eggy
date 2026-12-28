@@ -99,7 +99,7 @@
 
   function unmountHeaders(): void {
     for (const { header } of headers.values()) {
-      unmount(header)
+      void unmount(header)
     }
 
     headers.clear()

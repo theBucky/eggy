@@ -1,18 +1,15 @@
-<script lang="ts" module>
-  import type { PullCommand } from '$client/mygo'
-
-  const labels = {
-    pull: { idle: 'Pull', running: 'Pulling' },
-    rebase: { idle: 'Rebase and pull', running: 'Rebasing' }
-  } satisfies Record<PullCommand, { idle: string; running: string }>
-</script>
-
 <script lang="ts">
+  import type { PullCommand } from '$client/mygo'
   import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
   import type { ButtonSize, ButtonVariant } from '$primitives/ui/button'
   import { pendingPull } from './repos.svelte'
   import type { Entry, Repos } from './repos.svelte'
+
+  const labels = {
+    pull: { idle: 'Pull', running: 'Pulling' },
+    rebase: { idle: 'Rebase and pull', running: 'Rebasing' }
+  } satisfies Record<PullCommand, { idle: string; running: string }>
 
   let {
     repos,

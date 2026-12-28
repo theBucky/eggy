@@ -12,12 +12,22 @@ export default defineConfig({
   jsPlugins: [{ name: 'boundaries', specifier: './tools/oxlint/boundaries/index.ts' }],
   rules: {
     'boundaries/imports': 'error',
+    'no-console': 'error',
     'no-nested-ternary': 'error',
-    'typescript/no-unnecessary-condition': 'error'
+    'quality/no-known-value-widening': 'error',
+    'quality/no-object-parameters': 'error',
+    'typescript/no-unnecessary-condition': 'error',
+    'unicorn/prefer-top-level-await': 'error'
   },
   overrides: [
-    // Runes are compiler syntax, and one script block's names reach the other. Like the preset does
-    // for TypeScript files, this leaves undefined names to the type checker.
-    { files: ['**/*.svelte'], rules: { 'no-undef': 'off' } }
+    {
+      files: ['**/*.svelte'],
+      globals: {
+        $derived: 'readonly',
+        $effect: 'readonly',
+        $props: 'readonly',
+        $state: 'readonly'
+      }
+    }
   ]
 })

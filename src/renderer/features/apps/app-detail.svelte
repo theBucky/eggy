@@ -1,16 +1,3 @@
-<script lang="ts" module>
-  import type { StatusBadge } from '$source/status'
-  import type { Standing } from './apps.svelte'
-
-  const badges = {
-    checking: { label: 'Checking', variant: 'secondary' },
-    outdated: { label: 'Upgrade available', variant: 'info' },
-    failed: { label: 'Check failed', variant: 'destructive' },
-    upgraded: { label: 'Upgraded', variant: 'success' },
-    current: { label: 'Up to date', variant: 'success' }
-  } satisfies Record<Standing['status'], StatusBadge>
-</script>
-
 <script lang="ts">
   import { nameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
@@ -20,10 +7,19 @@
   import Page from '$primitives/page.svelte'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
+  import type { StatusBadge } from '$source/status'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
-  import type { Apps, Entry } from './apps.svelte'
+  import type { Apps, Entry, Standing } from './apps.svelte'
   import ReleaseNotes from './release-notes.svelte'
   import UpgradeButton from './upgrade-button.svelte'
+
+  const badges = {
+    checking: { label: 'Checking', variant: 'secondary' },
+    outdated: { label: 'Upgrade available', variant: 'info' },
+    failed: { label: 'Check failed', variant: 'destructive' },
+    upgraded: { label: 'Upgraded', variant: 'success' },
+    current: { label: 'Up to date', variant: 'success' }
+  } satisfies Record<Standing['status'], StatusBadge>
 
   let { apps, entry }: { apps: Apps; entry: Entry } = $props()
 

@@ -24,9 +24,7 @@
 
   let { optimizer }: { optimizer: Optimizer } = $props()
 
-  onMount(() => {
-    optimizer.inspect()
-  })
+  onMount(() => optimizer.inspect())
 
   const tally = $derived(Map.groupBy(optimizer.outcomes, ({ status }) => status))
 

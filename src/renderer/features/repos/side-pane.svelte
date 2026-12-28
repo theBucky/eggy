@@ -1,16 +1,8 @@
-<script lang="ts" module>
-  // The window has one plan at a time, also while one repository's page replaces another's.
-  let moving = Promise.resolve()
-
-  function queue(move: () => Promise<void>): void {
-    moving = moving.then(move)
-  }
-</script>
-
 <script lang="ts" generics="Item">
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
   import { ShellService } from '$client/mygo'
+  import { queueMove } from './window-moves'
 
   const PANE_WIDTH = 640
   const COLUMN_SHARE = 240
@@ -56,7 +48,7 @@
 
   $effect(() => () => {
     destroyed = true
-    queue(async () => {
+    queueMove(async () => {
       if ((await ShellService.planCollapse()) !== 0) {
         await animate(ShellService.move)
       }
@@ -67,7 +59,7 @@
     const from = open || !wrapper ? 0 : wrapper.getBoundingClientRect().width
 
     sliding = { width: `${from}px`, content: open ? PANE_WIDTH : from }
-    queue(() => resize(open, from))
+    queueMove(() => resize(open, from))
   }
 
   async function resize(open: boolean, from: number): Promise<void> {
@@ -75,15 +67,12 @@
       return
     }
 
+    const { clientWidth } = layout
     const grown = open
       ? await ShellService.planExpansion(PANE_WIDTH - COLUMN_SHARE)
       : await ShellService.planCollapse()
 
-    if (destroyed) {
-      return
-    }
-
-    const to = open ? Math.min(PANE_WIDTH, layout.clientWidth + grown - COLUMN_MIN_WIDTH) : 0
+    const to = open ? Math.min(PANE_WIDTH, clientWidth + grown - COLUMN_MIN_WIDTH) : 0
     const content = Math.max(from, to)
 
     if (grown === 0) {
@@ -95,10 +84,6 @@
 
       sliding = { width: `calc(${from}px + (100vw - ${window.innerWidth}px) * ${rate})`, content }
       await animate(ShellService.move)
-    }
-
-    if (destroyed) {
-      return
     }
 
     if ((item !== undefined) !== open) {

@@ -9,8 +9,8 @@ importers:
   .:
     devDependencies:
       '@cloudflare/oxlint-config':
-        specifier: ^0.3.0
-        version: 0.3.0(oxlint@1.98.0)(tsrs@7.1.0)
+        specifier: ^0.4.0
+        version: 0.4.0(oxlint@1.98.0)(tsrs@7.1.0)
       '@fontsource-variable/geist':
         specifier: ^5.3.0
         version: 5.3.0
@@ -98,12 +98,12 @@ importers:
 
 packages:
 
-  '@cloudflare/oxlint-config@0.3.0':
-    resolution: {integrity: sha512-Lvfa85b0LU0RSGxsQRBKRJT4OKsYbpyrvbDjebBRlEzZHzm6BlOnCYplUD9Pj9baA10XhKbrzFCkdJaFK8E3Ww==}
+  '@cloudflare/oxlint-config@0.4.0':
+    resolution: {integrity: sha512-rwL8PcJF0pXlkCiy0j0LTKP08yYzy7npX4wELgRUPLoLjHIOMwCbQVdGfuxZR/5Pz7uXzTxLpmQCbeI5wK1s7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
     peerDependencies:
       oxlint: ^1.94.0
-      tsrs: '>=7.1.0-beta.tsrs2'
+      tsrs: ^7.1.0
       vite-plus: '>=1.7.0'
     peerDependenciesMeta:
       oxlint:
@@ -1460,7 +1460,7 @@ packages:
 
 snapshots:
 
-  '@cloudflare/oxlint-config@0.3.0(oxlint@1.98.0)(tsrs@7.1.0)':
+  '@cloudflare/oxlint-config@0.4.0(oxlint@1.98.0)(tsrs@7.1.0)':
     dependencies:
       '@nkzw/oxlint-config': 4.2.1(oxlint@1.98.0)(tsrs@7.1.0)
     optionalDependencies:

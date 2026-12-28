@@ -39,11 +39,7 @@ function div(className: string): HTMLElement {
 
 // The scrollbar sits next to `port`, the box the scroller is seen through, so that neither the
 // port's layout nor its fade reaches it.
-function mountScrollbar(
-  axis: keyof typeof AXES,
-  scroller: HTMLElement,
-  port: HTMLElement
-): { bar: HTMLElement; unmount: () => void } {
+function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HTMLElement) {
   const { pointer, edge, border, seen, whole, length, position, end } = AXES[axis]
   const frame = div('scrollbar-frame')
   const bar = div('scrollbar')

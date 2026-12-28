@@ -25,15 +25,15 @@
   import { Spinner } from '$primitives/ui/spinner'
   import { TooltipProvider } from '$primitives/ui/tooltip'
   import Home from './home.svelte'
-  import { Preferences } from './preferences.svelte'
+  import type { Preferences } from './preferences.svelte'
   import Settings from './settings.svelte'
-  import { Sources } from './sources.svelte'
+  import type { Sources } from './sources.svelte'
   import type { Detail, View } from './view'
 
-  const sources = new Sources()
-  const { apps, packages, repos } = sources
+  let { sources, preferences }: { sources: Sources; preferences: Preferences } = $props()
+
+  const { apps, packages, repos } = $derived(sources)
   const optimizer = new Optimizer()
-  const preferences = new Preferences()
 
   let view = $state<View>({ page: 'home' })
 
@@ -42,17 +42,11 @@
   const repo = $derived(view.page === 'repo' ? repos.find(view.id) : undefined)
   const page = $derived('id' in view && !app && !pkg && !repo ? 'home' : view.page)
 
-  if (preferences.checkOnLaunch) {
-    sources.refresh()
-  } else {
-    sources.scan()
-  }
-
   events.menuCommand.on((command) => {
     if (command === 'settings') {
       view = { page: 'settings' }
     } else if (!sources.busy) {
-      sources.refresh()
+      void sources.refresh()
     }
   })
 </script>

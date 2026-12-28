@@ -1,14 +1,7 @@
-<script lang="ts" module>
-  import { Tooltip as TooltipPrimitive } from 'bits-ui'
-  import { createContext } from 'svelte'
-
-  const [getTether, setTether] = createContext<TooltipPrimitive.Tether<string>>()
-
-  export { getTether }
-</script>
-
 <script lang="ts">
+  import { Tooltip as TooltipPrimitive } from 'bits-ui'
   import type { Snippet } from 'svelte'
+  import { setTether } from './tether'
   import { Tooltip, TooltipContent } from './ui/tooltip'
 
   let { children }: { children: Snippet } = $props()
