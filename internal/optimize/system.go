@@ -7,10 +7,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/theBucky/eggy/internal/command"
@@ -79,13 +77,11 @@ func spotlight(ctx context.Context) (*plan, Update, error) {
 const deleteOldRecords = "DELETE FROM record WHERE delivered_date < strftime('%s', 'now', '-30 days') - 978307200;"
 
 func notifications(ctx context.Context) (Update, error) {
-	database := filepath.Join(os.Getenv("HOME"), "Library/Group Containers/group.com.apple.usernoted/db2/db")
+	database := library("Group Containers/group.com.apple.usernoted/db2/db")
 
 	switch err := readable(database); {
 	case errors.Is(err, fs.ErrNotExist):
 		return Update{Status: Unavailable, Message: "Notification Center keeps no database."}, nil
-	case errors.Is(err, syscall.EPERM):
-		return needsFullDiskAccess, nil
 	case err != nil:
 		return Update{}, err
 	}
@@ -143,14 +139,12 @@ func notifications(ctx context.Context) (Update, error) {
 }
 
 func quarantine(ctx context.Context) (Update, error) {
-	database := filepath.Join(os.Getenv("HOME"), "Library/Preferences/com.apple.LaunchServices.QuarantineEventsV2")
+	database := library("Preferences/com.apple.LaunchServices.QuarantineEventsV2")
 	empty := Update{Status: Unchanged, Message: "No download history."}
 
 	switch err := readable(database); {
 	case errors.Is(err, fs.ErrNotExist):
 		return empty, nil
-	case errors.Is(err, syscall.EPERM):
-		return needsFullDiskAccess, nil
 	case err != nil:
 		return Update{}, err
 	}

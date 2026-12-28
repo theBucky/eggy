@@ -4,14 +4,15 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"syscall"
 
 	"github.com/egoist/mygo"
 )
 
-// Privacy protections refuse to open files under some folders with EPERM until the app has Full Disk
-// Access, unlike file permissions, which refuse with EACCES.
-var needsFullDiskAccess = Update{Status: Skipped, Message: "Needs Full Disk Access in System Settings."}
+func library(path string) string {
+	return filepath.Join(os.Getenv("HOME"), "Library", path)
+}
 
 func readable(path string) error {
 	file, err := os.Open(path)

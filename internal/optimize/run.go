@@ -3,6 +3,7 @@ package optimize
 import (
 	"context"
 	"errors"
+	"syscall"
 )
 
 var tasks = map[Optimization]func(context.Context) (Update, error){
@@ -25,8 +26,15 @@ var rootTasks = map[Optimization]func(context.Context) (*plan, Update, error){
 	Spotlight:    spotlight,
 }
 
+var needsFullDiskAccess = Update{Status: Skipped, Message: "Needs Full Disk Access in System Settings."}
+
 func outcome(optimization Optimization, update Update, err error) Update {
-	if err != nil {
+	switch {
+	// Privacy protections refuse to open files under some folders with EPERM until the app has Full
+	// Disk Access, unlike file permissions, which refuse with EACCES.
+	case errors.Is(err, syscall.EPERM):
+		update = needsFullDiskAccess
+	case err != nil:
 		update = Update{Status: Failed, Message: err.Error()}
 	}
 

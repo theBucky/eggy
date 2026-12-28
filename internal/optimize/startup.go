@@ -98,7 +98,7 @@ func loginItems(ctx context.Context) (Update, error) {
 }
 
 func launchAgentsFolder() string {
-	return filepath.Join(os.Getenv("HOME"), "Library/LaunchAgents")
+	return library("LaunchAgents")
 }
 
 // programOf returns nothing for an agent that doesn't say what it runs, or can't be read.

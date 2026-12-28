@@ -15,7 +15,7 @@ import (
 )
 
 func savedStates(context.Context) (Update, error) {
-	folder := filepath.Join(os.Getenv("HOME"), "Library/Saved Application State")
+	folder := library("Saved Application State")
 	cutoff := time.Now().Add(-30 * 24 * time.Hour)
 
 	states, err := entries(folder)
@@ -63,7 +63,7 @@ func owned(name string) bool {
 }
 
 func preferences(ctx context.Context) (Update, error) {
-	folder := filepath.Join(os.Getenv("HOME"), "Library/Preferences")
+	folder := library("Preferences")
 
 	var paths []string
 
@@ -202,7 +202,7 @@ func appDatabases(ctx context.Context) (Update, error) {
 	tally := map[compaction]int{}
 
 	for _, path := range []string{"Safari/History.db", "Safari/TopSites.db", "Messages/chat.db"} {
-		result, err := compactDatabase(ctx, filepath.Join(os.Getenv("HOME"), "Library", path))
+		result, err := compactDatabase(ctx, library(path))
 		if err != nil {
 			return Update{}, err
 		}

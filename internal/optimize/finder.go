@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/theBucky/eggy/internal/command"
@@ -30,7 +29,7 @@ func quickLook(ctx context.Context) (Update, error) {
 var fileList = regexp.MustCompile(`\.sfl[234]$`)
 
 func sharedFileLists(ctx context.Context) (Update, error) {
-	folder := filepath.Join(os.Getenv("HOME"), "Library/Application Support/com.apple.sharedfilelist")
+	folder := library("Application Support/com.apple.sharedfilelist")
 
 	var paths []string
 
@@ -46,8 +45,6 @@ func sharedFileLists(ctx context.Context) (Update, error) {
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return Update{Status: Unchanged, Message: "No favorites or recents."}, nil
-	case errors.Is(err, syscall.EPERM):
-		return needsFullDiskAccess, nil
 	case err != nil:
 		return Update{}, err
 	}

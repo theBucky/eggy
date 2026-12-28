@@ -74,21 +74,20 @@ type Service struct{}
 
 // Tasks returns every task in the order they are shown.
 func (s *Service) Tasks() []Task {
-	return []Task{
-		{Optimization: SavedStates},
-		{Optimization: Preferences},
-		{Optimization: AppDatabases},
-		{Optimization: LoginItems},
-		{Optimization: LaunchAgents},
-		{Optimization: QuickLook},
-		{Optimization: SharedFileLists},
-		{Optimization: NetworkVolumes},
-		{Optimization: DNSCache, Privileged: true},
-		{Optimization: NetworkStack, Privileged: true},
-		{Optimization: Spotlight, Privileged: true},
-		{Optimization: Notifications},
-		{Optimization: Quarantine},
+	order := []Optimization{
+		SavedStates, Preferences, AppDatabases, LoginItems, LaunchAgents,
+		QuickLook, SharedFileLists, NetworkVolumes,
+		DNSCache, NetworkStack,
+		Spotlight, Notifications, Quarantine,
 	}
+	all := make([]Task, len(order))
+
+	for index, optimization := range order {
+		_, privileged := rootTasks[optimization]
+		all[index] = Task{Optimization: optimization, Privileged: privileged}
+	}
+
+	return all
 }
 
 func (s *Service) Inspect(ctx context.Context) (Machine, error) {
