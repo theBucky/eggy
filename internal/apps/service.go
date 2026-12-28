@@ -99,7 +99,7 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 				return nil, nil
 			}
 		case <-ctx.Done():
-			s.AnswerQuit(path, false)
+			s.abandon(path)
 
 			return nil, ctx.Err()
 		}
@@ -149,6 +149,17 @@ func (s *Service) AnswerQuit(path string, quit bool) {
 
 	if upgrade, ok := s.waiting[path]; ok {
 		upgrade.answer <- quit
+		delete(s.waiting, path)
+	}
+}
+
+// abandon discards the release under the lock, so that DiscardWaiting returns only once it is gone.
+func (s *Service) abandon(path string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if upgrade, ok := s.waiting[path]; ok {
+		upgrade.staged.Discard()
 		delete(s.waiting, path)
 	}
 }
