@@ -235,7 +235,9 @@
         <span class="text-muted-foreground">committed {ago(shown.date)}</span>
       </p>
       {#if detail?.reply.status === 'failed'}
-        <FailureAlert title="Couldn't read the commit" message={detail.reply.message} />
+        <div class="mt-2">
+          <FailureAlert title="Couldn't read the commit" message={detail.reply.message} />
+        </div>
       {/if}
     </div>
   </div>

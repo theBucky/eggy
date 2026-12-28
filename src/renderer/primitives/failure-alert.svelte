@@ -5,7 +5,7 @@
   let { title, message }: { title: string; message: string } = $props()
 </script>
 
-<div class="mt-8 shrink-0">
+<div class="shrink-0">
   <Alert variant="destructive">
     <CircleAlertIcon />
     <AlertTitle>{title}</AlertTitle>

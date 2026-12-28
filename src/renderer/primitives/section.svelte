@@ -17,7 +17,7 @@
   } = $props()
 </script>
 
-<section class="mt-8 flex min-h-40 flex-col gap-3">
+<section class="flex min-h-40 flex-col gap-3">
   <div class="flex h-4.5 shrink-0 items-center justify-between gap-4 pl-2">
     <h2 class="truncate text-sm text-foreground-secondary">{title}</h2>
     {@render actions?.()}

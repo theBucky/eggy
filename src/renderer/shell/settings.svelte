@@ -39,7 +39,7 @@
 </script>
 
 <Page title="Settings">
-  <div class="mt-8">
+  <div class="shrink-0">
     <Card>
       <FieldGroup>
         <RootField {repos} />

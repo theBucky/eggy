@@ -15,8 +15,8 @@
 	role="list"
 	data-slot="item-group"
 	class={cn(
-		"flex w-full flex-col gap-px px-2",
-		"*:relative *:not-first:after:absolute *:not-first:after:inset-x-2.5 *:not-first:after:-top-px *:not-first:after:h-px *:not-first:after:bg-divider",
+		"flex w-full flex-col gap-1 px-2",
+		"*:relative *:not-first:after:absolute *:not-first:after:inset-x-2.5 *:not-first:after:-top-[2.5px] *:not-first:after:h-px *:not-first:after:bg-divider",
 		// The highlight of a row replaces the dividers on both of its sides.
 		"[&>:is(:has(.stretched):hover,:has(>button:hover),:has([aria-pressed=true]))]:after:hidden",
 		"[&>:is(:has(.stretched):hover,:has(>button:hover),:has([aria-pressed=true]))+*]:after:hidden",

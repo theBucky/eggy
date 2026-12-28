@@ -20,10 +20,10 @@
 <div class="absolute inset-0 flex flex-col">
   <div class="h-8 shrink-0 [--app-region:drag]"></div>
   <div
-    class="mb-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-6 pb-6 overflow-fade-y *:mx-auto *:w-full *:max-w-settings"
+    class="mb-2 flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 pb-6 overflow-fade-y *:mx-auto *:w-full *:max-w-settings"
     {@attach verticalScrollbar}
   >
-    <div class="flex shrink-0 items-center gap-3 pt-2 pl-2 [--app-region:drag]">
+    <div class="-mb-2 flex shrink-0 items-center gap-3 pt-2 pl-2 [--app-region:drag]">
       {#if icon}
         <img src={icon} alt="" class="-ml-1 size-10 shrink-0" />
       {/if}

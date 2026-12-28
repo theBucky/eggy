@@ -17,7 +17,6 @@
 
 - apply tight grids. follow `ui guideline` file in paper, but prioritize spacing and font size below.
 - spacing and padding: 2/4/6/8/10/12/14/16/20/24/32; font size: 11/13/14/15px.
-- top-level blocks: `mt-8`, including the first below the title. only a list of metadata about the title's subject gets `mt-6`.
 - vertical scroll containers: `my-2` to clear rounded corners. reduce padding to preserve edge spacing.
 - custom scroll containers: attach `verticalScrollbar` and pad the right by `pr-scrollbar`. `Page` and `Section` handle both.
 - use shadcn-svelte first. write custom markup and styles only when no component fits.
