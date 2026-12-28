@@ -14,7 +14,7 @@
   import { CATALOG, GROUPS, TASKS } from './catalog'
   import type { Optimizer } from './optimizer.svelte'
 
-  const TONES: Partial<Record<Update['status'], string>> = {
+  const tones: Partial<Record<Update['status'], string>> = {
     attention: 'text-warning',
     failed: 'text-destructive'
   }
@@ -86,9 +86,7 @@
 </script>
 
 <Page title={headline}>
-  {#snippet subtitle()}
-    <p class="truncate text-foreground-secondary">{summary}</p>
-  {/snippet}
+  {#snippet subtitle()}{summary}{/snippet}
 
   {#snippet actions()}
     <Button
@@ -142,7 +140,7 @@
       </ItemTitle>
       <ItemDescription>
         {#if outcome}
-          <span class={TONES[outcome.status]}>{outcome.message}</span>
+          <span class={tones[outcome.status]}>{outcome.message}</span>
         {:else}
           {description}
         {/if}

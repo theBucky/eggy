@@ -1,29 +1,5 @@
-<script lang="ts" module>
-  import { on } from 'svelte/events'
-
-  function follow(node: HTMLElement): () => void {
-    let following = true
-
-    const observer = new MutationObserver(() => {
-      if (following) {
-        node.scrollTop = node.scrollHeight
-      }
-    })
-
-    const off = on(node, 'scroll', () => {
-      following = node.scrollHeight - node.scrollTop - node.clientHeight < 1
-    })
-
-    observer.observe(node, { childList: true, subtree: true, characterData: true })
-
-    return () => {
-      observer.disconnect()
-      off()
-    }
-  }
-</script>
-
 <script lang="ts">
+  import { on } from 'svelte/events'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
@@ -60,15 +36,34 @@
       ? { label: 'Up to date', variant: 'success' }
       : undefined
   })
+
+  function follow(node: HTMLElement): () => void {
+    let following = true
+
+    const observer = new MutationObserver(() => {
+      if (following) {
+        node.scrollTop = node.scrollHeight
+      }
+    })
+
+    const off = on(node, 'scroll', () => {
+      following = node.scrollHeight - node.scrollTop - node.clientHeight < 1
+    })
+
+    observer.observe(node, { childList: true, subtree: true, characterData: true })
+
+    return () => {
+      observer.disconnect()
+      off()
+    }
+  }
 </script>
 
-<Page title={pkg.name} actions={pkg.state === 'outdated' ? upgrade : undefined}>
-  {#snippet subtitle()}
-    {#if pkg.description}
-      <p class="truncate text-foreground-secondary">{pkg.description}</p>
-    {/if}
-  {/snippet}
-
+<Page
+  title={pkg.name}
+  subtitle={pkg.description ? description : undefined}
+  actions={pkg.state === 'outdated' ? upgrade : undefined}
+>
   <MetaList>
     <dt>Installed</dt>
     <dd class="flex min-w-0 items-center gap-2">
@@ -116,6 +111,8 @@
     </Section>
   {/if}
 </Page>
+
+{#snippet description()}{pkg.description}{/snippet}
 
 {#snippet upgrade()}
   <UpgradeButton {packages} {entry} variant="default" size="lg" />

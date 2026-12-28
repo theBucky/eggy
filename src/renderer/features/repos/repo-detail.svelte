@@ -61,7 +61,7 @@
 <SidePane item={selected}>
   <Page title={nameOf(repo.path)}>
     {#snippet subtitle()}
-      <p class="truncate text-foreground-secondary select-text">{tilde(repo.path)}</p>
+      <span class="select-text">{tilde(repo.path)}</span>
     {/snippet}
 
     {#snippet actions()}

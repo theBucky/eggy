@@ -35,7 +35,7 @@
   <Item role="listitem">
     <ItemContent>
       <ItemTitle>
-        <button type="button" class="truncate stretched" onclick={() => onselect(entry.id)}>
+        <button type="button" class="stretched truncate" onclick={() => onselect(entry.id)}>
           {nameOf(repo.path)}
         </button>
       </ItemTitle>

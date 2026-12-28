@@ -6,7 +6,7 @@
   let { title, children }: { title: string; children: Snippet } = $props()
 </script>
 
-<section class="flex shrink-0 flex-col gap-3">
+<section class="flex flex-col gap-3">
   <h2 class="truncate px-2 text-sm text-foreground-secondary">{title}</h2>
   <Card>
     <div class="m-2">

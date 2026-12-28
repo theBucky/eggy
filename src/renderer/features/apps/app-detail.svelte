@@ -38,7 +38,7 @@
 
 <Page title={app.name} icon={app.icon} actions={release ? upgrade : undefined}>
   {#snippet subtitle()}
-    <p class="truncate text-foreground-secondary select-text">{tilde(app.path)}</p>
+    <span class="select-text">{tilde(app.path)}</span>
   {/snippet}
 
   <MetaList>

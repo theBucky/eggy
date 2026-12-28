@@ -1,4 +1,5 @@
-<script lang="ts" module>
+<script lang="ts">
+  import { Spinner } from '$primitives/ui/spinner'
   import type { Status } from './status'
 
   const dots = {
@@ -7,10 +8,6 @@
     outdated: 'bg-icon-accent',
     current: 'bg-icon-success'
   } satisfies Record<Exclude<Status, 'running'>, string>
-</script>
-
-<script lang="ts">
-  import { Spinner } from '$primitives/ui/spinner'
 
   let { status }: { status: Status } = $props()
 </script>

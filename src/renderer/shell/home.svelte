@@ -58,9 +58,7 @@
 </script>
 
 <Page title={headline}>
-  {#snippet subtitle()}
-    <p class="truncate text-foreground-secondary">{summary}</p>
-  {/snippet}
+  {#snippet subtitle()}{summary}{/snippet}
 
   {#snippet actions()}
     <HomeActions {sources} />
