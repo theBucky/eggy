@@ -57,12 +57,11 @@
   })
 </script>
 
-<div class="fixed inset-x-0 top-0 h-11 [--app-region:drag]"></div>
-
 <TooltipProvider>
   <div class="flex h-screen">
     <Sidebar>
-      <div class="mt-11 p-2">
+      <div class="h-11 shrink-0 [--app-region:drag]"></div>
+      <div class="p-2">
         <SidebarMenu>
           {@render nav('home', HouseIcon, 'Home', outdated)}
           {@render nav('optimize', GaugeIcon, 'Optimize', optimizing)}

@@ -170,7 +170,7 @@
 
 /* Lets a control inside a row take clicks for the whole row. */
 @utility stretched {
-  @apply outline-none after:absolute after:inset-1 after:rounded-xl focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset;
+  @apply outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset;
 }
 
 @layer base {

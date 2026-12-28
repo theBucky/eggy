@@ -180,7 +180,9 @@
 </script>
 
 <section class={['flex size-full flex-col transition-opacity', !visible && 'opacity-0']}>
-  <header class="flex h-11 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5">
+  <header
+    class="flex h-11 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5 [--app-region:drag]"
+  >
     <div class="flex min-w-0 items-center gap-3">
       <span class="font-mono text-sm select-text">{shown.hash}</span>
       {#if detail?.reply.status === 'shown'}

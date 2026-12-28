@@ -11,7 +11,14 @@
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
   import { Button } from '$primitives/ui/button'
-  import { Item, ItemContent, ItemDescription, ItemGroup, ItemTitle } from '$primitives/ui/item'
+  import {
+    Item,
+    ItemActions,
+    ItemContent,
+    ItemDescription,
+    ItemGroup,
+    ItemTitle
+  } from '$primitives/ui/item'
   import type { StatusBadge } from '$source/status'
   import CommitDiff from './commit-diff.svelte'
   import PullButton from './pull-button.svelte'
@@ -146,13 +153,11 @@
                 {commit.subject}
               </span>
             </ItemTitle>
-            <ItemDescription>
-              <span class="flex gap-2">
-                <span class="shrink-0 font-mono">{commit.hash}</span>
-                <span class="truncate">{commit.author}, {ago(commit.date)}</span>
-              </span>
-            </ItemDescription>
+            <ItemDescription>{commit.author}, {ago(commit.date)}</ItemDescription>
           </ItemContent>
+          <ItemActions>
+            <span class="font-mono text-sm text-muted-foreground">{commit.hash}</span>
+          </ItemActions>
         </button>
       {/snippet}
     </Item>

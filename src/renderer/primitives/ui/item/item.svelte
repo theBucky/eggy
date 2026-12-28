@@ -14,9 +14,9 @@
 
 	const mergedProps = $derived({
 		class: cn(
-			"relative isolate flex min-h-14 w-full items-center gap-3 px-3 py-2 outline-none before:absolute before:inset-1 before:-z-10 before:rounded-xl before:ring-ring before:transition-colors before:duration-100 before:ring-inset",
-			"[button]:hover:before:bg-hover [button]:focus-visible:before:ring-1 [button]:active:before:bg-accent [button]:aria-pressed:before:bg-accent",
-			"has-[.stretched]:hover:before:bg-hover has-[.stretched:active]:before:bg-accent",
+			"relative flex w-full items-center gap-3 rounded-lg px-2.5 py-3 ring-ring transition-[background-color] duration-100 outline-none ring-inset",
+			"[button]:hover:bg-hover [button]:focus-visible:ring-1 [button]:active:bg-accent [button]:aria-pressed:bg-accent",
+			"has-[.stretched]:hover:bg-hover has-[.stretched:active]:bg-accent",
 			className
 		),
 		"data-slot": "item",
