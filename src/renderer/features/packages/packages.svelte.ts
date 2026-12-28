@@ -1,6 +1,8 @@
-import { invoke, on } from '$client/api'
-import type { Failure } from '$shared/failure'
-import type { Package, PackageCheck, PackageList, PackageUpgrade } from '$shared/packages'
+import { Channel } from 'mygo-runtime'
+import { failure } from '$client/failure'
+import type { Failure } from '$client/failure'
+import { PackageService } from '$client/mygo'
+import type { Inventory, Package } from '$client/mygo'
 import { Source } from '$source/source.svelte'
 import type { Status } from '$source/status'
 
@@ -9,7 +11,7 @@ type Listing = { status: 'missing' | 'listed' | 'checked' } | Failure
 type Task =
   | { status: 'queued' }
   | { status: 'running'; output: string }
-  | ({ output: string } & PackageUpgrade)
+  | ({ output: string } & ({ status: 'upgraded' } | Failure))
 
 export type Entry = {
   id: string
@@ -34,17 +36,6 @@ export class Packages extends Source<Entry> {
   requested = $derived(this.entries.filter(({ package: pkg }) => pkg.requested))
   // brew locks the kegs it installs, so upgrades that share dependencies would collide.
   #queue = Promise.resolve()
-
-  constructor() {
-    super()
-    on('packageOutput', (kind, fullName, text) => {
-      const task = this.find(idOf({ kind, fullName }))?.task
-
-      if (task?.status === 'running') {
-        task.output += text
-      }
-    })
-  }
 
   statusOf(entry: Entry): Status {
     const { package: pkg, task } = entry
@@ -80,17 +71,7 @@ export class Packages extends Source<Entry> {
           continue
         }
 
-        entry.task = { status: 'running', output: '' }
-
-        const { kind, fullName } = entry.package
-        const outcome = await invoke('upgradePackage', kind, fullName)
-        const reply = await invoke('listPackages')
-
-        entry.task = { output: entry.task.output, ...outcome }
-
-        if (reply.status === 'listed') {
-          this.#merge(reply.packages)
-        }
+        await this.#upgrade(entry)
       }
     })
 
@@ -98,12 +79,12 @@ export class Packages extends Source<Entry> {
   }
 
   protected async list(): Promise<void> {
-    this.#apply(await invoke('listPackages'))
+    await this.#load('listed', PackageService.list())
   }
 
   protected async check(): Promise<void> {
     if (this.installed) {
-      this.#apply(await invoke('checkPackages'))
+      await this.#load('checked', PackageService.check())
     }
   }
 
@@ -111,14 +92,40 @@ export class Packages extends Source<Entry> {
     return task?.status === 'queued' || task?.status === 'running'
   }
 
-  #apply(reply: PackageList | PackageCheck): void {
-    if (reply.status === 'missing') {
-      this.entries = []
-    } else if (reply.status !== 'failed') {
-      this.entries = reply.packages.map(entryOf)
-    }
+  async #load(status: 'listed' | 'checked', reply: Promise<Inventory | null>): Promise<void> {
+    try {
+      const inventory = await reply
 
-    this.listing = reply.status === 'failed' ? reply : { status: reply.status }
+      this.entries = inventory?.packages.map(entryOf) ?? []
+      this.listing = { status: inventory ? status : 'missing' }
+    } catch (error) {
+      this.listing = failure(error)
+    }
+  }
+
+  async #upgrade(entry: Entry): Promise<void> {
+    const { kind, fullName } = entry.package
+    let output = ''
+
+    const report = new Channel<string>((text) => {
+      output += text
+      entry.task = { status: 'running', output }
+    })
+
+    entry.task = { status: 'running', output }
+
+    const outcome = await PackageService.upgrade(kind, fullName, report).then(
+      () => ({ status: 'upgraded' as const }),
+      failure
+    )
+
+    const inventory = await PackageService.list().catch(() => null)
+
+    entry.task = { output, ...outcome }
+
+    if (inventory) {
+      this.#merge(inventory.packages)
+    }
   }
 
   #merge(packages: Array<Package>): void {

@@ -71,11 +71,11 @@
                         <span class="text-xs text-destructive">failed</span>
                       {:else if status === 'outdated'}
                         <span class="font-mono text-xs text-info">
-                          ↓{entry.repo.sync?.behind}
+                          ↓{entry.repo.tracking.sync?.behind}
                         </span>
-                      {:else if entry.task?.status === 'updated'}
+                      {:else if entry.task?.status === 'pulled' && entry.task.added > 0}
                         <span class="font-mono text-xs text-success">
-                          +{entry.task.count}
+                          +{entry.task.added}
                         </span>
                       {/if}
                     </SidebarMenuButton>

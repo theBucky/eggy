@@ -5,5 +5,10 @@
   "trailingComma": "none",
   "sortPackageJson": false,
   "svelte": true,
-  "ignorePatterns": ["**/*.md", "build/icon.icon/**", "src/renderer/primitives/ui/**"]
+  "ignorePatterns": [
+    "**/*.md",
+    "build/AppIcon.icon/**",
+    "src/renderer/client/mygo.ts",
+    "src/renderer/primitives/ui/**"
+  ]
 }

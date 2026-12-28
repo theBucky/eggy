@@ -3,7 +3,7 @@
   import IconHome from '@tabler/icons-svelte/icons/home'
   import IconSettings from '@tabler/icons-svelte/icons/settings'
   import type { Snippet } from 'svelte'
-  import { on } from '$client/api'
+  import { events } from '$client/mygo'
   import AppDetail from '$features/apps/app-detail.svelte'
   import AppGroup from '$features/apps/app-group.svelte'
   import QuitDialog from '$features/apps/quit-dialog.svelte'
@@ -47,7 +47,7 @@
     sources.scan()
   }
 
-  on('menuCommand', (command) => {
+  events.menuCommand.on((command) => {
     if (command === 'settings') {
       view = { page: 'settings' }
     } else if (!sources.busy) {
@@ -56,7 +56,7 @@
   })
 </script>
 
-<div class="fixed inset-x-0 top-0 h-10 [-webkit-app-region:drag]"></div>
+<div class="fixed inset-x-0 top-0 h-10 [--app-region:drag]"></div>
 
 <SidebarProvider style="--sidebar-width: 18rem">
   <Sidebar variant="inset">

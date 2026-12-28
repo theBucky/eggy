@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import IconLock from '@tabler/icons-svelte/icons/lock'
-  import { invoke } from '$client/api'
+  import { OptimizeService } from '$client/mygo'
+  import type { Task, Update } from '$client/mygo'
+  import { list, plural } from '$primitives/english'
   import { duration } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
   import MetaList from '$primitives/meta-list.svelte'
@@ -15,13 +17,10 @@
     ItemSeparator,
     ItemTitle
   } from '$primitives/ui/item'
-  import { list, plural } from '$shared/english'
-  import { OPTIMIZATIONS, PRIVILEGED, isPrivileged } from '$shared/optimize'
-  import type { Optimization, OptimizeOutcome } from '$shared/optimize'
-  import { CATALOG, GROUPS } from './catalog'
+  import { CATALOG, GROUPS, TASKS } from './catalog'
   import type { Optimizer } from './optimizer.svelte'
 
-  const TONES: Partial<Record<OptimizeOutcome['status'], string>> = {
+  const TONES: Partial<Record<Update['status'], string>> = {
     attention: 'text-warning',
     failed: 'text-destructive'
   }
@@ -37,7 +36,7 @@
 
   const tally = $derived(Map.groupBy(optimizer.outcomes, ({ status }) => status))
 
-  function count(status: OptimizeOutcome['status']): number {
+  function count(status: Update['status']): number {
     return tally.get(status)?.length ?? 0
   }
 
@@ -86,7 +85,7 @@
       return `${list.format(counts)}.`
     }
 
-    return `${OPTIMIZATIONS.length} tasks refresh caches, compact databases, and repair settings. ${PRIVILEGED.length} may ask for your password.`
+    return `${TASKS.length} tasks refresh caches, compact databases, and repair settings. ${TASKS.filter(({ privileged }) => privileged).length} may ask for your password.`
   })
 </script>
 
@@ -99,7 +98,7 @@
     <Button
       variant={optimizer.outcomes.length > 0 ? 'secondary' : 'primary'}
       disabled={optimizer.running}
-      onclick={() => optimizer.optimize([...OPTIMIZATIONS])}
+      onclick={() => optimizer.optimize(TASKS.map(({ optimization }) => optimization))}
     >
       {#if optimizer.running}
         Optimizing
@@ -112,7 +111,7 @@
   {/snippet}
 
   {#if optimizer.machine}
-    {@const { memory, disk, uptime } = optimizer.machine}
+    {@const { memory, disk, bootedAt } = optimizer.machine}
     <MetaList>
       <dt>Memory</dt>
       <dd class="truncate">
@@ -121,31 +120,33 @@
       </dd>
       <dt>Disk</dt>
       <dd class="truncate">
-        {gigabytes.format(disk.free / 1e9)} GB free of {gigabytes.format(disk.total / 1e9)} GB
+        {gigabytes.format((disk.total - disk.used) / 1e9)} GB free of {gigabytes.format(
+          disk.total / 1e9
+        )} GB
       </dd>
       <dt>Uptime</dt>
-      <dd class="truncate">{duration(uptime)}</dd>
+      <dd class="truncate">{duration(Date.now() - Date.parse(bootedAt))}</dd>
     </MetaList>
   {/if}
 
-  {#each GROUPS as [group, optimizations] (group)}
+  {#each GROUPS as [group, tasks] (group)}
     <ListCard title={group}>
-      {#each optimizations as optimization, index (optimization)}
+      {#each tasks as task, index (task.optimization)}
         {#if index > 0}<ItemSeparator decorative />{/if}
-        {@render row(optimization)}
+        {@render row(task)}
       {/each}
     </ListCard>
   {/each}
 </Page>
 
-{#snippet row(optimization: Optimization)}
+{#snippet row({ optimization, privileged }: Task)}
   {@const { name, description } = CATALOG[optimization]}
   {@const outcome = optimizer.outcomeOf(optimization)}
   <Item size="xs" role="listitem">
     <ItemContent>
       <ItemTitle>
         <span class="line-clamp-1">{name}</span>
-        {#if isPrivileged(optimization)}
+        {#if privileged}
           <IconLock
             class="size-3.5 shrink-0 text-muted-foreground"
             aria-label="Needs an administrator"
@@ -164,8 +165,9 @@
       <Button disabled={optimizer.running} onclick={() => optimizer.optimize([optimization])}>
         {optimizer.isRunning(optimization) ? 'Running' : 'Run'}
       </Button>
-      {#if outcome?.status === 'attention'}
-        <Button onclick={() => invoke('review', outcome.review)}>Review</Button>
+      {#if outcome?.review}
+        {@const { review } = outcome}
+        <Button onclick={() => OptimizeService.review(review)}>Review</Button>
       {/if}
     </ItemActions>
   </Item>

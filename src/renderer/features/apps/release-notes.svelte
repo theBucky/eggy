@@ -43,9 +43,9 @@
 
 <script lang="ts">
   import IconExternalLink from '@tabler/icons-svelte/icons/external-link'
+  import type { Notes } from '$client/mygo'
   import { horizontalScrollbar } from '$primitives/scrollbar'
   import { Button } from '$primitives/ui/button'
-  import type { Notes } from '$shared/apps'
 
   let { notes }: { notes: Notes } = $props()
 
@@ -61,14 +61,14 @@
 </script>
 
 {#if notes.format === 'link'}
-  <Button href={notes.url} target="_blank">
+  <Button href={notes.content} target="_blank">
     Open release notes
     <IconExternalLink data-icon="inline-end" />
   </Button>
 {:else if notes.format === 'plain-text'}
-  <p class="typeset text-base whitespace-pre-wrap select-text">{notes.text}</p>
+  <p class="typeset text-base whitespace-pre-wrap select-text">{notes.content}</p>
 {:else}
-  {@const html = render(notes.format, notes.text)}
+  {@const html = render(notes.format, notes.content)}
   {#key html}
     <div class="typeset text-base select-text" {@attach codeScrollbars}>
       {@html html}

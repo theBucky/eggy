@@ -4,7 +4,11 @@ import { defineConfig } from 'oxlint'
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: [...cloudflare.ignorePatterns, 'src/renderer/primitives/ui/**'],
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    'src/renderer/client/mygo.ts',
+    'src/renderer/primitives/ui/**'
+  ],
   jsPlugins: [{ name: 'boundaries', specifier: './tools/oxlint/boundaries/index.ts' }],
   rules: {
     'boundaries/imports': 'error',

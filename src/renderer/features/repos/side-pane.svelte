@@ -1,7 +1,7 @@
 <script lang="ts" generics="Item">
   import { untrack } from 'svelte'
   import type { Snippet } from 'svelte'
-  import { invoke } from '$client/api'
+  import { ShellService } from '$client/mygo'
 
   const PANE_WIDTH = 640
   const COLUMN_SHARE = 240
@@ -46,7 +46,7 @@
 
   $effect(() => () => {
     destroyed = true
-    invoke('planWindowCollapse').then(() => invoke('moveWindow'))
+    ShellService.planCollapse().then(() => ShellService.move())
   })
 
   async function slide(open: boolean): Promise<void> {
@@ -55,8 +55,8 @@
     sliding = { width: `${from}px`, content: open ? PANE_WIDTH : from }
 
     const grown = open
-      ? await invoke('planWindowExpansion', PANE_WIDTH - COLUMN_SHARE)
-      : await invoke('planWindowCollapse')
+      ? await ShellService.planExpansion(PANE_WIDTH - COLUMN_SHARE)
+      : await ShellService.planCollapse()
 
     if (destroyed) {
       return
@@ -75,7 +75,7 @@
       const rate = (to - from) / grown
 
       sliding = { width: `calc(${from}px + (100vw - ${window.innerWidth}px) * ${rate})`, content }
-      await invoke('moveWindow')
+      await ShellService.move()
     }
 
     if (destroyed) {

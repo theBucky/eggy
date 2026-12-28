@@ -1,4 +1,4 @@
-import type { App } from '$shared/apps'
+import type { App } from '$client/mygo'
 
 export class QuitPrompt {
   // Outlives the answer, since the dialog still names the apps while fading out.

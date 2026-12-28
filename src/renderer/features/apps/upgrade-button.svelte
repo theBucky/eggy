@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { Progress } from '$shared/apps'
+  import type { Progress } from '$client/mygo'
 
   const labels = {
     download: 'Downloading',

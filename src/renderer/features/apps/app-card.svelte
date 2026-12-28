@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { App, Release } from '$client/mygo'
   import FailureText from '$primitives/failure-text.svelte'
   import { clauses, megabytes } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
@@ -11,7 +12,6 @@
     ItemSeparator,
     ItemTitle
   } from '$primitives/ui/item'
-  import type { App, Release } from '$shared/apps'
   import StandingNote from '$source/standing-note.svelte'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
   import type { Apps, Entry } from './apps.svelte'

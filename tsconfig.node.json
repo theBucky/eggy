@@ -1,21 +1,14 @@
 {
   "extends": "./tsconfig.json",
   "include": [
-    "electron.vite.config.ts",
+    "mygo.config.ts",
+    "vite.config.ts",
     "vitest.config.ts",
     "oxlint.config.ts",
-    "e2e",
-    "src/main",
-    "src/preload",
-    "src/shared",
     "tools/oxlint/boundaries"
   ],
   "compilerOptions": {
     "lib": ["esnext"],
-    "types": ["node", "electron-vite/node"],
-    "paths": {
-      "$platform/*": ["./src/main/platform/*"],
-      "$shared/*": ["./src/shared/*"]
-    }
+    "types": ["node"]
   }
 }

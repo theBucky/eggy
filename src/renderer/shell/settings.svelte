@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Theme } from '$client/mygo'
   import type { Repos } from '$features/repos/repos.svelte'
   import RootField from '$features/repos/root-field.svelte'
   import Page from '$primitives/page.svelte'
@@ -18,12 +19,13 @@
     SelectValue
   } from '$primitives/ui/select'
   import { Switch } from '$primitives/ui/switch'
-  import { THEMES } from '$shared/shell'
-  import type { Theme } from '$shared/shell'
   import type { Preferences } from './preferences.svelte'
 
-  const LABELS: Record<Theme, string> = { system: 'System', light: 'Light', dark: 'Dark' }
-  const items = THEMES.map((value) => ({ value, label: LABELS[value] }))
+  const items: Array<{ value: Theme; label: string }> = [
+    { value: 'system', label: 'System' },
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' }
+  ]
 
   let { repos, preferences }: { repos: Repos; preferences: Preferences } = $props()
 </script>

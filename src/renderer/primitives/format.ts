@@ -25,10 +25,10 @@ function largest(span: number): readonly [Intl.RelativeTimeFormatUnit, number] {
   return units.find(([, size]) => span >= size) ?? ['second', 1000]
 }
 
-export function ago(date: number): string {
+export function ago(date: string): string {
   tick()
 
-  const elapsed = Math.max(Date.now() - date, 0)
+  const elapsed = Math.max(Date.now() - Date.parse(date), 0)
   const [unit, size] = largest(elapsed)
 
   return relative.format(-Math.floor(elapsed / size), unit)

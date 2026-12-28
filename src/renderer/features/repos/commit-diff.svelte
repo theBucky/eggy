@@ -7,18 +7,22 @@
   import IconX from '@tabler/icons-svelte/icons/x'
   import { mount, unmount } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
-  import { invoke } from '$client/api'
+  import { failure } from '$client/failure'
+  import type { Failure } from '$client/failure'
+  import { RepoService } from '$client/mygo'
+  import type { Commit, Patch } from '$client/mygo'
+  import { plural } from '$primitives/english'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
   import { verticalScrollbar } from '$primitives/scrollbar'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
-  import { plural } from '$shared/english'
-  import type { Commit, CommitReply } from '$shared/repos'
   import { changesOf, createViewer } from './diff-viewer'
   import FileHeader from './file-header.svelte'
 
-  type Detail = { commit: Commit; reply: CommitReply; items: Array<CodeViewDiffItem> }
+  type Reply = ({ status: 'shown' } & Patch) | Failure
+
+  type Detail = { commit: Commit; reply: Reply; items: Array<CodeViewDiffItem> }
 
   let {
     path,
@@ -123,7 +127,12 @@
     const current = commit
     let live = true
 
-    invoke('showCommit', path, current.hash).then((reply) => {
+    async function show(): Promise<void> {
+      const reply = await RepoService.show(path, current.hash).then(
+        (patch) => ({ status: 'shown' as const, ...patch }),
+        failure
+      )
+
       if (!live) {
         return
       }
@@ -133,10 +142,12 @@
       detail = {
         commit: current,
         reply,
-        items: reply.status === 'shown' ? itemsOf(current.hash, reply.patch) : []
+        items: reply.status === 'shown' ? itemsOf(current.hash, reply.diff) : []
       }
       viewer.scrollTo({ type: 'position', position: 0 })
-    })
+    }
+
+    void show()
 
     return () => {
       live = false

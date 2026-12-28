@@ -1,5 +1,7 @@
-import { OPTIMIZATIONS } from '$shared/optimize'
-import type { Optimization } from '$shared/optimize'
+import { OptimizeService } from '$client/mygo'
+import type { Optimization } from '$client/mygo'
+
+export const TASKS = await OptimizeService.tasks()
 
 type Group = 'Applications' | 'Finder' | 'Network' | 'System'
 
@@ -67,4 +69,4 @@ export const CATALOG: Record<Optimization, { group: Group; name: string; descrip
   }
 }
 
-export const GROUPS = Map.groupBy(OPTIMIZATIONS, (optimization) => CATALOG[optimization].group)
+export const GROUPS = Map.groupBy(TASKS, ({ optimization }) => CATALOG[optimization].group)

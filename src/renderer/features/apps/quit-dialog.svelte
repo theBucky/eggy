@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { list } from '$primitives/english'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -9,7 +10,6 @@
     AlertDialogHeader,
     AlertDialogTitle
   } from '$primitives/ui/alert-dialog'
-  import { list } from '$shared/english'
   import type { QuitPrompt } from './quit-prompt.svelte'
 
   let { prompt }: { prompt: QuitPrompt } = $props()

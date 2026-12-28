@@ -1,44 +1,43 @@
-import { invoke, on } from '$client/api'
-import { OPTIMIZATIONS } from '$shared/optimize'
-import type { Machine, Optimization, OptimizeOutcome, OptimizeState } from '$shared/optimize'
+import { Channel } from 'mygo-runtime'
+import { OptimizeService } from '$client/mygo'
+import type { Machine, Optimization, Update } from '$client/mygo'
+import { TASKS } from './catalog'
 
 export class Optimizer {
   machine = $state.raw<Machine>()
   batch = $state.raw<Array<Optimization>>([])
-  #states = $state<Partial<Record<Optimization, OptimizeState>>>({})
-  outcomes = $derived(OPTIMIZATIONS.flatMap((optimization) => this.outcomeOf(optimization) ?? []))
+  #updates = $state<Partial<Record<Optimization, Update>>>({})
+  outcomes = $derived(TASKS.flatMap(({ optimization }) => this.outcomeOf(optimization) ?? []))
   done = $derived(
     this.batch.filter((optimization) => this.outcomeOf(optimization) !== undefined).length
   )
   running = $derived(this.done < this.batch.length)
 
-  constructor() {
-    on('optimization', (optimization, state) => {
-      this.#states[optimization] = state
-    })
-  }
+  outcomeOf(optimization: Optimization): Update | undefined {
+    const update = this.#updates[optimization]
 
-  outcomeOf(optimization: Optimization): OptimizeOutcome | undefined {
-    const state = this.#states[optimization]
-
-    return state?.status === 'running' ? undefined : state
+    return update?.status === 'running' ? undefined : update
   }
 
   isRunning(optimization: Optimization): boolean {
-    return this.#states[optimization]?.status === 'running'
+    return this.#updates[optimization]?.status === 'running'
   }
 
   async inspect(): Promise<void> {
-    this.machine = await invoke('inspectMachine').catch(() => this.machine)
+    this.machine = await OptimizeService.inspect().catch(() => this.machine)
   }
 
   async optimize(optimizations: Array<Optimization>): Promise<void> {
     for (const optimization of optimizations) {
-      delete this.#states[optimization]
+      delete this.#updates[optimization]
     }
 
+    const updates = new Channel<Update>((update) => {
+      this.#updates[update.optimization] = update
+    })
+
     this.batch = optimizations
-    await invoke('optimize', optimizations)
+    await OptimizeService.run(optimizations, updates)
     await this.inspect()
   }
 }

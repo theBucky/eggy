@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { PullCommand } from '$shared/repos'
+  import type { PullCommand } from '$client/mygo'
 
   const labels = {
     pull: { idle: 'Pull', running: 'Pulling' },

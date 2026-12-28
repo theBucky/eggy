@@ -1,7 +1,9 @@
-import { home, invoke } from '$client/api'
+import type { Failure } from '$client/failure'
+import { home } from '$client/launch'
+import { RepoService } from '$client/mygo'
+import type { PullCommand, Repo, Sync } from '$client/mygo'
 import { dirOf, tilde } from '$client/paths'
 import { clauses } from '$primitives/format'
-import type { FetchOutcome, PullCommand, PullOutcome, Repo, Sync } from '$shared/repos'
 import { Source } from '$source/source.svelte'
 import type { Status } from '$source/status'
 import { Pool } from './pool'
@@ -9,8 +11,9 @@ import { Pool } from './pool'
 type Task =
   | { command: 'fetch'; status: 'running' }
   | { command: PullCommand; status: 'queued' | 'running' }
-  | ({ command: 'fetch' } & FetchOutcome)
-  | ({ command: PullCommand } & PullOutcome)
+  | { command: 'fetch'; status: 'fetched' }
+  | { command: PullCommand; status: 'pulled'; added: number }
+  | ({ command: 'fetch' | PullCommand } & Failure)
 
 export type Entry = {
   id: string
@@ -25,11 +28,13 @@ function unsettled(
 }
 
 export function behind({ repo }: Entry): boolean {
-  return (repo.sync?.behind ?? 0) > 0
+  return (repo.tracking.sync?.behind ?? 0) > 0
 }
 
 export function diverged({ repo }: Entry): boolean {
-  return repo.sync !== undefined && repo.sync.ahead > 0 && repo.sync.behind > 0
+  const { sync } = repo.tracking
+
+  return sync !== null && sync.ahead > 0 && sync.behind > 0
 }
 
 export function offsetsOf({ ahead, behind }: Sync): string {
@@ -82,9 +87,9 @@ export class Repos extends Source<Entry> {
   }
 
   async chooseRoot(): Promise<void> {
-    const root = await invoke('chooseRoot', this.root)
+    const root = await RepoService.chooseRoot(this.root)
 
-    if (root === undefined) {
+    if (root === '') {
       return
     }
 
@@ -103,17 +108,20 @@ export class Repos extends Source<Entry> {
         this.#git.run(entry.repo.commonDir, async () => {
           entry.task = { command, status: 'running' }
 
-          const { tracking, outcome } = await invoke('pullRepo', entry.repo.path, command)
+          const { tracking, added, failure } = await RepoService.pull(entry.repo.path, command)
 
-          Object.assign(entry.repo, tracking)
-          entry.task = { command, ...outcome }
+          entry.repo.tracking = tracking
+          entry.task =
+            failure === undefined
+              ? { command, status: 'pulled', added }
+              : { command, status: 'failed', message: failure }
         })
       )
     )
   }
 
   protected async list(): Promise<void> {
-    const repos = await invoke('scanRepos', this.root)
+    const repos = await RepoService.scan(this.root)
 
     this.entries = repos.map((repo) => ({ id: repo.path, repo }))
   }
@@ -124,10 +132,13 @@ export class Repos extends Source<Entry> {
         this.#git.run(entry.repo.commonDir, async () => {
           entry.task = { command: 'fetch', status: 'running' }
 
-          const { tracking, outcome } = await invoke('fetchRepo', entry.repo.path)
+          const { tracking, failure } = await RepoService.fetch(entry.repo.path)
 
-          Object.assign(entry.repo, tracking)
-          entry.task = { command: 'fetch', ...outcome }
+          entry.repo.tracking = tracking
+          entry.task =
+            failure === undefined
+              ? { command: 'fetch', status: 'fetched' }
+              : { command: 'fetch', status: 'failed', message: failure }
         })
       )
     )

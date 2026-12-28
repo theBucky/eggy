@@ -40,7 +40,7 @@
 {#snippet row(entry: Entry)}
   {@const { repo, task } = entry}
   {@const pull = pendingPull(entry)}
-  {@const offsets = repo.sync && offsetsOf(repo.sync)}
+  {@const offsets = repo.tracking.sync && offsetsOf(repo.tracking.sync)}
   <Item size="xs" role="listitem">
     <ItemContent>
       <ItemTitle>

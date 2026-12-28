@@ -1,4 +1,4 @@
-import { home } from './api'
+import { home } from './launch'
 
 export function tilde(path: string): string {
   return path === home || path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path

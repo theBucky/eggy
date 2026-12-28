@@ -7,43 +7,34 @@ type Layer = {
   root: string
   module: 'files' | 'folder' | 'children'
   aliases: Array<string>
-  packages: 'node' | 'browser' | Array<string>
 }
 
 const LAYERS: Array<Layer> = [
-  { root: 'src/shared', module: 'folder', aliases: [], packages: [] },
-  { root: 'src/preload', module: 'folder', aliases: ['$shared'], packages: ['electron'] },
-  { root: 'src/main', module: 'files', aliases: ['$platform', '$shared'], packages: 'node' },
-  { root: 'src/main', module: 'children', aliases: ['$platform', '$shared'], packages: 'node' },
-  { root: 'src/renderer', module: 'files', aliases: ['$shell'], packages: 'browser' },
+  { root: 'src/renderer', module: 'files', aliases: ['$shell'] },
   {
     root: 'src/renderer/shell',
     module: 'folder',
-    aliases: ['$features', '$source', '$client', '$primitives', '$shared'],
-    packages: 'browser'
+    aliases: ['$features', '$source', '$client', '$primitives']
   },
   {
     root: 'src/renderer/features',
     module: 'children',
-    aliases: ['$source', '$client', '$primitives', '$shared'],
-    packages: 'browser'
+    aliases: ['$source', '$client', '$primitives']
   },
   {
     root: 'src/renderer/source',
     module: 'folder',
-    aliases: ['$client', '$primitives', '$shared'],
-    packages: 'browser'
+    aliases: ['$client', '$primitives']
   },
-  { root: 'src/renderer/client', module: 'folder', aliases: ['$shared'], packages: 'browser' },
+  { root: 'src/renderer/client', module: 'folder', aliases: [] },
   {
     root: 'src/renderer/primitives',
     module: 'folder',
-    aliases: ['$primitives'],
-    packages: 'browser'
+    aliases: ['$primitives']
   }
 ]
 
-const NODE_ONLY = new Set([...builtinModules, 'electron', 'original-fs'])
+const NODE_MODULES = new Set(builtinModules)
 
 const REPO = resolve(import.meta.dirname, '../../..')
 
@@ -99,24 +90,14 @@ function allows({ layer, root }: Module, file: string, specifier: string): boole
     return layer.aliases.some((alias) => alias === segments[0]) && !segments.includes('..')
   }
 
-  if (layer.packages === 'node') {
-    return true
-  }
-
-  const name = segments.slice(0, specifier.startsWith('@') ? 2 : 1).join('/')
-
-  return layer.packages === 'browser'
-    ? !name.startsWith('node:') && !NODE_ONLY.has(name)
-    : layer.packages.includes(name)
+  return !specifier.startsWith('node:') && !NODE_MODULES.has(segments[0] ?? '')
 }
 
-function sourcesOf({ module, aliases, packages }: Layer): string {
-  const sources = Array.isArray(packages) ? packages : [`${packages} packages`]
-
+function sourcesOf({ module, aliases }: Layer): string {
   return list.format([
     module === 'files' ? 'its direct children' : 'its own folder',
     ...aliases,
-    ...sources
+    'browser packages'
   ])
 }
 

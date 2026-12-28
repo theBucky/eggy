@@ -1,5 +1,6 @@
-import { invoke, theme } from '$client/api'
-import type { Theme } from '$shared/shell'
+import { theme } from '$client/launch'
+import { ShellService } from '$client/mygo'
+import type { Theme } from '$client/mygo'
 
 export class Preferences {
   #checkOnLaunch = $state(localStorage.getItem('checkOnLaunch') === 'true')
@@ -20,6 +21,6 @@ export class Preferences {
 
   set theme(value: Theme) {
     this.#theme = value
-    void invoke('setTheme', value)
+    void ShellService.setTheme(value)
   }
 }

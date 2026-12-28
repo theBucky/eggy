@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.svelte", "src/shared"],
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.svelte"],
   "compilerOptions": {
     "lib": ["esnext", "dom"],
     "types": ["svelte", "vite/client"],
@@ -9,8 +9,7 @@
       "$features/*": ["./src/renderer/features/*"],
       "$source/*": ["./src/renderer/source/*"],
       "$client/*": ["./src/renderer/client/*"],
-      "$primitives/*": ["./src/renderer/primitives/*"],
-      "$shared/*": ["./src/shared/*"]
+      "$primitives/*": ["./src/renderer/primitives/*"]
     }
   }
 }

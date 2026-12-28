@@ -1,6 +1,8 @@
-import { invoke, on } from '$client/api'
-import type { App, Progress, Release } from '$shared/apps'
-import type { Failure } from '$shared/failure'
+import { Channel } from 'mygo-runtime'
+import { failure } from '$client/failure'
+import type { Failure } from '$client/failure'
+import { AppService } from '$client/mygo'
+import type { App, Progress, Release } from '$client/mygo'
 import { Source } from '$source/source.svelte'
 import type { Status } from '$source/status'
 import { QuitPrompt } from './quit-prompt.svelte'
@@ -54,27 +56,6 @@ export class Apps extends Source<Entry> {
   checkFailed = $derived(this.entries.some(({ standing }) => standing?.status === 'failed'))
   outdated = $derived(this.entries.filter(releaseOf))
 
-  constructor() {
-    super()
-    on('appProgress', (path, progress) => {
-      const entry = this.find(path)
-
-      if (entry?.standing?.status !== 'outdated') {
-        return
-      }
-
-      if (entry.standing.upgrade?.status !== 'running') {
-        return
-      }
-
-      entry.standing.upgrade.progress = progress
-
-      if (progress.stage === 'waiting') {
-        void this.prompt.ask(entry.app).then((quit) => invoke('answerAppQuit', path, quit))
-      }
-    })
-  }
-
   statusOf({ standing }: Entry): Status {
     if (standing === undefined) {
       return 'unknown'
@@ -92,43 +73,57 @@ export class Apps extends Source<Entry> {
   }
 
   async upgrade(entries: Array<Entry>): Promise<void> {
-    await Promise.all(
-      entries.map(async (entry) => {
-        const { standing } = entry
-
-        if (standing?.status !== 'outdated') {
-          return
-        }
-
-        standing.upgrade = { status: 'running', progress: { stage: 'download', percent: 0 } }
-
-        const outcome = await invoke('upgradeApp', entry.app.path)
-
-        if (outcome.status === 'upgraded') {
-          entry.app.version = outcome.version
-          entry.app.build = outcome.build
-          entry.standing = { status: 'upgraded' }
-        } else {
-          standing.upgrade = outcome.status === 'discarded' ? undefined : outcome
-        }
-      })
-    )
+    await Promise.all(entries.map((entry) => this.#upgrade(entry)))
   }
 
   protected async list(): Promise<void> {
-    this.entries = (await invoke('listApps')).map((app) => ({ id: app.path, app }))
+    this.entries = (await AppService.list()).map((app) => ({ id: app.path, app }))
   }
 
   protected async check(): Promise<void> {
     await Promise.all(
       this.entries.map(async (entry) => {
         entry.standing = { status: 'checking' }
-        entry.standing = await invoke('checkApp', entry.app.path)
+        entry.standing = await AppService.check(entry.app.path).then(
+          (release) => (release ? { status: 'outdated', release } : { status: 'current' }),
+          failure
+        )
       })
     )
   }
 
   protected pending(entry: Entry): boolean {
     return progressOf(entry) !== undefined
+  }
+
+  async #upgrade(entry: Entry): Promise<void> {
+    const { app, standing } = entry
+
+    if (standing?.status !== 'outdated') {
+      return
+    }
+
+    const progress = new Channel<Progress>((value) => {
+      standing.upgrade = { status: 'running', progress: value }
+
+      if (value.stage === 'waiting') {
+        void this.prompt.ask(app).then((quit) => AppService.answerQuit(app.path, quit))
+      }
+    })
+
+    standing.upgrade = { status: 'running', progress: { stage: 'download', percent: 0 } }
+
+    try {
+      const installed = await AppService.upgrade(app.path, progress)
+
+      if (installed) {
+        Object.assign(app, installed)
+        entry.standing = { status: 'upgraded' }
+      } else {
+        standing.upgrade = undefined
+      }
+    } catch (error) {
+      standing.upgrade = failure(error)
+    }
   }
 }
