@@ -4,6 +4,9 @@ package feeds
 import (
 	"context"
 	"errors"
+	"net/url"
+	"runtime"
+	"strings"
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
@@ -47,7 +50,49 @@ type Feed struct {
 	Check func(ctx context.Context) ([]Update, error)
 }
 
+var errMalformed = errors.New("The update feed is malformed.")
+
+// arch is spelled as in Node, whose names the feeds use.
+var arch = strings.Replace(runtime.GOARCH, "amd64", "x64", 1)
+
 // Of returns nil when the app names no feed that eggy understands.
 func Of(ctx context.Context, app bundle.Bundle) (*Feed, error) {
-	return nil, errors.New("not ported yet")
+	frameworks := []func(context.Context, bundle.Bundle) (*Feed, error){knownApp, sparkle, electronUpdater}
+
+	for _, framework := range frameworks {
+		if feed, err := framework(ctx, app); feed != nil || err != nil {
+			return feed, err
+		}
+	}
+
+	return nil, nil
+}
+
+func parseDate(text string) time.Time {
+	for _, layout := range []string{
+		time.RFC3339,
+		"Mon, 2 Jan 2006 15:04:05 -0700",
+		"Mon, 2 Jan 2006 15:04:05 MST",
+		time.DateTime,
+	} {
+		if date, err := time.ParseInLocation(layout, strings.TrimSpace(text), time.Local); err == nil {
+			return date
+		}
+	}
+
+	return time.Time{}
+}
+
+func resolve(base, reference string) (string, error) {
+	from, err := url.Parse(base)
+	if err != nil {
+		return "", err
+	}
+
+	resolved, err := from.Parse(reference)
+	if err != nil {
+		return "", err
+	}
+
+	return resolved.String(), nil
 }
