@@ -4,12 +4,14 @@ package feeds
 import (
 	"context"
 	"errors"
+	"hash"
 	"net/url"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
+	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
 type NotesFormat string
@@ -39,8 +41,26 @@ type Release struct {
 // Update is one way to reach a release.
 type Update struct {
 	Release Release
-	// Verify checks the downloaded archive, and the bundle unpacked from it, before the swap.
-	Verify func(ctx context.Context, archive, replacement string) error
+	Verify  Verification
+}
+
+// Verification checks a downloaded archive, and the bundle unpacked from it, before the swap.
+type Verification func(ctx context.Context, archive, replacement string) error
+
+func signedLike(app bundle.Bundle) Verification {
+	return func(ctx context.Context, _, replacement string) error {
+		return verify.Signer(ctx, app.Path, replacement)
+	}
+}
+
+func signedAndIntact(app bundle.Bundle, digest func() hash.Hash, checksum []byte) Verification {
+	return func(ctx context.Context, archive, replacement string) error {
+		if err := verify.Checksum(archive, digest(), checksum); err != nil {
+			return err
+		}
+
+		return verify.Signer(ctx, app.Path, replacement)
+	}
 }
 
 type Feed struct {

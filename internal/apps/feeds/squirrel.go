@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
-	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
 func squirrelFeed(app bundle.Bundle, address, changelog string) *Feed {
@@ -46,9 +45,7 @@ func squirrelFeed(app bundle.Bundle, address, changelog string) *Feed {
 					URL:     download,
 					Notes:   &Notes{Format: Link, Content: changelog},
 				},
-				Verify: func(ctx context.Context, _, replacement string) error {
-					return verify.Signer(ctx, app.Path, replacement)
-				},
+				Verify: signedLike(app),
 			}}, nil
 		},
 	}

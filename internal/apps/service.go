@@ -99,7 +99,7 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 				return nil, nil
 			}
 		case <-ctx.Done():
-			s.abandon(path)
+			s.settle(path, func(upgrade pending) { upgrade.staged.Discard() })
 
 			return nil, ctx.Err()
 		}
@@ -144,22 +144,17 @@ func (s *Service) wait(path string, staged *install.Staged) <-chan bool {
 }
 
 func (s *Service) AnswerQuit(path string, quit bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if upgrade, ok := s.waiting[path]; ok {
-		upgrade.answer <- quit
-		delete(s.waiting, path)
-	}
+	s.settle(path, func(upgrade pending) { upgrade.answer <- quit })
 }
 
-// abandon discards the release under the lock, so that DiscardWaiting returns only once it is gone.
-func (s *Service) abandon(path string) {
+// settle ends a wait under the lock, so that DiscardWaiting returns only once a discarded release
+// is gone.
+func (s *Service) settle(path string, end func(pending)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	if upgrade, ok := s.waiting[path]; ok {
-		upgrade.staged.Discard()
+		end(upgrade)
 		delete(s.waiting, path)
 	}
 }

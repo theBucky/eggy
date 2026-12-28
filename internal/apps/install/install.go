@@ -111,9 +111,8 @@ func (s *Staged) Discard() {
 	os.RemoveAll(s.work)
 }
 
-// Swap quits the app, puts the release in its place, and relaunches the app if it was running,
-// also when the release could not take its place.
-// Canceling the context has no effect once the swap started.
+// Swap quits the app, puts the release in its place, and reopens the app if it was running, even
+// when the release could not take its place. Canceling the context has no effect once it started.
 func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	if err := ctx.Err(); err != nil {
 		return bundle.Bundle{}, err

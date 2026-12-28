@@ -59,13 +59,11 @@ func (a App) Make(t testing.TB, path string) {
 	run(t, "/usr/bin/codesign", "--force", "--sign", "-", "-r=designated => "+requirement, path)
 }
 
-// Zip archives what the folder holds.
 func Zip(t testing.TB, folder, archive string) {
 	t.Helper()
 	run(t, "/usr/bin/ditto", "-c", "-k", folder, archive)
 }
 
-// DiskImage makes a disk image that holds what the folder holds.
 func DiskImage(t testing.TB, folder, archive string) {
 	t.Helper()
 	run(t, "/usr/bin/hdiutil", "makehybrid", "-quiet", "-hfs", "-o", archive, folder)

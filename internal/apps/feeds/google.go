@@ -13,7 +13,6 @@ import (
 	"syscall"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
-	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
 const googleServer = "https://update.googleapis.com/service/update2/json"
@@ -129,13 +128,7 @@ func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
 				URL:     candidate.URL,
 				Size:    archive.Size,
 			},
-			Verify: func(ctx context.Context, archive, replacement string) error {
-				if err := verify.Checksum(archive, sha256.New(), checksum); err != nil {
-					return err
-				}
-
-				return verify.Signer(ctx, app.Path, replacement)
-			},
+			Verify: signedAndIntact(app, sha256.New, checksum),
 		}}, nil
 	}
 

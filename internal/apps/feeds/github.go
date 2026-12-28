@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
-	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
 type gitHubRelease struct {
@@ -107,9 +106,7 @@ func gitHubReleasesFeed(app bundle.Bundle, repo string, asset func(tag string) s
 						Size:    max(response.ContentLength, 0),
 						Notes:   release.notes,
 					},
-					Verify: func(ctx context.Context, _, replacement string) error {
-						return verify.Signer(ctx, app.Path, replacement)
-					},
+					Verify: signedLike(app),
 				}}, nil
 			}
 

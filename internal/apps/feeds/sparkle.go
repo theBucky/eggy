@@ -21,18 +21,16 @@ func readAppcast(app bundle.Bundle, data []byte, source appcast) ([]Update, erro
 		return nil, err
 	}
 
+	key, keyed := app.Info["SUPublicEDKey"]
 	updates := make([]Update, len(offers))
 
 	for index, offer := range offers {
-		updates[index] = Update{
-			Release: offer.release,
-			Verify: func(ctx context.Context, archive, replacement string) error {
-				if key, ok := app.Info["SUPublicEDKey"]; ok {
-					return verify.EdSignature(archive, offer.signature, key)
-				}
+		updates[index] = Update{Release: offer.release, Verify: signedLike(app)}
 
-				return verify.Signer(ctx, app.Path, replacement)
-			},
+		if keyed {
+			updates[index].Verify = func(_ context.Context, archive, _ string) error {
+				return verify.EdSignature(archive, offer.signature, key)
+			}
 		}
 	}
 

@@ -39,7 +39,6 @@ func EdSignature(archive, signature, key string) error {
 	return nil
 }
 
-// Checksum compares the archive's digest with the expected one.
 func Checksum(archive string, digest hash.Hash, expected []byte) error {
 	file, err := os.Open(archive)
 	if err != nil {

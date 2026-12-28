@@ -17,7 +17,6 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/theBucky/eggy/internal/apps/bundle"
-	"github.com/theBucky/eggy/internal/apps/verify"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -133,13 +132,7 @@ func updatesTo(info updateInfo, app bundle.Bundle, base string, notes *Notes) ([
 			Size:    file.Size,
 			Notes:   notes,
 		},
-		Verify: func(ctx context.Context, archive, replacement string) error {
-			if err := verify.Checksum(archive, sha512.New(), checksum); err != nil {
-				return err
-			}
-
-			return verify.Signer(ctx, app.Path, replacement)
-		},
+		Verify: signedAndIntact(app, sha512.New, checksum),
 	}}, nil
 }
 
