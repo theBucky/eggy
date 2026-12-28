@@ -136,10 +136,19 @@ func splitRune(chunk []byte) int {
 	return 0
 }
 
-// LoginEnv is the environment with the PATH of a login shell. Finder starts the app with launchd's
-// minimal PATH, which hides Homebrew and the tools that git runs by name, such as git-lfs and
-// credential helpers.
-var LoginEnv = sync.OnceValue(func() []string {
+// Login runs a program from the PATH of a login shell, with extra environment variables. It goes
+// through env, since os/exec looks programs up in the app's own PATH.
+func Login(variables []string, program string, args ...string) Command {
+	return Command{
+		Path: "/usr/bin/env",
+		Args: append([]string{program}, args...),
+		Env:  slices.Concat(loginEnv(), variables),
+	}
+}
+
+// Finder starts the app with launchd's minimal PATH, which hides Homebrew and the tools that git
+// runs by name, such as git-lfs and credential helpers.
+var loginEnv = sync.OnceValue(func() []string {
 	shell := os.Getenv("SHELL")
 	if shell == "" {
 		shell = "/bin/zsh"
@@ -151,5 +160,5 @@ var LoginEnv = sync.OnceValue(func() []string {
 		return os.Environ()
 	}
 
-	return slices.Clip(append(os.Environ(), "PATH="+result.Stdout))
+	return append(os.Environ(), "PATH="+result.Stdout)
 })

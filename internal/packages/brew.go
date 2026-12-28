@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/theBucky/eggy/internal/command"
@@ -19,18 +18,11 @@ type brew struct {
 }
 
 func (b brew) run(ctx context.Context) (string, error) {
-	// os/exec looks programs up in the app's own PATH, and env in the login shell's.
-	result, err := command.Command{
-		Path: "/usr/bin/env",
-		Args: slices.Concat(
-			[]string{"HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "HOMEBREW_NO_EMOJI=1"},
-			b.env,
-			[]string{"brew"},
-			b.args,
-		),
-		Env:    command.LoginEnv(),
-		Report: b.report,
-	}.Run(ctx)
+	quiet := []string{"HOMEBREW_NO_AUTO_UPDATE=1", "HOMEBREW_NO_ENV_HINTS=1", "HOMEBREW_NO_EMOJI=1"}
+	program := command.Login(append(quiet, b.env...), "brew", b.args...)
+	program.Report = b.report
+
+	result, err := program.Run(ctx)
 	if err != nil {
 		return "", err
 	}
