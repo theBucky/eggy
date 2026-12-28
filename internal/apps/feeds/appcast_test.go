@@ -86,6 +86,22 @@ func TestFindOffersReadsSparkle1Attributes(t *testing.T) {
 	}
 }
 
+func TestFindOffersDecodesTheDeclaredEncoding(t *testing.T) {
+	feed := append(
+		[]byte(`<?xml version="1.0" encoding="ISO-8859-1"?>`),
+		feedOf(itemOf(200, "<description>Caf\xe9</description>"))...,
+	)
+
+	offers, err := findOffers(feed, source, "100", thisMac)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if notes := offers[0].release.Notes; notes == nil || notes.Content != "Café" {
+		t.Fatalf("got %+v", notes)
+	}
+}
+
 func TestFindOffersTakesNewestBuildAboveInstalled(t *testing.T) {
 	newestWins := func(first uint8, rest []uint8, installed uint8) bool {
 		builds := append(rest, first)

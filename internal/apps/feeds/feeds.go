@@ -73,6 +73,7 @@ func parseDate(text string) time.Time {
 		time.RFC3339,
 		"Mon, 2 Jan 2006 15:04:05 -0700",
 		"Mon, 2 Jan 2006 15:04:05 MST",
+		"2 Jan 2006",
 		time.DateTime,
 	} {
 		if date, err := time.ParseInLocation(layout, strings.TrimSpace(text), time.Local); err == nil {
@@ -89,7 +90,7 @@ func resolve(base, reference string) (string, error) {
 		return "", err
 	}
 
-	resolved, err := from.Parse(reference)
+	resolved, err := from.Parse(strings.TrimSpace(reference))
 	if err != nil {
 		return "", err
 	}

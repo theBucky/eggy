@@ -111,7 +111,8 @@ func (s *Staged) Discard() {
 	os.RemoveAll(s.work)
 }
 
-// Swap quits the app, puts the release in its place, and relaunches the app if it was running.
+// Swap quits the app, puts the release in its place, and relaunches the app if it was running,
+// also when the release could not take its place.
 // Canceling the context has no effect once the swap started.
 func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	if err := ctx.Err(); err != nil {
@@ -134,19 +135,14 @@ func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 		}
 	})
 
-	if err != nil {
-		return bundle.Bundle{}, err
-	}
-
-	installed, err := bundle.Read(s.app.Path)
-	if err != nil {
-		return bundle.Bundle{}, err
-	}
-
 	if wasRunning {
-		// The release is in place even when macOS refuses to open the app.
+		// The upgrade is settled either way, even when macOS refuses to open the app.
 		_, _ = command.Command{Path: "/usr/bin/open", Args: []string{"-g", s.app.Path}}.Output(ctx)
 	}
 
-	return installed, nil
+	if err != nil {
+		return bundle.Bundle{}, err
+	}
+
+	return bundle.Read(s.app.Path)
 }

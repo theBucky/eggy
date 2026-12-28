@@ -3,6 +3,9 @@ package feeds
 import (
 	"bytes"
 	"encoding/xml"
+	"io"
+
+	"golang.org/x/text/encoding/htmlindex"
 )
 
 // qualified leaves the prefix in each name. Like Sparkle, it matches `sparkle:` by name, since some
@@ -41,7 +44,17 @@ func qualify(name xml.Name) xml.Name {
 }
 
 func parseXML(data []byte, document any) error {
-	if xml.NewTokenDecoder(qualified{xml.NewDecoder(bytes.NewReader(data))}).Decode(document) != nil {
+	decoder := xml.NewDecoder(bytes.NewReader(data))
+	decoder.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
+		charset, err := htmlindex.Get(label)
+		if err != nil {
+			return nil, err
+		}
+
+		return charset.NewDecoder().Reader(input), nil
+	}
+
+	if xml.NewTokenDecoder(qualified{decoder}).Decode(document) != nil {
 		return errMalformed
 	}
 

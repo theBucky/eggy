@@ -12,6 +12,7 @@ export default defineConfig({
   macos: {
     icon: 'build/AppIcon.icon',
     signingIdentity: 'Local Development Code Signing',
+    entitlements: 'build/entitlements.plist',
     infoPlist: {
       NSDocumentsFolderUsageDescription:
         "Application requests access to the user's Documents folder.",
