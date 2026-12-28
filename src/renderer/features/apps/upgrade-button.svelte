@@ -24,10 +24,11 @@
   }: { apps: Apps; entry: Entry; variant?: ButtonVariant; size?: ButtonSize } = $props()
 
   const progress = $derived(progressOf(entry))
+  const percent = $derived(progress?.stage === 'download' ? progress.percent : undefined)
 </script>
 
 <Button {variant} {size} disabled={!apps.canUpgrade(entry)} onclick={() => apps.upgrade([entry])}>
-  <span data-progress={progress?.stage === 'download' ? progress.percent : undefined}>
+  <span class={{ downloading: percent !== undefined }} style:--progress="{percent ?? 0}%">
     <SteadyLabel
       labels={['Upgrade', 'Downloading', 'Installing']}
       current={progress ? labels[progress.stage] : 'Upgrade'}

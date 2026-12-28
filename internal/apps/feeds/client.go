@@ -8,11 +8,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/egoist/mygo/netproxy"
 )
 
-var client = &http.Client{Transport: netproxy.Transport()}
+var client = &http.Client{Transport: netproxy.Transport(), Timeout: 30 * time.Second}
 
 type statusError int
 

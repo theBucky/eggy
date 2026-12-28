@@ -57,12 +57,6 @@
     0 calc(100% + 1px);
 }
 
-@utility track-overflow-y {
-  animation: overflowing 1ms both;
-  animation-timeline: scroll(self y);
-  animation-range: 0 calc(100% + 1px);
-}
-
 @utility no-scrollbar {
   scrollbar-width: none;
 }

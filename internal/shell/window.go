@@ -63,8 +63,9 @@ func (w windowStates) LoadWindowStates() (map[string]mygo.WindowState, error) {
 	}
 
 	var states map[string]mygo.WindowState
+	err = json.Unmarshal(data, &states)
 
-	return states, json.Unmarshal(data, &states)
+	return states, err
 }
 
 func (w windowStates) SaveWindowStates(states map[string]mygo.WindowState) error {

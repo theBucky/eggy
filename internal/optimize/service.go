@@ -72,7 +72,7 @@ type Machine struct {
 
 type Service struct{}
 
-// Tasks returns every task in the order they run and are shown.
+// Tasks returns every task in the order they are shown.
 func (s *Service) Tasks() []Task {
 	return []Task{
 		{Optimization: SavedStates},

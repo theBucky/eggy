@@ -198,7 +198,7 @@ export const OptimizeService = {
   inspect: bind<[], Machine>("OptimizeService.Inspect", () => []),
   review: bind<[Review], void>("OptimizeService.Review", (target: Review) => [target]),
   run: bind<[Optimization[], Channel<Update>], void>("OptimizeService.Run", (optimizations: Optimization[], updates: Channel<Update>) => [optimizations, updates]),
-  /** Tasks returns every task in the order they run and are shown. */
+  /** Tasks returns every task in the order they are shown. */
   tasks: bind<[], Task[]>("OptimizeService.Tasks", () => []),
 } as const;
 

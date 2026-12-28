@@ -4,8 +4,7 @@
   initial-value: 0%;
 }
 
-[data-slot='button'] > [data-progress] {
-  --progress: attr(data-progress %);
+[data-slot='button'] > .downloading {
   color: var(--foreground);
   mask-image: linear-gradient(to right, #000 var(--progress), rgb(0 0 0 / 36%) 0);
   transition: --progress 150ms ease;
