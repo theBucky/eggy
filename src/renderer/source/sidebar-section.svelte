@@ -3,7 +3,6 @@
   import DownloadIcon from '@lucide/svelte/icons/download'
   import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
   import type { Snippet } from 'svelte'
-  import FluidHover from '$primitives/fluid-hover.svelte'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
   import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '$primitives/ui/collapsible'
@@ -66,9 +65,9 @@
         </Toolbar>
       </div>
       <CollapsibleContent hiddenUntilFound>
-        <FluidHover class="pt-0.5">
+        <div class="pt-0.5">
           {@render children()}
-        </FluidHover>
+        </div>
       </CollapsibleContent>
     </div>
   {/snippet}

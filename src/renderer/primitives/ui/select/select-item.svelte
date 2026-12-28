@@ -18,9 +18,8 @@
 	{value}
 	{label}
 	data-slot="select-item"
-	data-fluid-hover-item
 	class={cn(
-		"flex h-8 items-center gap-2 px-2 text-base outline-none data-disabled:pointer-events-none data-disabled:text-foreground-quaternary",
+		"relative isolate flex h-8 items-center gap-2 px-3.5 text-base outline-none before:absolute before:inset-x-1.5 before:inset-y-0 before:-z-10 before:rounded-lg data-highlighted:before:bg-accent data-disabled:pointer-events-none data-disabled:text-foreground-quaternary",
 		className
 	)}
 	{...restProps}

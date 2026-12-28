@@ -13,7 +13,6 @@
   import PackageGroup from '$features/packages/package-group.svelte'
   import RepoDetail from '$features/repos/repo-detail.svelte'
   import RepoGroup from '$features/repos/repo-group.svelte'
-  import FluidHover from '$primitives/fluid-hover.svelte'
   import {
     Sidebar,
     SidebarContent,
@@ -62,12 +61,12 @@
   <div class="flex h-screen">
     <Sidebar>
       <div class="h-11 shrink-0 [--app-region:drag]"></div>
-      <FluidHover class="px-2 pt-2 pb-1">
+      <div class="px-2 pt-2 pb-1">
         <SidebarMenu>
           {@render nav('home', HouseIcon, 'Home', outdated)}
           {@render nav('optimize', GaugeIcon, 'Optimize', optimizing)}
         </SidebarMenu>
-      </FluidHover>
+      </div>
 
       <SidebarContent>
         <AppGroup {apps} selected={app?.id} onselect={(id) => (view = { page: 'app', id })} />
@@ -81,11 +80,11 @@
         <RepoGroup {repos} selected={repo?.id} onselect={(id) => (view = { page: 'repo', id })} />
       </SidebarContent>
 
-      <FluidHover class="p-2">
+      <div class="p-2">
         <SidebarMenu>
           {@render nav('settings', SettingsIcon, 'Settings')}
         </SidebarMenu>
-      </FluidHover>
+      </div>
     </Sidebar>
 
     <SidebarInset>
