@@ -1,12 +1,15 @@
 <script lang="ts">
-	import type { SVGAttributes } from "svelte/elements";
-	import "./spinner.css";
+	import LoaderIcon from "@lucide/svelte/icons/loader";
+	import { cn } from "$primitives/utils.js";
+	import type { ComponentProps } from "svelte";
 
-	let props: SVGAttributes<SVGSVGElement> = $props();
+	let { class: className, ...restProps }: ComponentProps<typeof LoaderIcon> = $props();
 </script>
 
-<span data-slot="spinner" class="inline-flex shrink-0">
-	<svg role="status" aria-label="Loading" width="14" height="14" viewBox="0 0 24 24" fill="none" {...props}>
-		<circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-	</svg>
-</span>
+<LoaderIcon
+	role="status"
+	aria-label="Loading"
+	data-slot="spinner"
+	class={cn("size-3.5 shrink-0 icon motion-safe:animate-spin", className)}
+	{...restProps}
+/>

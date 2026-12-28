@@ -42,13 +42,13 @@
 
 <Page title={app.name} icon={app.icon} actions={release ? upgrade : undefined}>
   {#snippet subtitle()}
-    <p class="truncate font-mono text-xs text-muted-foreground select-text">{tilde(app.path)}</p>
+    <p class="truncate text-foreground-secondary select-text">{tilde(app.path)}</p>
   {/snippet}
 
   <MetaList>
     <dt>Installed</dt>
     <dd class="flex min-w-0 items-center gap-2">
-      <span class="truncate font-mono text-xs select-text">{labelOf(app)}</span>
+      <span class="truncate select-text">{labelOf(app)}</span>
       {#if badge}
         <Badge variant={badge.variant}>{badge.label}</Badge>
       {/if}
@@ -56,13 +56,13 @@
     {#if release}
       <dt>Latest</dt>
       <dd class="flex min-w-0 items-center gap-2">
-        <span class="truncate font-mono text-xs select-text">{labelOf(release)}</span>
+        <span class="truncate select-text">{labelOf(release)}</span>
         {#if release.date !== undefined}
-          <span class="shrink-0 text-xs text-muted-foreground">{ago(release.date)}</span>
+          <span class="shrink-0 text-muted-foreground">{ago(release.date)}</span>
         {/if}
       </dd>
       <dt>Download</dt>
-      <dd class="flex min-w-0 gap-2 font-mono text-xs">
+      <dd class="flex min-w-0 gap-2">
         <span class="truncate select-text"
           >{decodeURIComponent(nameOf(new URL(release.url).pathname))}</span
         >
@@ -90,5 +90,5 @@
 </Page>
 
 {#snippet upgrade()}
-  <UpgradeButton {apps} {entry} variant="primary" />
+  <UpgradeButton {apps} {entry} variant="default" size="lg" />
 {/snippet}

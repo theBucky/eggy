@@ -7,12 +7,14 @@
   let { repos }: { repos: Repos } = $props()
 </script>
 
-<Field orientation="horizontal">
+<Field>
   <FieldContent>
     <FieldTitle>Repository folder</FieldTitle>
     <FieldDescription>
-      <span class="font-mono select-text">{tilde(repos.root)}</span>
+      <span class="wrap-anywhere select-text">{tilde(repos.root)}</span>
     </FieldDescription>
   </FieldContent>
-  <Button disabled={repos.busy} onclick={() => repos.chooseRoot()}>Change</Button>
+  <Button variant="outline" size="lg" disabled={repos.busy} onclick={() => repos.chooseRoot()}
+    >Change</Button
+  >
 </Field>

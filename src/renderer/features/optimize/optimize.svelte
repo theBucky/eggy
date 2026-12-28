@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import IconLock from '@tabler/icons-svelte/icons/lock'
+  import LockIcon from '@lucide/svelte/icons/lock'
   import { OptimizeService } from '$client/mygo'
   import type { Task, Update } from '$client/mygo'
   import { list, plural } from '$primitives/english'
@@ -8,15 +8,9 @@
   import ListCard from '$primitives/list-card.svelte'
   import MetaList from '$primitives/meta-list.svelte'
   import Page from '$primitives/page.svelte'
+  import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
-  import {
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemSeparator,
-    ItemTitle
-  } from '$primitives/ui/item'
+  import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
   import { CATALOG, GROUPS, TASKS } from './catalog'
   import type { Optimizer } from './optimizer.svelte'
 
@@ -87,26 +81,28 @@
 
     return `${TASKS.length} tasks refresh caches, compact databases, and repair settings. ${TASKS.filter(({ privileged }) => privileged).length} may ask for your password.`
   })
+  const action = $derived.by(() => {
+    if (optimizer.running) {
+      return 'Optimizing'
+    }
+
+    return optimizer.outcomes.length > 0 ? 'Optimize again' : 'Optimize'
+  })
 </script>
 
 <Page title={headline}>
   {#snippet subtitle()}
-    <p class="truncate text-muted-foreground">{summary}</p>
+    <p class="text-foreground-secondary">{summary}</p>
   {/snippet}
 
   {#snippet actions()}
     <Button
-      variant={optimizer.outcomes.length > 0 ? 'secondary' : 'primary'}
+      variant={optimizer.outcomes.length > 0 ? 'secondary' : 'default'}
+      size="lg"
       disabled={optimizer.running}
       onclick={() => optimizer.optimize(TASKS.map(({ optimization }) => optimization))}
     >
-      {#if optimizer.running}
-        Optimizing
-      {:else if optimizer.outcomes.length > 0}
-        Optimize again
-      {:else}
-        Optimize
-      {/if}
+      <SteadyLabel labels={['Optimize', 'Optimizing', 'Optimize again']} current={action} />
     </Button>
   {/snippet}
 
@@ -131,8 +127,7 @@
 
   {#each GROUPS as [group, tasks] (group)}
     <ListCard title={group}>
-      {#each tasks as task, index (task.optimization)}
-        {#if index > 0}<ItemSeparator decorative />{/if}
+      {#each tasks as task (task.optimization)}
         {@render row(task)}
       {/each}
     </ListCard>
@@ -142,15 +137,12 @@
 {#snippet row({ optimization, privileged }: Task)}
   {@const { name, description } = CATALOG[optimization]}
   {@const outcome = optimizer.outcomeOf(optimization)}
-  <Item size="xs" role="listitem">
+  <Item role="listitem">
     <ItemContent>
       <ItemTitle>
-        <span class="line-clamp-1">{name}</span>
+        <span class="truncate">{name}</span>
         {#if privileged}
-          <IconLock
-            class="size-3.5 shrink-0 text-muted-foreground"
-            aria-label="Needs an administrator"
-          />
+          <LockIcon class="size-3.5 shrink-0 icon-tertiary" aria-label="Needs an administrator" />
         {/if}
       </ItemTitle>
       <ItemDescription>
@@ -162,13 +154,20 @@
       </ItemDescription>
     </ItemContent>
     <ItemActions>
-      <Button disabled={optimizer.running} onclick={() => optimizer.optimize([optimization])}>
-        {optimizer.isRunning(optimization) ? 'Running' : 'Run'}
-      </Button>
       {#if outcome?.review}
         {@const { review } = outcome}
-        <Button onclick={() => OptimizeService.review(review)}>Review</Button>
+        <Button variant="secondary" onclick={() => OptimizeService.review(review)}>Review</Button>
       {/if}
+      <Button
+        variant="secondary"
+        disabled={optimizer.running}
+        onclick={() => optimizer.optimize([optimization])}
+      >
+        <SteadyLabel
+          labels={['Run', 'Running']}
+          current={optimizer.isRunning(optimization) ? 'Running' : 'Run'}
+        />
+      </Button>
     </ItemActions>
   </Item>
 {/snippet}

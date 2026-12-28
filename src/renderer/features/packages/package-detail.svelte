@@ -65,25 +65,25 @@
 <Page title={pkg.name} actions={pkg.state === 'outdated' ? upgrade : undefined}>
   {#snippet subtitle()}
     {#if pkg.description}
-      <p class="truncate text-muted-foreground">{pkg.description}</p>
+      <p class="truncate text-foreground-secondary">{pkg.description}</p>
     {/if}
   {/snippet}
 
   <MetaList>
     <dt>Installed</dt>
     <dd class="flex min-w-0 items-center gap-2">
-      <span class="truncate font-mono text-xs select-text">{pkg.version}</span>
+      <span class="truncate select-text">{pkg.version}</span>
       {#if badge}
         <Badge variant={badge.variant}>{badge.label}</Badge>
       {/if}
     </dd>
     {#if pkg.latest !== pkg.version}
       <dt>Latest</dt>
-      <dd class="truncate font-mono text-xs select-text">{pkg.latest}</dd>
+      <dd class="truncate select-text">{pkg.latest}</dd>
     {/if}
     {#if pkg.tap}
       <dt>Tap</dt>
-      <dd class="truncate font-mono text-xs select-text">{pkg.tap}</dd>
+      <dd class="truncate select-text">{pkg.tap}</dd>
     {/if}
     {#if pkg.homepage}
       <dt>Homepage</dt>
@@ -98,7 +98,7 @@
   {#if output !== undefined}
     <Section title="Output" {@attach follow}>
       <div
-        class="font-mono text-xs wrap-anywhere whitespace-pre-wrap text-foreground-secondary select-text"
+        class="px-3 py-0.5 font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
       >
         {#each output.trimEnd().split('\n') as line, index (index)}
           <p class="min-h-lh">
@@ -118,5 +118,5 @@
 </Page>
 
 {#snippet upgrade()}
-  <UpgradeButton {packages} {entry} variant="primary" />
+  <UpgradeButton {packages} {entry} variant="default" size="lg" />
 {/snippet}

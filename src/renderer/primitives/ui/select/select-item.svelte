@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Select as SelectPrimitive } from "bits-ui";
-	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import CheckIcon from "@lucide/svelte/icons/check";
 	import { cn, type WithoutChild } from "$primitives/utils.js";
 
 	let {
@@ -18,26 +18,22 @@
 	{value}
 	{label}
 	data-slot="select-item"
-	data-fluid-hover-item
 	class={cn(
-		"focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground h-7.5 gap-2 rounded-lg px-2 text-sm [&_svg:not([class*='size-'])]:size-3.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 relative flex w-full cursor-default items-center outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-		"data-highlighted:text-accent-foreground",
+		"relative isolate flex h-8 items-center gap-2 px-3.5 text-base outline-none before:absolute before:inset-x-1.5 before:inset-y-0 before:-z-10 before:rounded-lg data-highlighted:before:bg-accent data-disabled:pointer-events-none data-disabled:text-foreground-quaternary",
 		className
 	)}
 	{...restProps}
 >
 	{#snippet children({ selected, highlighted })}
-		<span class="pointer-events-none absolute right-2 flex items-center justify-center">
-			{#if selected}
-				<IconCheck class="pointer-events-none text-foreground-secondary" />
-			{/if}
-		</span>
-		<span class="flex flex-1 gap-2 shrink-0 whitespace-nowrap">
+		<span class="flex-1 truncate">
 			{#if childrenProp}
 				{@render childrenProp({ selected, highlighted })}
 			{:else}
 				{label || value}
 			{/if}
 		</span>
+		{#if selected}
+			<CheckIcon class="size-3.5 shrink-0" />
+		{/if}
 	{/snippet}
 </SelectPrimitive.Item>

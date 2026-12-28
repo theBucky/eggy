@@ -14,12 +14,10 @@
 	} = $props();
 
 	const mergedProps = $derived({
-		class: cn(
-			"text-muted-foreground ring-sidebar-ring h-7.5 gap-1 rounded-xl pr-1 pl-2.5 text-sm transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 ring-inset focus-visible:ring-1 [&>svg]:size-3 flex shrink-0 items-center outline-hidden [&>svg]:shrink-0",
+		class: cn("flex h-7.5 items-center gap-1 rounded-lg pl-2.5 text-sm text-muted-foreground transition-colors duration-100 ring-ring outline-none ring-inset hover:text-foreground focus-visible:ring-1 [&>svg]:size-3 [&>svg]:shrink-0",
 			className
 		),
 		"data-slot": "sidebar-group-label",
-		"data-sidebar": "group-label",
 		...restProps,
 	});
 </script>

@@ -10,8 +10,8 @@
 	let {
 		ref = $bindable(null),
 		class: className,
-		variant = "secondary",
-		size = "default",
+		variant = "outline",
+		size = "xl",
 		...restProps
 	}: AlertDialogPrimitive.CancelProps & {
 		variant?: ButtonVariant;
@@ -22,6 +22,6 @@
 <AlertDialogPrimitive.Cancel
 	bind:ref
 	data-slot="alert-dialog-cancel"
-	class={cn(buttonVariants({ variant, size }), "", className)}
+	class={cn(buttonVariants({ variant, size }), className)}
 	{...restProps}
 />

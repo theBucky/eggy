@@ -1,4 +1,4 @@
-import { CodeView, createCSSVariablesTheme, registerCustomTheme } from '@pierre/diffs'
+import { CodeView, registerCustomTheme } from '@pierre/diffs'
 import type { CodeViewOptions, Hunk } from '@pierre/diffs'
 import { WorkerPoolManager } from '@pierre/diffs/worker'
 import HighlightWorker from '@pierre/diffs/worker/worker-portable.js?worker'
@@ -10,7 +10,50 @@ const LINE_HEIGHT = 20
 
 const name = 'app'
 
-registerCustomTheme(name, async () => createCSSVariablesTheme({ name, fontStyle: false }))
+const scopes = {
+  comment: ['comment', 'punctuation.definition.comment'],
+  keyword: [
+    'keyword',
+    'storage',
+    'constant.language',
+    'keyword.operator.new',
+    'keyword.operator.expression'
+  ],
+  string: ['string', 'punctuation.definition.string', 'markup.inline.raw'],
+  function: ['entity.name.function', 'support.function'],
+  number: ['constant.numeric', 'constant.character.escape'],
+  property: [
+    'entity.name.type',
+    'support.type',
+    'support.class',
+    'support.type.property-name',
+    'variable.other.constant',
+    'variable.other.property',
+    'variable.other.object.property',
+    'meta.object-literal.key',
+    'markup.heading'
+  ],
+  tag: ['entity.name.tag'],
+  attribute: ['entity.other.attribute-name'],
+  regex: ['string.regexp'],
+  'language-variable': ['variable.language']
+}
+
+registerCustomTheme(name, async () => ({
+  name,
+  type: 'dark',
+  colors: {
+    'editor.foreground': 'var(--foreground)',
+    'editor.background': 'var(--background)'
+  },
+  tokenColors: [
+    ...Object.entries(scopes).map(([token, scope]) => ({
+      scope,
+      settings: { foreground: `var(--syntax-${token})` }
+    })),
+    { scope: 'keyword.operator', settings: { foreground: 'var(--foreground)' } }
+  ]
+}))
 
 // A lone theme name pins the viewer to the scheme that theme declares, whereas a pair follows the
 // system.
@@ -40,26 +83,21 @@ export function createViewer(
       },
       unsafeCSS: `
       :host {
-        --diffs-foreground: light-dark(#141414eb, #d6d6dd);
-        --diffs-background: var(--background);
-        --diffs-token-comment: light-dark(#141414ad, #6e7781);
-        --diffs-token-keyword: light-dark(#b3003f, #82d2ce);
-        --diffs-token-string: light-dark(#8f84e0, #e394dc);
-        --diffs-token-string-expression: var(--diffs-token-string);
-        --diffs-token-function: light-dark(#db704b, #efb080);
-        --diffs-token-constant: light-dark(#206595, #f8c762);
-        --diffs-token-link: light-dark(#3c7cab, #87c3ff);
         --diffs-font-family: var(--font-mono);
         --diffs-header-font-family: var(--font-mono);
-        --diffs-font-size: 12px;
+        --diffs-font-size: 13px;
         --diffs-line-height: ${LINE_HEIGHT}px;
-        --diffs-addition-color-override: var(--added);
-        --diffs-deletion-color-override: var(--removed);
-        --diffs-bg-addition-override: var(--added-line);
-        --diffs-bg-addition-number-override: var(--added-line);
-        --diffs-bg-deletion-override: var(--removed-line);
-        --diffs-bg-deletion-number-override: var(--removed-line);
-        --diffs-fg-number-override: var(--placeholder);
+        --diffs-addition-color-override: var(--success);
+        --diffs-deletion-color-override: var(--destructive);
+        --diffs-bg-addition-override: var(--diff-added);
+        --diffs-bg-addition-number-override: var(--diff-added);
+        --diffs-bg-deletion-override: var(--diff-removed);
+        --diffs-bg-deletion-number-override: var(--diff-removed);
+        --diffs-bg-addition-emphasis-override: var(--diff-added-strong);
+        --diffs-bg-deletion-emphasis-override: var(--diff-removed-strong);
+        --diffs-fg-number-override: var(--muted-foreground);
+        --diffs-fg-number-addition-override: var(--muted-foreground);
+        --diffs-fg-number-deletion-override: var(--muted-foreground);
         --diffs-bg-separator-override: var(--muted);
       }
       [data-line-type^='change'] {
@@ -67,15 +105,22 @@ export function createViewer(
         --mix-dark: 0%;
       }
       [data-column-number] {
-        border-right-color: transparent;
+        min-width: 20px;
+        padding-inline: 10px 12px;
+        border-right: 0;
+        font-size: 11px;
+      }
+      [data-line] {
+        padding-inline: 0 12px;
       }
       [data-separator='metadata'] {
         height: ${LINE_HEIGHT}px;
       }
       [data-separator='metadata'] [data-separator-wrapper] {
         background-color: transparent;
+        padding-inline: 0 12px;
         color: var(--muted-foreground);
-        font-size: 12px;
+        font-size: 11px;
         line-height: 16px;
       }
       [data-diffs-header][data-sticky] {

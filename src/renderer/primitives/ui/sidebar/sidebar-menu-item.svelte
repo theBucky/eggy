@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "$primitives/utils.js";
+	import type { WithElementRef } from "$primitives/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
 
 	let {
@@ -13,8 +13,7 @@
 <li
 	bind:this={ref}
 	data-slot="sidebar-menu-item"
-	data-sidebar="menu-item"
-	class={cn("group/menu-item relative", className)}
+	class={className}
 	{...restProps}
 >
 	{@render children?.()}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Select as SelectPrimitive } from "bits-ui";
-	import IconChevronDown from '@tabler/icons-svelte/icons/chevron-down';
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import { cn, type WithoutChildrenOrChild } from "$primitives/utils.js";
 
 	let {
@@ -13,8 +13,8 @@
 <SelectPrimitive.ScrollDownButton
 	bind:ref
 	data-slot="select-scroll-down-button"
-	class={cn("z-10 flex cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-3.5", className)}
+	class={cn("flex items-center justify-center py-1", className)}
 	{...restProps}
 >
-	<IconChevronDown  />
+	<ChevronDownIcon class="size-3.5 icon" />
 </SelectPrimitive.ScrollDownButton>

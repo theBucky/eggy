@@ -59,7 +59,7 @@
 
 <Page title={headline}>
   {#snippet subtitle()}
-    <p class="truncate text-muted-foreground">{summary}</p>
+    <p class="text-foreground-secondary">{summary}</p>
   {/snippet}
 
   {#snippet actions()}

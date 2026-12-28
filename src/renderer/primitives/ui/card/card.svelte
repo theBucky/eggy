@@ -6,16 +6,17 @@
 		ref = $bindable(null),
 		class: className,
 		children,
-		size = "default",
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { size?: "default" | "sm" } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLDivElement>> = $props();
 </script>
 
 <div
 	bind:this={ref}
 	data-slot="card"
-	data-size={size}
-	class={cn("ring-border bg-card text-card-foreground gap-(--card-spacing) overflow-hidden rounded-2xl py-(--card-spacing) text-xs/relaxed ring-1 [--card-spacing:--spacing(1.5)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg group/card flex flex-col", className)}
+	class={cn(
+		"flex min-h-0 flex-col overflow-clip rounded-3xl bg-card shadow-[inset_0_0_0_1px_var(--border)]",
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

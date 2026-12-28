@@ -13,8 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="field-group"
-	class={cn(
-		"gap-3 group/field-group @container/field-group flex w-full flex-col",
+	class={cn("flex w-full flex-col *:relative *:not-last:after:absolute *:not-last:after:inset-x-3 *:not-last:after:bottom-0 *:not-last:after:h-px *:not-last:after:bg-divider",
 		className
 	)}
 	{...restProps}

@@ -1,82 +1,40 @@
 @layer components {
   .typeset {
-    --typeset-flow: 1.25em;
+    @apply text-base;
 
-    line-height: 1.6;
     overflow-wrap: break-word;
-    margin-trim: block-start;
-
-    :where(p) {
-      margin-block-start: var(--typeset-flow);
-    }
 
     :where(h1, h2, h3, h4, h5, h6) {
-      font-family: var(--font-heading);
-      font-weight: 600;
+      @apply mt-6 font-semibold;
     }
     :where(h1) {
-      font-size: calc(22em / 15);
-      line-height: calc(28 / 22);
-      letter-spacing: -0.016em;
-      margin-block-start: var(--typeset-flow);
+      @apply text-lg;
     }
-    :where(h2) {
-      font-size: calc(20em / 15);
-      line-height: 1.2;
-      letter-spacing: -0.023em;
-      margin-block-start: calc(1.75em / (20 / 15));
-    }
-    :where(h3) {
-      font-size: calc(17em / 15);
-      line-height: calc(21 / 17);
-      letter-spacing: 0;
-      margin-block-start: var(--typeset-flow);
-    }
-    :where(h4) {
-      margin-block-start: var(--typeset-flow);
-    }
-    :where(h5) {
-      font-size: calc(13em / 15);
-      line-height: calc(18 / 13);
-      font-weight: 500;
-      letter-spacing: -0.006em;
-      color: var(--color-muted-foreground);
-      margin-block-start: calc(var(--typeset-flow) * 15 / 13);
-    }
-    :where(h6) {
-      font-size: calc(11em / 15);
-      line-height: calc(14 / 11);
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--color-muted-foreground);
-      margin-block-start: calc(var(--typeset-flow) * 15 / 11);
+    :where(h4, h5, h6) {
+      @apply text-sm text-foreground-secondary;
     }
 
-    :where(h1 + *, h2 + *, h3 + *, h4 + *, h5 + *, h6 + *) {
-      margin-block-start: 1em;
+    :where(p, ul, ol) {
+      @apply mt-3;
+    }
+    :where(pre, blockquote) {
+      @apply my-5;
+    }
+    :where(hr) {
+      @apply my-6;
+    }
+    :where(h1 + *, h2 + *) {
+      @apply mt-3;
+    }
+    :where(h3 + *, h4 + *, h5 + *, h6 + *) {
+      @apply mt-1.5;
     }
 
     :where(a) {
-      font-weight: 500;
-      text-decoration-line: underline;
-      text-decoration-color: color-mix(in oklab, currentColor 30%, transparent);
-      cursor: pointer;
+      @apply rounded-xs text-info underline-offset-2 hover:underline focus-visible:outline-1 focus-visible:outline-offset-2;
     }
-    :where(a:hover) {
-      text-decoration-color: currentColor;
-    }
-    :where(a:focus-visible) {
-      outline: 2px solid var(--color-ring);
-      outline-offset: 2px;
-      border-radius: 0.125em;
-    }
-    :where(:is(h1, h2, h3, h4, h5, h6) a) {
-      font-weight: inherit;
-    }
-
     :where(strong, b) {
-      font-weight: 600;
+      @apply font-semibold;
     }
 
     :where(ul) {
@@ -85,72 +43,38 @@
     :where(ol) {
       list-style-type: decimal;
     }
-    :where(ul ul) {
-      list-style-type: circle;
-    }
-    :where(ul ul ul) {
-      list-style-type: square;
-    }
     :where(ul, ol) {
-      margin-block-start: var(--typeset-flow);
-      padding-inline-start: 1.5em;
+      @apply pl-6;
     }
-    :where(li) {
-      margin-block-start: 0.5em;
-      padding-inline-start: 0.4em;
-    }
-    :where(li:not(ul > li, ol > li)) {
-      margin-inline-start: 1.5em;
-    }
-    :where(li > p, li > ul, li > ol) {
-      margin-block-start: 0.5em;
+    :where(li + li, li > *) {
+      @apply mt-1.5;
     }
     :where(li)::marker {
-      color: var(--color-muted-foreground);
+      @apply text-muted-foreground;
     }
 
+    :where(code) {
+      @apply font-mono;
+    }
     :where(code:not(pre code)) {
-      background-color: var(--color-muted);
-      font-size: 0.85em;
-      border-radius: var(--radius-sm);
-      padding: 0.125em 0.3em;
+      @apply rounded-xs bg-secondary px-0.5 text-sm;
     }
-
     :where(pre) {
-      background-color: var(--color-muted);
-      font-size: calc(13em / 15);
-      line-height: calc(20 / 13);
+      @apply overflow-x-auto rounded-lg border border-input bg-editor px-3 py-2.5 font-mono text-sm leading-5;
       tab-size: 2;
-      border-radius: var(--radius-lg);
-      padding: 0.75em 1em;
-      overflow-x: auto;
-      margin-block-start: calc(var(--typeset-flow) * 15 / 13);
     }
 
     :where(blockquote) {
-      border-inline-start: 2px solid var(--color-border);
-      padding-inline-start: 1em;
-      margin-block-start: var(--typeset-flow);
-    }
-
-    :where(hr) {
-      margin-block-start: calc(var(--typeset-flow) * 2.4);
-    }
-    :where(hr + h1, hr + h2, hr + h3, hr + h4) {
-      margin-block-start: var(--typeset-flow);
-    }
-
-    :where(li > blockquote) {
-      margin-block-start: 0.5em;
-    }
-    :where(li > pre) {
-      margin-block-start: calc(0.5em * 15 / 13);
+      @apply border-l-2 border-input pl-3 text-foreground-secondary;
     }
 
     > :where(:first-child),
     > :where(:first-child) > :where(:first-child),
     :where(li > :first-child, blockquote > :first-child) {
-      margin-block-start: 0;
+      margin-top: 0;
+    }
+    > :where(:last-child) {
+      margin-bottom: 0;
     }
   }
 }

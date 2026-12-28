@@ -1,10 +1,10 @@
 <script lang="ts">
   import { parsePatchFiles } from '@pierre/diffs'
   import type { CodeViewDiffItem } from '@pierre/diffs'
-  import IconArrowsMoveVertical from '@tabler/icons-svelte/icons/arrows-move-vertical'
-  import IconExternalLink from '@tabler/icons-svelte/icons/external-link'
-  import IconFold from '@tabler/icons-svelte/icons/fold'
-  import IconX from '@tabler/icons-svelte/icons/x'
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
+  import FoldVerticalIcon from '@lucide/svelte/icons/fold-vertical'
+  import UnfoldVerticalIcon from '@lucide/svelte/icons/unfold-vertical'
+  import XIcon from '@lucide/svelte/icons/x'
   import { mount, unmount } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { failure } from '$client/failure'
@@ -180,17 +180,19 @@
 </script>
 
 <section class={['flex size-full flex-col transition-opacity', !visible && 'opacity-0']}>
-  <header class="flex h-12 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5">
+  <header class="flex h-11 shrink-0 items-center justify-between gap-3 border-b pr-3 pl-5">
     <div class="flex min-w-0 items-center gap-3">
-      <span class="font-mono text-xs select-text">{shown.hash}</span>
+      <span class="font-mono text-sm select-text">{shown.hash}</span>
       {#if detail?.reply.status === 'shown'}
         {@const { additions, deletions } = changesOf(
           items.flatMap(({ fileDiff }) => fileDiff.hunks)
         )}
-        <span class="truncate text-muted-foreground">{plural(items.length, 'file', 'files')}</span>
-        <span class="flex gap-2 font-mono text-xs">
-          <span class="text-added">+{additions}</span>
-          <span class="text-removed">-{deletions}</span>
+        <span class="truncate text-sm text-muted-foreground"
+          >{plural(items.length, 'file', 'files')}</span
+        >
+        <span class="flex gap-2 text-sm tabular-nums">
+          <span class="text-success">+{additions}</span>
+          <span class="text-destructive">-{deletions}</span>
         </span>
       {/if}
     </div>
@@ -199,7 +201,7 @@
         {#if items.length > 0}
           <ToolbarButton
             label={allCollapsed ? 'Expand all files' : 'Collapse all files'}
-            icon={allCollapsed ? IconArrowsMoveVertical : IconFold}
+            icon={allCollapsed ? UnfoldVerticalIcon : FoldVerticalIcon}
             onclick={toggleAll}
           />
         {/if}
@@ -207,11 +209,11 @@
           {@const url = detail.commit.url}
           <ToolbarButton
             label="Open in upstream"
-            icon={IconExternalLink}
+            icon={ExternalLinkIcon}
             onclick={() => window.open(url)}
           />
         {/if}
-        <ToolbarButton label="Close" icon={IconX} onclick={onclose} />
+        <ToolbarButton label="Close" icon={XIcon} onclick={onclose} />
       </Toolbar>
     </div>
   </header>
@@ -221,12 +223,12 @@
     class="mb-2 flex-1 overflow-y-auto pr-scrollbar select-text"
     {@attach verticalScrollbar}
   >
-    <div bind:this={summary} class="flex flex-col gap-2 py-5 pr-2 pl-5 wrap-anywhere">
-      <h2 class="text-lg font-semibold">{shown.subject}</h2>
+    <div bind:this={summary} class="flex flex-col gap-2 py-4 pr-2 pl-5 wrap-anywhere">
+      <h2 class="text-lg font-medium">{shown.subject}</h2>
       {#if detail?.reply.status === 'shown' && detail.reply.body}
         <p class="whitespace-pre-wrap text-foreground-secondary">{detail.reply.body}</p>
       {/if}
-      <p class="flex gap-2 pt-1 text-xs">
+      <p class="flex gap-2 text-sm">
         <span class="text-foreground-secondary">{shown.author}</span>
         <span class="text-muted-foreground">committed {ago(shown.date)}</span>
       </p>

@@ -13,8 +13,7 @@
 <p
 	bind:this={ref}
 	data-slot="item-description"
-	class={cn(
-		"text-muted-foreground text-left text-xs line-clamp-2 font-normal [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+	class={cn("line-clamp-2 text-left text-sm text-muted-foreground",
 		className
 	)}
 	{...restProps}

@@ -1,30 +1,3 @@
-<script lang="ts" module>
-	import { tv, type VariantProps } from "tailwind-variants";
-
-	export const itemVariants = tv({
-		base: "rounded-lg border text-sm aria-pressed:bg-selected group/item flex w-full flex-wrap items-center transition-colors duration-100 outline-none ring-inset focus-visible:ring-1 focus-visible:ring-ring",
-		variants: {
-			variant: {
-				default: "border-transparent",
-				outline: "border-border",
-				muted: "bg-muted/50 border-transparent",
-			},
-			size: {
-				default: "gap-2.5 px-3 py-2.5",
-				sm: "gap-2.5 px-3 py-2.5",
-				xs: "gap-2.5 px-2 py-2 in-data-[slot=dropdown-menu-content]:p-0",
-			},
-		},
-		defaultVariants: {
-			variant: "default",
-			size: "default",
-		},
-	});
-
-	export type ItemSize = VariantProps<typeof itemVariants>["size"];
-	export type ItemVariant = VariantProps<typeof itemVariants>["variant"];
-</script>
-
 <script lang="ts">
 	import { cn, type WithElementRef } from "$primitives/utils.js";
 	import type { Snippet } from "svelte";
@@ -34,21 +7,19 @@
 		ref = $bindable(null),
 		class: className,
 		child,
-		variant,
-		size,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		child?: Snippet<[{ props: Record<string, unknown> }]>;
-		variant?: ItemVariant;
-		size?: ItemSize;
 	} = $props();
 
 	const mergedProps = $derived({
-		class: cn(itemVariants({ variant, size }), className),
+		class: cn(
+			"relative isolate flex min-h-14 w-full items-center gap-3 px-3 py-2 outline-none before:absolute before:inset-1 before:-z-10 before:rounded-xl before:ring-ring before:transition-colors before:duration-100 before:ring-inset",
+			"[button]:hover:before:bg-hover [button]:focus-visible:before:ring-1 [button]:active:before:bg-accent [button]:aria-pressed:before:bg-accent",
+			"has-[.stretched]:hover:before:bg-hover has-[.stretched:active]:before:bg-accent",
+			className
+		),
 		"data-slot": "item",
-		"data-fluid-hover-item": "",
-		"data-variant": variant,
-		"data-size": size,
 		...restProps,
 	});
 </script>

@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="item-title"
-	class={cn("gap-2 text-sm underline-offset-4 line-clamp-1 flex w-fit max-w-full items-center", className)}
+	class={cn("flex w-full items-center gap-1 font-medium", className)}
 	{...restProps}
 >
 	{@render children?.()}

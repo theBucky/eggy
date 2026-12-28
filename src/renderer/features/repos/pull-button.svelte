@@ -8,8 +8,9 @@
 </script>
 
 <script lang="ts">
+  import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
-  import type { ButtonVariant } from '$primitives/ui/button'
+  import type { ButtonSize, ButtonVariant } from '$primitives/ui/button'
   import { pendingPull } from './repos.svelte'
   import type { Entry, Repos } from './repos.svelte'
 
@@ -17,20 +18,32 @@
     repos,
     entry,
     command,
-    variant
-  }: { repos: Repos; entry: Entry; command: PullCommand; variant?: ButtonVariant } = $props()
+    variant = 'secondary',
+    size
+  }: {
+    repos: Repos
+    entry: Entry
+    command: PullCommand
+    variant?: ButtonVariant
+    size?: ButtonSize
+  } = $props()
+
+  const { idle, running } = $derived(labels[command])
+
+  const current = $derived.by(() => {
+    if (pendingPull(entry) !== command) {
+      return idle
+    }
+
+    return entry.task?.status === 'queued' ? 'Queued' : running
+  })
 </script>
 
 <Button
   {variant}
+  {size}
   disabled={!repos.canUpgrade(entry)}
   onclick={() => repos.upgrade([entry], command)}
 >
-  {#if pendingPull(entry) !== command}
-    {labels[command].idle}
-  {:else if entry.task?.status === 'queued'}
-    Queued
-  {:else}
-    {labels[command].running}
-  {/if}
+  <SteadyLabel labels={[idle, 'Queued', running]} {current} />
 </Button>

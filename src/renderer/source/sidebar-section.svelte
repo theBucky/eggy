@@ -1,12 +1,12 @@
 <script lang="ts">
-  import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right'
-  import IconCloudDownload from '@tabler/icons-svelte/icons/cloud-download'
-  import IconRefresh from '@tabler/icons-svelte/icons/refresh'
+  import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
+  import DownloadIcon from '@lucide/svelte/icons/download'
+  import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
   import type { Snippet } from 'svelte'
   import ToolbarButton from '$primitives/toolbar-button.svelte'
   import Toolbar from '$primitives/toolbar.svelte'
   import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '$primitives/ui/collapsible'
-  import { SidebarGroup, SidebarGroupLabel } from '$primitives/ui/sidebar'
+  import { SidebarGroupLabel } from '$primitives/ui/sidebar'
   import { cn } from '$primitives/utils'
   import type { Source } from './source.svelte'
 
@@ -29,15 +29,15 @@
 
 <Collapsible bind:open>
   {#snippet child({ props })}
-    <SidebarGroup {...props}>
-      <div class="flex items-center gap-1">
+    <div {...props}>
+      <div class="flex items-center gap-1 pr-2">
         <SidebarGroupLabel class="flex-1">
           {#snippet child({ props })}
             <CollapsibleTrigger {...props}>
               {label}
-              <IconChevronRight
+              <ChevronRightIcon
                 class={cn(
-                  'transition-transform duration-collapsible ease-out-expo',
+                  'transition-[rotate] duration-200 ease-sharp icon-tertiary',
                   open && 'rotate-90'
                 )}
               />
@@ -47,14 +47,16 @@
         <Toolbar>
           <ToolbarButton
             label={checkLabel}
-            icon={IconRefresh}
+            icon={RefreshCwIcon}
+            size="icon-sm"
             busy={source.checking}
             disabled={source.busy}
             onclick={() => source.refresh()}
           />
           <ToolbarButton
             label="{upgradeVerb} {source.upgradable.length} outdated"
-            icon={IconCloudDownload}
+            icon={DownloadIcon}
+            size="icon-sm"
             busy={source.bulk === 'running'}
             disabled={source.bulk !== 'ready'}
             onclick={() => source.upgradeOutdated()}
@@ -62,10 +64,10 @@
         </Toolbar>
       </div>
       <CollapsibleContent hiddenUntilFound>
-        <div class="pt-1">
+        <div class="pt-0.5">
           {@render children()}
         </div>
       </CollapsibleContent>
-    </SidebarGroup>
+    </div>
   {/snippet}
 </Collapsible>

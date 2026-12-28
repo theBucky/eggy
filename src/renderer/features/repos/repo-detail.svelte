@@ -1,6 +1,6 @@
 <script lang="ts">
-  import IconChevronDown from '@tabler/icons-svelte/icons/chevron-down'
-  import IconChevronUp from '@tabler/icons-svelte/icons/chevron-up'
+  import ChevronDownIcon from '@lucide/svelte/icons/chevron-down'
+  import ChevronUpIcon from '@lucide/svelte/icons/chevron-up'
   import type { Commit } from '$client/mygo'
   import { nameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
@@ -15,7 +15,7 @@
   import type { StatusBadge } from '$source/status'
   import CommitDiff from './commit-diff.svelte'
   import PullButton from './pull-button.svelte'
-  import { diverged, offsetsOf } from './repos.svelte'
+  import { behind, diverged, offsetsOf } from './repos.svelte'
   import type { Entry, Repos } from './repos.svelte'
   import SidePane from './side-pane.svelte'
 
@@ -54,27 +54,33 @@
 <SidePane item={selected}>
   <Page title={nameOf(repo.path)}>
     {#snippet subtitle()}
-      <p class="truncate font-mono text-xs text-muted-foreground select-text">{tilde(repo.path)}</p>
+      <p class="truncate text-foreground-secondary select-text">{tilde(repo.path)}</p>
     {/snippet}
 
     {#snippet actions()}
       {#if diverged(entry)}
-        <PullButton {repos} {entry} command="rebase" variant="destructive-secondary" />
+        <PullButton {repos} {entry} command="rebase" variant="destructive-soft" size="lg" />
       {/if}
-      <PullButton {repos} {entry} command="pull" variant="primary" />
+      <PullButton
+        {repos}
+        {entry}
+        command="pull"
+        variant={behind(entry) ? 'default' : 'secondary'}
+        size="lg"
+      />
     {/snippet}
 
     <MetaList>
       <dt>Branch</dt>
-      <dd class="truncate font-mono text-xs select-text">{repo.branch}</dd>
+      <dd class="truncate select-text">{repo.branch}</dd>
       <dt>Upstream</dt>
       <dd class="flex min-w-0 items-center gap-2">
-        <span class="truncate font-mono text-xs select-text">{repo.upstream}</span>
+        <span class="truncate select-text">{repo.upstream}</span>
         <Badge variant={badge.variant}>{badge.label}</Badge>
       </dd>
       <dt>Remote</dt>
       {#if remote.page === undefined}
-        <dd class="truncate font-mono text-xs select-text">{remote.url}</dd>
+        <dd class="truncate select-text">{remote.url}</dd>
       {:else}
         <MetaLink href={remote.page}>{remote.url}</MetaLink>
       {/if}
@@ -116,17 +122,17 @@
   >
     {aheadLabel}
     {#if showUnpushed}
-      <IconChevronUp data-icon="inline-end" />
+      <ChevronUpIcon />
     {:else}
-      <IconChevronDown data-icon="inline-end" />
+      <ChevronDownIcon />
     {/if}
   </Button>
 {/snippet}
 
 {#snippet row(commit: Commit, published: boolean)}
   {@const active = commit.hash === selected?.hash}
-  <div role="listitem" class={[!published && 'opacity-50']}>
-    <Item size="xs">
+  <div role="listitem">
+    <Item>
       {#snippet child({ props })}
         <button
           {...props}
@@ -136,14 +142,14 @@
         >
           <ItemContent>
             <ItemTitle>
-              <Badge variant="secondary">
-                <span class="font-mono">{commit.hash}</span>
-              </Badge>
-              <span class="line-clamp-1 text-left wrap-anywhere">{commit.subject}</span>
+              <span class={['truncate', !published && !active && 'text-muted-foreground']}>
+                {commit.subject}
+              </span>
             </ItemTitle>
             <ItemDescription>
-              <span class="line-clamp-1 wrap-anywhere">
-                {commit.author}, {ago(commit.date)}
+              <span class="flex gap-2">
+                <span class="shrink-0 font-mono">{commit.hash}</span>
+                <span class="truncate">{commit.author}, {ago(commit.date)}</span>
               </span>
             </ItemDescription>
           </ItemContent>

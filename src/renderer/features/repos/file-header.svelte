@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { FileDiffMetadata } from '@pierre/diffs'
-  import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right'
+  import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
   import { Collapsible, CollapsibleTrigger } from '$primitives/ui/collapsible'
   import { cn } from '$primitives/utils'
   import { changesOf, HEADER_HEIGHT } from './diff-viewer'
@@ -18,15 +18,15 @@
 <Collapsible bind:open={() => open, ontoggle}>
   <CollapsibleTrigger
     class={[
-      'flex w-full items-center justify-between gap-3 border-y pr-2 pl-5 font-mono text-xs text-muted-foreground outline-none select-none focus-visible:bg-muted',
+      'flex w-full items-center justify-between gap-3 border-y pr-2 pl-5 font-sans text-sm text-muted-foreground transition-colors duration-100 outline-none select-none hover:bg-hover focus-visible:bg-muted active:bg-accent',
       !open && 'border-b-transparent'
     ]}
     style="height: {HEADER_HEIGHT}px"
   >
     <span class="flex min-w-0 items-center gap-2">
-      <IconChevronRight
+      <ChevronRightIcon
         class={cn(
-          'size-3 shrink-0 transition-transform duration-collapsible ease-out-expo',
+          'size-3.5 shrink-0 transition-[rotate] duration-200 ease-sharp icon-tertiary',
           open && 'rotate-90'
         )}
       />
@@ -39,12 +39,12 @@
         </bdi>
       </span>
     </span>
-    <span class="flex gap-2">
+    <span class="flex gap-2 tabular-nums">
       {#if additions > 0}
-        <span class="text-added">+{additions}</span>
+        <span class="text-success">+{additions}</span>
       {/if}
       {#if deletions > 0}
-        <span class="text-removed">-{deletions}</span>
+        <span class="text-destructive">-{deletions}</span>
       {/if}
     </span>
   </CollapsibleTrigger>

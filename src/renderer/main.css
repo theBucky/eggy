@@ -1,160 +1,176 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import './assets/typeset.css';
-@import './assets/fluid-hover.css';
 @import './assets/overflow-fade.css';
 @import './assets/scrollbar.css';
 
-@font-face {
-  font-family: 'Geist Variable';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')
-    format('woff2-variations');
-}
-
-@custom-variant dark (&:is(.dark *));
-
 :root {
   color-scheme: light dark;
+
   --background: light-dark(#fcfcfc, #141414);
   --foreground: light-dark(#1c1c1c, #f5f5f5);
+  --foreground-secondary: light-dark(#1c1c1cbd, #f5f5f5bd);
+  --muted-foreground: light-dark(#1c1c1c9e, #f5f5f59e);
+  --foreground-quaternary: light-dark(#1c1c1c5c, #f5f5f55c);
   --card: light-dark(#ffffff, #1f1f1f);
-  --card-foreground: var(--foreground);
   --popover: light-dark(#ffffff, #1f1f1f);
-  --popover-foreground: var(--foreground);
-  --primary: var(--foreground);
-  --primary-foreground: light-dark(#ffffff, #141414);
+  --editor: light-dark(#ffffff, #191919);
+
+  --primary: light-dark(#1680f3, #1372da);
+  --primary-hover: light-dark(#1776de, #297fdd);
+  --primary-foreground: light-dark(#ffffff, #f5f5f5);
   --secondary: light-dark(#1c1c1c14, #f5f5f514);
-  --secondary-hover: light-dark(#1c1c1c24, #f5f5f524);
-  --secondary-foreground: var(--foreground);
-  --muted: light-dark(#1c1c1c0a, #f5f5f50a);
-  --foreground-secondary: color-mix(in srgb, var(--foreground) 74%, var(--background));
-  --muted-foreground: color-mix(in srgb, var(--foreground) 60%, var(--background));
-  --placeholder: color-mix(in srgb, var(--foreground) 36%, var(--background));
+  --secondary-hover: light-dark(#1c1c1c1f, #f5f5f524);
+  --muted: light-dark(#1c1c1c0f, #f5f5f50f);
+  --hover: light-dark(#1c1c1c0a, #f5f5f50f);
   --accent: light-dark(#1c1c1c14, #f5f5f514);
-  --accent-foreground: var(--foreground);
-  --destructive: light-dark(#cd2834, #ff6161);
-  --destructive-fill: light-dark(#cd2834, #ff616199);
-  --destructive-foreground: #ffffff;
-  --success: light-dark(#00854a, #41cb7e);
-  --warning: light-dark(#aa6300, #f69f16);
-  --info: light-dark(#0a6dd3, #71aeff);
-  --added: light-dark(#00854a, #70b489);
-  --removed: light-dark(#cd2834, #fc6b83);
-  --added-line: light-dark(#14c16f24, #3fa26633);
-  --removed-line: light-dark(#fb2b3e38, #b8004933);
+
   --border: light-dark(#1c1c1c14, #f5f5f514);
   --input: light-dark(#1c1c1c1f, #f5f5f51f);
-  --ring: light-dark(#0a6dd3, #1f87fc);
-  --scrim: light-dark(#1c1c1c33, #00000099);
-  --radius: 8px;
+  --divider: light-dark(#1c1c1c0f, #f5f5f50a);
+  --ring: light-dark(#0b6dd3, #71aeff);
+
+  --info: light-dark(#0b6dd3, #71aeff);
+  --info-soft: light-dark(#0b6dd31f, #71aeff1f);
+  --destructive: light-dark(#cd2834, #ff6161);
+  --destructive-fill: light-dark(#e72e3b, #d72d38);
+  --destructive-fill-hover: light-dark(#c82532, #fc3f48);
+  --destructive-soft: light-dark(#fb2b3e1a, #fe32411a);
+  --success: light-dark(#00854a, #41cb7e);
+  --success-soft: light-dark(#14c16f1a, #14c16f1a);
+  --warning: light-dark(#aa6300, #f69f16);
+
+  --popup-shade: light-dark(#00000009, #0000001f);
+  --dialog-shade: light-dark(#00000005, #0000000f);
+  --thumb-shade: light-dark(#00000009, #0000001f);
+  --sheen: light-dark(#ffffff0f, #ffffff03);
+  --sheen-hover: light-dark(#ffffff29, #ffffff08);
+
+  --icon-success: light-dark(#10ab61, #11b568);
+  --icon-danger: light-dark(#e72e3b, #fc3f48);
+  --icon-accent: light-dark(#1680f3, #288afc);
+
   --sidebar: light-dark(#f5f5f5, #101010);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: color-mix(in srgb, var(--sidebar-foreground) 8%, var(--sidebar));
-  --selected: color-mix(in srgb, var(--foreground) 8%, var(--background));
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
+
+  --diff-added: light-dark(#14c16f24, #14c16f14);
+  --diff-added-strong: light-dark(#14c16f38, #14c16f33);
+  --diff-removed: light-dark(#fb2b3e38, #fe324114);
+  --diff-removed-strong: light-dark(#fb2b3e57, #fe324133);
+
+  --syntax-keyword: light-dark(#8e1921, #ff9690);
+  --syntax-string: light-dark(#7547d0, #ad90ff);
+  --syntax-function: light-dark(#c14c00, #ff8750);
+  --syntax-number: light-dark(#881551, #ffaccb);
+  --syntax-property: light-dark(#054991, #accfff);
+  --syntax-tag: light-dark(#00723e, #73d697);
+  --syntax-attribute: light-dark(#3d2270, #ded6ff);
+  --syntax-regex: light-dark(#085ab2, #8fbfff);
+  --syntax-language-variable: light-dark(#ad1f2a, #ff7f7a);
+  --syntax-comment: light-dark(#1c1c1c99, #f5f5f599);
 }
 
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-sans);
-  --font-mono: 'Berkeley Mono', ui-monospace, monospace;
-  --text-xs: 12px;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  --text-*: initial;
+  --text-xs: 11px;
   --text-xs--line-height: 16px;
-  --text-xs--letter-spacing: 0em;
   --text-sm: 13px;
   --text-sm--line-height: 18px;
-  --text-sm--letter-spacing: -0.006em;
-  --text-base: 15px;
-  --text-base--line-height: 24px;
-  --text-base--letter-spacing: -0.016em;
-  --text-lg: 17px;
-  --text-lg--line-height: 21px;
-  --text-lg--letter-spacing: 0em;
-  --text-xl: 20px;
-  --text-xl--line-height: 24px;
-  --text-xl--letter-spacing: -0.023em;
-  --text-2xl: 22px;
-  --text-2xl--line-height: 28px;
-  --text-2xl--letter-spacing: -0.016em;
-  --shadow-popup:
-    0 6px 18px light-dark(rgb(0 0 0 / 0.02), transparent),
-    0 3px 9px light-dark(rgb(0 0 0 / 0.04), transparent),
-    0 3px 8px light-dark(transparent, rgb(0 0 0 / 0.12)),
-    0 2px 5px light-dark(transparent, rgb(0 0 0 / 0.12)),
-    0 1px 1px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.12));
-  --shadow-modal:
-    0 16px 32px -8px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4)),
-    0 3px 9px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.2));
+  --text-sm--letter-spacing: -0.08px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-base--letter-spacing: -0.15px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+  --text-lg--letter-spacing: -0.24px;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-foreground-quaternary: var(--foreground-quaternary);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
+  --color-editor: var(--editor);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
-  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-foreground-secondary: var(--foreground-secondary);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-placeholder: var(--placeholder);
+  --color-hover: var(--hover);
   --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-fill: var(--destructive-fill);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
-  --color-added: var(--added);
-  --color-removed: var(--removed);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-divider: var(--divider);
   --color-ring: var(--ring);
-  --color-scrim: var(--scrim);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-fill: var(--destructive-fill);
+  --color-destructive-fill-hover: var(--destructive-fill-hover);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-sheen: var(--sheen);
+  --color-sheen-hover: var(--sheen-hover);
+  --color-icon-success: var(--icon-success);
+  --color-icon-danger: var(--icon-danger);
+  --color-icon-accent: var(--icon-accent);
   --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-selected: var(--selected);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: var(--radius);
+  --radius-lg: 8px;
+  --radius-control: 10px;
   --radius-xl: 12px;
   --radius-2xl: 14px;
+  --radius-3xl: 16px;
+  --radius-4xl: 20px;
+
+  --shadow-popup:
+    inset 0 0 0 1px var(--input), 0 3px 8px var(--popup-shade), 0 2px 5px var(--popup-shade),
+    0 1px 1px var(--popup-shade);
+  --shadow-dialog: inset 0 0 0 1px var(--input), 0 0 8px 2px var(--dialog-shade);
+  --shadow-thumb: 0 1px 2px var(--thumb-shade);
+
+  --container-menu: 230px;
+  --container-sidebar: 260px;
+  --container-dialog: 440px;
+  --container-settings: 680px;
+
   --spacing-scrollbar: 12px;
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: linear(
-    0,
-    0.079 5%,
-    0.236 10%,
-    0.403 15%,
-    0.551 20%,
-    0.671 25%,
-    0.764 30%,
-    0.833 35%,
-    0.883 40%,
-    0.944 50%,
-    0.974 60%,
-    0.988 70%,
-    0.995 80%,
-    1
-  );
-  --transition-duration-collapsible: 300ms;
+
+  --ease-sharp: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-heavy: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
+/* Color stays solid and opacity sits on the svg, so crossing strokes never get darker. */
+@utility icon {
+  color: var(--foreground);
+  opacity: 66%;
+}
+
+@utility icon-tertiary {
+  color: var(--foreground);
+  opacity: 52%;
+}
+
+@utility icon-quaternary {
+  color: var(--foreground);
+  opacity: 28%;
+}
+
+/* Lets a control inside a row take clicks for the whole row. */
 @utility stretched {
-  @apply outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset;
+  @apply outline-none after:absolute after:inset-1 after:rounded-xl focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset;
 }
 
 @layer base {
@@ -162,19 +178,16 @@
   ::before,
   ::after {
     @apply border-border outline-ring;
-    corner-shape: superellipse(1.25);
+    corner-shape: superellipse(1.4);
   }
   body {
-    @apply bg-background text-sm text-foreground antialiased select-none;
+    @apply bg-background text-base text-foreground antialiased select-none;
   }
   a {
     cursor: default;
   }
-  .tabler-icon > * {
-    stroke-width: 1.75;
-  }
   :where(a[href], button, .select-text) {
-    -webkit-app-region: no-drag;
+    --app-region: no-drag;
   }
 }
 
@@ -182,32 +195,4 @@
    opening without a fade-in below the sidebar for that frame. */
 [data-bits-floating-content-wrapper]:has(> [data-slot='tooltip-content']) {
   z-index: 50 !important;
-}
-
-/* Easing to and from `auto` keeps open content sized by its rows, where bits-ui's measured height
-   goes stale once a nested folder opens. Padding here would hold collapsed content open, so the
-   rows inside carry it. */
-[data-slot='collapsible-content'] {
-  interpolate-size: allow-keywords;
-  overflow: clip;
-  overflow-clip-margin: 2px;
-  min-height: 0;
-  transition-property: opacity;
-  transition-duration: var(--transition-duration-collapsible);
-  transition-timing-function: var(--ease-out-expo);
-
-  &[data-starting-style],
-  &[data-ending-style] {
-    height: 0;
-    opacity: 0;
-  }
-
-  /* bits-ui zeroes the duration inline while measuring closing content, which would snap shut. */
-  &[data-ending-style] {
-    transition-duration: var(--transition-duration-collapsible) !important;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition-property: height, opacity;
-  }
 }

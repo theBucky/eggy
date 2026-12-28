@@ -12,10 +12,9 @@
 
 <div
 	bind:this={ref}
-	data-fluid-hover
 	role="list"
 	data-slot="item-group"
-	class={cn("gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2 before:rounded-lg group/item-group flex w-full flex-col", className)}
+	class={cn("flex w-full flex-col *:relative *:not-last:after:absolute *:not-last:after:inset-x-3 *:not-last:after:bottom-0 *:not-last:after:h-px *:not-last:after:bg-divider", className)}
 	{...restProps}
 >
 	{@render children?.()}

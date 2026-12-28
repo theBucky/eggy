@@ -4,24 +4,22 @@
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from "svelte/elements";
 
 	export const buttonVariants = tv({
-		base: "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-invalid:ring-1 aria-invalid:ring-inset aria-invalid:ring-destructive text-sm font-normal active:not-aria-[haspopup]:translate-y-px group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+		base: "inline-flex shrink-0 items-center justify-center border border-transparent bg-origin-border text-base whitespace-nowrap transition-colors duration-100 outline-none select-none focus-visible:border-ring disabled:pointer-events-none disabled:bg-muted disabled:bg-none disabled:text-foreground-quaternary [&_svg]:shrink-0",
 		variants: {
 			variant: {
-				default: "ring-1 ring-inset ring-input text-foreground-secondary hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
-				primary: "bg-primary text-primary-foreground hover:bg-primary/90",
-				secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover aria-expanded:bg-secondary-hover",
-				ghost: "text-foreground-secondary hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
-				destructive: "bg-destructive-fill text-destructive-foreground hover:bg-destructive-fill/90",
-				"destructive-secondary": "bg-destructive/10 text-destructive hover:bg-destructive/16",
-				link: "text-info underline-offset-4 hover:underline",
+				default: "bg-primary bg-linear-to-b from-sheen font-medium text-primary-foreground focus-visible:border-transparent focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid hover:bg-primary-hover hover:from-sheen-hover active:opacity-80",
+				secondary: "bg-secondary text-foreground hover:bg-secondary-hover active:opacity-80",
+				outline: "border-input text-foreground hover:bg-hover active:bg-accent aria-expanded:bg-hover disabled:border-border disabled:bg-transparent",
+				ghost: "text-foreground-secondary hover:bg-hover active:bg-accent aria-expanded:text-foreground disabled:bg-transparent [&_svg]:icon disabled:[&_svg:not([data-slot=spinner])]:icon-quaternary",
+				destructive: "bg-destructive-fill bg-linear-to-b from-sheen font-medium text-primary-foreground focus-visible:border-transparent focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid hover:bg-destructive-fill-hover hover:from-sheen-hover active:opacity-80",
+				"destructive-soft": "bg-destructive-soft text-destructive hover:bg-destructive/16 active:opacity-80",
 			},
 			size: {
-				default: "h-7 rounded-lg gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-				sm: "h-6 rounded-md gap-1 px-2 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-				lg: "h-8 rounded-lg gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
-				icon: "size-6 rounded-md",
-				"icon-sm": "size-5 rounded-md [&_svg:not([class*='size-'])]:size-3",
-				"icon-lg": "size-8 rounded-lg [&_svg:not([class*='size-'])]:size-4",
+				default: "h-7 gap-1 rounded-lg px-2 has-[>svg:last-child]:pr-1.5 [&_svg]:size-3.5",
+				lg: "h-8 gap-1.5 rounded-control px-3 has-[>svg:last-child]:pr-2 [&_svg]:size-4",
+				xl: "h-9 gap-1.5 rounded-xl px-3.5 [&_svg]:size-4",
+				icon: "size-7 rounded-lg [&_svg]:size-4",
+				"icon-sm": "size-6 rounded-md [&_svg]:size-3.5",
 			},
 		},
 		defaultVariants: {

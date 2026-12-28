@@ -28,7 +28,7 @@
     transition:
       opacity 300ms,
       visibility 300ms;
-    -webkit-app-region: no-drag;
+    --app-region: no-drag;
 
     [data-axis='x'] > & {
       left: 0;

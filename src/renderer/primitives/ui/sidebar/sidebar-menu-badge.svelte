@@ -1,3 +1,24 @@
+<script lang="ts" module>
+	import { type VariantProps, tv } from "tailwind-variants";
+
+	export const sidebarMenuBadgeVariants = tv({
+		base: "shrink-0 text-sm tabular-nums",
+		variants: {
+			variant: {
+				default: "text-muted-foreground",
+				info: "text-info",
+				success: "text-success",
+				destructive: "text-destructive",
+			},
+		},
+		defaultVariants: {
+			variant: "default",
+		},
+	});
+
+	export type SidebarMenuBadgeVariant = VariantProps<typeof sidebarMenuBadgeVariants>["variant"];
+</script>
+
 <script lang="ts">
 	import { cn, type WithElementRef } from "$primitives/utils.js";
 	import type { HTMLAttributes } from "svelte/elements";
@@ -5,20 +26,19 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		variant = "default",
 		children,
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLElement>> = $props();
+	}: WithElementRef<HTMLAttributes<HTMLSpanElement>> & {
+		variant?: SidebarMenuBadgeVariant;
+	} = $props();
 </script>
 
-<div
+<span
 	bind:this={ref}
 	data-slot="sidebar-menu-badge"
-	data-sidebar="menu-badge"
-	class={cn(
-		"text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground pointer-events-none absolute right-1 flex h-5 min-w-5 rounded-[calc(var(--radius-sm)_-_2px)] px-1 text-xs font-medium peer-data-[size=default]/menu-button:top-1.5 peer-data-[size=lg]/menu-button:top-2.5 peer-data-[size=sm]/menu-button:top-1 flex items-center justify-center tabular-nums select-none group-data-[collapsible=icon]:hidden",
-		className
-	)}
+	class={cn(sidebarMenuBadgeVariants({ variant }), className)}
 	{...restProps}
 >
 	{@render children?.()}
-</div>
+</span>

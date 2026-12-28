@@ -1,13 +1,13 @@
 <script lang="ts">
-  import IconAlertCircle from '@tabler/icons-svelte/icons/alert-circle'
+  import CircleAlertIcon from '@lucide/svelte/icons/circle-alert'
   import { Alert, AlertDescription, AlertTitle } from './ui/alert'
 
   let { title, message }: { title: string; message: string } = $props()
 </script>
 
-<div class="mt-8">
+<div class="mt-8 shrink-0">
   <Alert variant="destructive">
-    <IconAlertCircle />
+    <CircleAlertIcon />
     <AlertTitle>{title}</AlertTitle>
     <AlertDescription>
       <p class="wrap-anywhere whitespace-pre-wrap select-text">{message}</p>

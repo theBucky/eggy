@@ -13,7 +13,7 @@
 <div
 	bind:this={ref}
 	data-slot="field-content"
-	class={cn("gap-0.5 group/field-content flex flex-1 flex-col", className)}
+	class={cn("flex min-w-0 flex-1 flex-col gap-0.5", className)}
 	{...restProps}
 >
 	{@render children?.()}

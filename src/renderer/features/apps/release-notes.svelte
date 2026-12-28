@@ -42,7 +42,7 @@
 </script>
 
 <script lang="ts">
-  import IconExternalLink from '@tabler/icons-svelte/icons/external-link'
+  import ExternalLinkIcon from '@lucide/svelte/icons/external-link'
   import type { Notes } from '$client/mygo'
   import { horizontalScrollbar } from '$primitives/scrollbar'
   import { Button } from '$primitives/ui/button'
@@ -60,18 +60,20 @@
   }
 </script>
 
-{#if notes.format === 'link'}
-  <Button href={notes.content} target="_blank">
-    Open release notes
-    <IconExternalLink data-icon="inline-end" />
-  </Button>
-{:else if notes.format === 'plain-text'}
-  <p class="typeset text-base whitespace-pre-wrap select-text">{notes.content}</p>
-{:else}
-  {@const html = render(notes.format, notes.content)}
-  {#key html}
-    <div class="typeset text-base select-text" {@attach codeScrollbars}>
-      {@html html}
-    </div>
-  {/key}
-{/if}
+<div class="px-3 py-1">
+  {#if notes.format === 'link'}
+    <Button variant="secondary" href={notes.content} target="_blank">
+      Open release notes
+      <ExternalLinkIcon class="icon" />
+    </Button>
+  {:else if notes.format === 'plain-text'}
+    <p class="typeset whitespace-pre-wrap select-text">{notes.content}</p>
+  {:else}
+    {@const html = render(notes.format, notes.content)}
+    {#key html}
+      <div class="typeset select-text" {@attach codeScrollbars}>
+        {@html html}
+      </div>
+    {/key}
+  {/if}
+</div>

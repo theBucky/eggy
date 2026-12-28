@@ -9,7 +9,6 @@
     ItemContent,
     ItemDescription,
     ItemMedia,
-    ItemSeparator,
     ItemTitle
   } from '$primitives/ui/item'
   import StandingNote from '$source/standing-note.svelte'
@@ -32,8 +31,7 @@
 </script>
 
 <ListCard title="Applications">
-  {#each rows as entry, index (entry.id)}
-    {#if index > 0}<ItemSeparator decorative />{/if}
+  {#each rows as entry (entry.id)}
     {@render row(entry)}
   {:else}
     <StandingNote source={apps} empty="No applications." />
@@ -44,8 +42,8 @@
   {@const { app } = entry}
   {@const release = releaseOf(entry)}
   {@const failed = failureOf(entry)}
-  <Item size="xs" role="listitem">
-    <ItemMedia variant="image"><img src={app.icon} alt="" /></ItemMedia>
+  <Item role="listitem">
+    <ItemMedia><img src={app.icon} alt="" /></ItemMedia>
     <ItemContent>
       <ItemTitle>
         <button type="button" class="stretched truncate" onclick={() => onselect(entry.id)}>
@@ -56,12 +54,12 @@
         {#if failed}
           <FailureText message={failed.message} />
         {:else if release}
-          <span class="font-mono">{metaOf(app, release)}</span>
+          {metaOf(app, release)}
         {/if}
       </ItemDescription>
     </ItemContent>
     {#if release}
-      <ItemActions class="relative"><UpgradeButton {apps} {entry} /></ItemActions>
+      <ItemActions><UpgradeButton {apps} {entry} /></ItemActions>
     {/if}
   </Item>
 {/snippet}

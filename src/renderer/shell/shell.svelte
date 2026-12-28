@@ -1,7 +1,7 @@
 <script lang="ts">
-  import IconGauge from '@tabler/icons-svelte/icons/gauge'
-  import IconHome from '@tabler/icons-svelte/icons/home'
-  import IconSettings from '@tabler/icons-svelte/icons/settings'
+  import GaugeIcon from '@lucide/svelte/icons/gauge'
+  import HouseIcon from '@lucide/svelte/icons/house'
+  import SettingsIcon from '@lucide/svelte/icons/settings'
   import type { Snippet } from 'svelte'
   import { events } from '$client/mygo'
   import AppDetail from '$features/apps/app-detail.svelte'
@@ -18,11 +18,12 @@
     SidebarContent,
     SidebarInset,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
-    SidebarMenuItem,
-    SidebarProvider
+    SidebarMenuItem
   } from '$primitives/ui/sidebar'
   import { Spinner } from '$primitives/ui/spinner'
+  import { TooltipProvider } from '$primitives/ui/tooltip'
   import Home from './home.svelte'
   import { Preferences } from './preferences.svelte'
   import Settings from './settings.svelte'
@@ -56,64 +57,66 @@
   })
 </script>
 
-<div class="fixed inset-x-0 top-0 h-10 [--app-region:drag]"></div>
+<div class="fixed inset-x-0 top-0 h-11 [--app-region:drag]"></div>
 
-<SidebarProvider style="--sidebar-width: 18rem">
-  <Sidebar variant="inset">
-    <div class="px-1 pt-12 pb-2">
-      <SidebarMenu>
-        {@render nav('home', IconHome, 'Home', outdated)}
-        {@render nav('optimize', IconGauge, 'Optimize', optimizing)}
-      </SidebarMenu>
-    </div>
+<TooltipProvider>
+  <div class="flex h-screen">
+    <Sidebar>
+      <div class="mt-11 p-2">
+        <SidebarMenu>
+          {@render nav('home', HouseIcon, 'Home', outdated)}
+          {@render nav('optimize', GaugeIcon, 'Optimize', optimizing)}
+        </SidebarMenu>
+      </div>
 
-    <SidebarContent class="overflow-fade-y">
-      <AppGroup {apps} selected={app?.id} onselect={(id) => (view = { page: 'app', id })} />
-      {#if packages.installed}
-        <PackageGroup
-          {packages}
-          selected={pkg?.id}
-          onselect={(id) => (view = { page: 'package', id })}
-        />
+      <SidebarContent>
+        <AppGroup {apps} selected={app?.id} onselect={(id) => (view = { page: 'app', id })} />
+        {#if packages.installed}
+          <PackageGroup
+            {packages}
+            selected={pkg?.id}
+            onselect={(id) => (view = { page: 'package', id })}
+          />
+        {/if}
+        <RepoGroup {repos} selected={repo?.id} onselect={(id) => (view = { page: 'repo', id })} />
+      </SidebarContent>
+
+      <div class="p-2">
+        <SidebarMenu>
+          {@render nav('settings', SettingsIcon, 'Settings')}
+        </SidebarMenu>
+      </div>
+    </Sidebar>
+
+    <SidebarInset>
+      {#if page === 'settings'}
+        <Settings {repos} {preferences} />
+      {:else if page === 'optimize'}
+        <Optimize {optimizer} />
+      {:else if repo}
+        {#key repo.id}
+          <RepoDetail {repos} entry={repo} />
+        {/key}
+      {:else if app}
+        {#key app.id}
+          <AppDetail {apps} entry={app} />
+        {/key}
+      {:else if pkg}
+        {#key pkg.id}
+          <PackageDetail {packages} entry={pkg} />
+        {/key}
+      {:else}
+        <Home {sources} onselect={(detail) => (view = detail)} />
       {/if}
-      <RepoGroup {repos} selected={repo?.id} onselect={(id) => (view = { page: 'repo', id })} />
-    </SidebarContent>
-
-    <div class="px-1 py-2">
-      <SidebarMenu>
-        {@render nav('settings', IconSettings, 'Settings')}
-      </SidebarMenu>
-    </div>
-  </Sidebar>
-
-  <SidebarInset>
-    {#if page === 'settings'}
-      <Settings {repos} {preferences} />
-    {:else if page === 'optimize'}
-      <Optimize {optimizer} />
-    {:else if repo}
-      {#key repo.id}
-        <RepoDetail {repos} entry={repo} />
-      {/key}
-    {:else if app}
-      {#key app.id}
-        <AppDetail {apps} entry={app} />
-      {/key}
-    {:else if pkg}
-      {#key pkg.id}
-        <PackageDetail {packages} entry={pkg} />
-      {/key}
-    {:else}
-      <Home {sources} onselect={(detail) => (view = detail)} />
-    {/if}
-  </SidebarInset>
-</SidebarProvider>
+    </SidebarInset>
+  </div>
+</TooltipProvider>
 
 <QuitDialog prompt={apps.prompt} />
 
 {#snippet nav(
   target: Exclude<View['page'], Detail['page']>,
-  Icon: typeof IconHome,
+  Icon: typeof HouseIcon,
   label: string,
   trailing?: Snippet
 )}
@@ -128,12 +131,12 @@
 
 {#snippet outdated()}
   {#if sources.outdated > 0}
-    <span class="font-mono text-xs text-info">{sources.outdated}</span>
+    <SidebarMenuBadge variant="info">{sources.outdated}</SidebarMenuBadge>
   {/if}
 {/snippet}
 
 {#snippet optimizing()}
   {#if optimizer.running}
-    <Spinner />
+    <span class="flex size-6 shrink-0 items-center justify-center"><Spinner /></span>
   {/if}
 {/snippet}

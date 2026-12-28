@@ -1,10 +1,15 @@
 <script lang="ts">
-  import IconFolder from '@tabler/icons-svelte/icons/folder'
-  import IconFolderOpen from '@tabler/icons-svelte/icons/folder-open'
+  import FolderIcon from '@lucide/svelte/icons/folder'
+  import FolderOpenIcon from '@lucide/svelte/icons/folder-open'
   import { SvelteSet } from 'svelte/reactivity'
   import { nameOf } from '$client/paths'
   import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '$primitives/ui/collapsible'
-  import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '$primitives/ui/sidebar'
+  import {
+    SidebarMenu,
+    SidebarMenuBadge,
+    SidebarMenuButton,
+    SidebarMenuItem
+  } from '$primitives/ui/sidebar'
   import SidebarSection from '$source/sidebar-section.svelte'
   import StatusDot from '$source/status-dot.svelte'
   import { behind } from './repos.svelte'
@@ -42,22 +47,22 @@
               {#snippet child({ props })}
                 <SidebarMenuButton {...props}>
                   {#if open}
-                    <IconFolderOpen />
+                    <FolderOpenIcon />
                   {:else}
-                    <IconFolder />
+                    <FolderIcon />
                   {/if}
                   <span class="flex-1 truncate-fade">{label}</span>
                   {#if !open}
                     {@const outdated = entries.filter(behind).length}
                     {#if outdated > 0}
-                      <span class="text-xs">{outdated} outdated</span>
+                      <SidebarMenuBadge>{outdated} outdated</SidebarMenuBadge>
                     {/if}
                   {/if}
                 </SidebarMenuButton>
               {/snippet}
             </CollapsibleTrigger>
             <CollapsibleContent hiddenUntilFound>
-              <SidebarMenu class="pt-1 pb-3">
+              <SidebarMenu class="pt-0.5 pb-2">
                 {#each entries as entry (entry.id)}
                   {@const status = repos.statusOf(entry)}
                   <SidebarMenuItem>
@@ -68,15 +73,13 @@
                       <StatusDot {status} />
                       <span class="flex-1 truncate-fade">{nameOf(entry.repo.path)}</span>
                       {#if status === 'failed'}
-                        <span class="text-xs text-destructive">failed</span>
+                        <SidebarMenuBadge variant="destructive">failed</SidebarMenuBadge>
                       {:else if status === 'outdated'}
-                        <span class="font-mono text-xs text-info">
+                        <SidebarMenuBadge variant="info">
                           ↓{entry.repo.tracking.sync?.behind}
-                        </span>
+                        </SidebarMenuBadge>
                       {:else if entry.task?.status === 'pulled' && entry.task.added > 0}
-                        <span class="font-mono text-xs text-success">
-                          +{entry.task.added}
-                        </span>
+                        <SidebarMenuBadge variant="success">+{entry.task.added}</SidebarMenuBadge>
                       {/if}
                     </SidebarMenuButton>
                   </SidebarMenuItem>

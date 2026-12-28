@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { Attachment } from 'svelte/attachments'
   import { verticalScrollbar } from './scrollbar'
+  import { Card } from './ui/card'
 
   let {
     title,
@@ -16,18 +17,14 @@
   } = $props()
 </script>
 
-<section class="mt-8 flex min-h-0 flex-col">
-  <div class="flex h-9 shrink-0 items-center justify-between gap-4 border-b">
-    <h2 class="truncate text-lg font-semibold">{title}</h2>
-    {#if actions}
-      <div class="flex gap-2 pr-2">{@render actions()}</div>
-    {/if}
+<section class="mt-8 flex min-h-40 flex-col gap-3">
+  <div class="flex h-4.5 shrink-0 items-center justify-between gap-4 pl-2">
+    <h2 class="truncate text-sm text-foreground-secondary">{title}</h2>
+    {@render actions?.()}
   </div>
-  <div
-    class="-mx-scrollbar my-2 overflow-fade-y overflow-y-auto px-scrollbar py-1"
-    {@attach verticalScrollbar}
-    {...attachments}
-  >
-    {@render children()}
-  </div>
+  <Card>
+    <div class="my-2 overflow-y-auto overflow-fade-y" {@attach verticalScrollbar} {...attachments}>
+      {@render children()}
+    </div>
+  </Card>
 </section>

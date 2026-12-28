@@ -5,7 +5,7 @@
   let { children }: { children: Snippet } = $props()
 </script>
 
-<Item size="xs" role="listitem">
+<Item role="listitem">
   <ItemContent>
     <ItemDescription>
       {@render children()}

@@ -13,7 +13,7 @@
   },
   "typescript": { "config": "tsconfig.web.json" },
   "style": "mira",
-  "iconLibrary": "tabler",
+  "iconLibrary": "lucide",
   "menuColor": "default-translucent",
   "menuAccent": "subtle"
 }

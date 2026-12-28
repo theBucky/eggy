@@ -23,7 +23,7 @@
       <SidebarMenuItem>
         <SidebarMenuButton isActive={entry.id === selected} onclick={() => onselect(entry.id)}>
           <StatusDot status={apps.statusOf(entry)} />
-          <img src={app.icon} alt="" class="size-4 shrink-0" />
+          <img src={app.icon} alt="" class="size-5 shrink-0" />
           <span class="flex-1 truncate-fade">{app.name}</span>
         </SidebarMenuButton>
       </SidebarMenuItem>

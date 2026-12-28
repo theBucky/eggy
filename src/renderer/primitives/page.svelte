@@ -18,22 +18,22 @@
 </script>
 
 <div
-  class="overflow-fade-y absolute inset-0 my-2 flex flex-col overflow-y-auto px-8 py-6"
+  class="absolute inset-0 my-2 flex flex-col overflow-y-auto px-6 pt-8 pb-6 overflow-fade-y *:mx-auto *:w-full *:max-w-settings"
   {@attach verticalScrollbar}
 >
-  <div class="flex items-start justify-between gap-4">
-    <div class="flex min-w-0 items-center gap-3">
-      {#if icon}
-        <img src={icon} alt="" class="size-12 shrink-0" />
-      {/if}
-      <div class="flex min-w-0 flex-col gap-1">
-        <h1 class="truncate text-2xl font-semibold">{title}</h1>
-        {@render subtitle?.()}
-      </div>
-    </div>
-    {#if actions}
-      <div class="flex gap-2">{@render actions()}</div>
+  <div class="flex shrink-0 items-center gap-3 pl-2">
+    {#if icon}
+      <img src={icon} alt="" class="-ml-1 size-10 shrink-0" />
     {/if}
+    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div class="flex h-8 items-center justify-between gap-4">
+        <h1 class="truncate text-lg font-medium">{title}</h1>
+        {#if actions}
+          <div class="flex shrink-0 gap-2">{@render actions()}</div>
+        {/if}
+      </div>
+      {@render subtitle?.()}
+    </div>
   </div>
 
   {@render children()}

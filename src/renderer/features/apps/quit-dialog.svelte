@@ -24,21 +24,21 @@
   }}
 >
   <AlertDialogContent>
-    <div class="flex flex-wrap gap-2">
-      {#each prompt.apps as app (app.path)}
-        <img src={app.icon} alt="" class="size-10" />
-      {/each}
-    </div>
     <AlertDialogHeader>
       <AlertDialogTitle>
         {prompt.apps.length === 1
           ? `${names} is running`
           : `${prompt.apps.length} apps are running`}
       </AlertDialogTitle>
-      <AlertDialogDescription>
-        Upgrading force quits and reopens {names}, and unsaved changes are lost.
-      </AlertDialogDescription>
     </AlertDialogHeader>
+    <div class="flex flex-wrap gap-2 px-4 pb-3">
+      {#each prompt.apps as app (app.path)}
+        <img src={app.icon} alt="" class="size-8" />
+      {/each}
+    </div>
+    <AlertDialogDescription>
+      Upgrading force quits and reopens {names}, and unsaved changes are lost.
+    </AlertDialogDescription>
     <AlertDialogFooter>
       <AlertDialogCancel>Cancel</AlertDialogCancel>
       <AlertDialogAction variant="destructive" onclick={() => prompt.answer(true)}>
