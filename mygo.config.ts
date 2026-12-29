@@ -1,9 +1,10 @@
 import { defineConfig } from 'mygo-cli'
+import pkg from './package.json' with { type: 'json' }
 
 export default defineConfig({
-  name: 'eggy',
+  name: pkg.name,
   identifier: 'com.revolt.eggy',
-  version: '1.0.0',
+  version: pkg.version,
   devUrl: 'http://localhost:5173',
   devCommand: 'pnpm dev:web',
   buildCommand: 'pnpm build:web',
