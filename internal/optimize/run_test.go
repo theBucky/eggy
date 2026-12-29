@@ -1,7 +1,6 @@
 package optimize
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -49,7 +48,7 @@ func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
 
 	var updates []Update
 
-	err := run(context.Background(), []Optimization{SavedStates, Preferences, SharedFileLists}, func(update Update) {
+	err := run(t.Context(), []Optimization{SavedStates, Preferences, SharedFileLists}, func(update Update) {
 		updates = append(updates, update)
 	})
 	if err != nil {
@@ -92,7 +91,7 @@ func TestLaunchAgentsReportsMissingPrograms(t *testing.T) {
 		write(t, filepath.Join(home, "Library/LaunchAgents", name+".plist"), `<plist version="1.0"><dict>`+keys+`</dict></plist>`, 0o644)
 	}
 
-	outcome, err := launchAgents(context.Background())
+	outcome, err := launchAgents(t.Context())
 
 	if want := (Outcome{Status: Attention, Message: "gone runs a program that is gone.", Review: ReviewLaunchAgents}); err != nil || outcome != want {
 		t.Fatalf("got %+v, %v", outcome, err)

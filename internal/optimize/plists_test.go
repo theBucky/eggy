@@ -1,7 +1,6 @@
 package optimize
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -37,7 +36,7 @@ func TestBrokenFindsOnlyReadableFilesThatNoLongerParse(t *testing.T) {
 
 	write(t, paths[256], `<plist version="1.0"><dict>`, 0o644)
 
-	found, err := broken(context.Background(), paths)
+	found, err := broken(t.Context(), paths)
 	if err != nil || !slices.Equal(found, paths[256:]) {
 		t.Fatalf("got %q, %v", found, err)
 	}

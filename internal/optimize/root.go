@@ -51,10 +51,13 @@ func guarded(ctx context.Context, g guard, prepare func() (step, error)) (step, 
 	}
 
 	prepared, err := prepare()
+	if err != nil {
+		return nil, err
+	}
 
 	planned, ok := prepared.(plan)
 	if !ok {
-		return prepared, err
+		return prepared, nil
 	}
 
 	return plan{
@@ -90,14 +93,14 @@ const (
 	endMark  = "\x1e"
 )
 
-func batchSource(plans []plan, clauses string) string {
+func batchScript(plans []plan) string {
 	var script strings.Builder
 
 	for _, p := range plans {
 		fmt.Fprintf(&script, "(%s) 2>&1; printf '%s%%d%s' \"$?\"\n", p.script, codeMark, endMark)
 	}
 
-	return "do shell script " + appleScriptString(script.String()) + clauses + " without altering line endings"
+	return script.String()
 }
 
 var errUnreported = errors.New("The administrator script didn't report every result.")
@@ -126,11 +129,11 @@ func readBatch(printed string, plans int) ([]exit, error) {
 	return exits, nil
 }
 
-func appleScriptString(text string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(text) + `"`
-}
-
 var errDeclined = errors.New("Administrator access was not granted.")
+
+const elevate = `on run argv
+	do shell script (item 1 of argv) with prompt (item 2 of argv) with administrator privileges without altering line endings
+end run`
 
 func runAsRoot(ctx context.Context, plans []plan) ([]exit, error) {
 	names := "an optimization"
@@ -139,9 +142,8 @@ func runAsRoot(ctx context.Context, plans []plan) ([]exit, error) {
 	}
 
 	prompt := fmt.Sprintf("eggy needs an administrator to run %s.", names)
-	source := batchSource(plans, " with prompt "+appleScriptString(prompt)+" with administrator privileges")
 
-	result, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", source}}.Run(ctx)
+	result, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", elevate, batchScript(plans), prompt}}.Run(ctx)
 	if err != nil {
 		return nil, err
 	}

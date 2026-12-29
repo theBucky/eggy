@@ -2,7 +2,6 @@ package optimize
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,7 +12,7 @@ import (
 func query(t *testing.T, database string, statements ...string) string {
 	t.Helper()
 
-	printed, err := sqlite(context.Background(), database, 10*time.Second, statements...)
+	printed, err := sqlite(t.Context(), database, 10*time.Second, statements...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,13 +25,13 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 	query(t, database, "CREATE TABLE visits (id INTEGER PRIMARY KEY, page BLOB);",
 		"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) INSERT INTO visits SELECT i, zeroblob(4000) FROM n;")
 
-	if result, err := compactDatabase(context.Background(), database); err != nil || result != compact {
+	if result, err := compactDatabase(t.Context(), database); err != nil || result != compact {
 		t.Fatalf("full: got %v, %v", result, err)
 	}
 
 	query(t, database, "DELETE FROM visits WHERE id > 20;")
 
-	if result, err := compactDatabase(context.Background(), database); err != nil || result != compacted {
+	if result, err := compactDatabase(t.Context(), database); err != nil || result != compacted {
 		t.Fatalf("sparse: got %v, %v", result, err)
 	}
 
@@ -49,7 +48,7 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = compactDatabase(context.Background(), database)
+	_, err = compactDatabase(t.Context(), database)
 	if err == nil || err.Error() != "History.db failed its integrity check, so it was left as is." {
 		t.Fatalf("corrupt: got %v", err)
 	}
@@ -90,7 +89,7 @@ func TestQuarantineClearsTheHistory(t *testing.T) {
 		{Status: Applied, Message: "Cleared 2 download records."},
 		{Status: Unchanged, Message: "No download history."},
 	} {
-		if outcome, err := quarantine(context.Background()); err != nil || outcome != want {
+		if outcome, err := quarantine(t.Context()); err != nil || outcome != want {
 			t.Fatalf("got %+v, %v", outcome, err)
 		}
 	}

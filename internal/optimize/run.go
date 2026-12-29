@@ -69,14 +69,17 @@ func runPrivileged(ctx context.Context, chosen []choice[privileged], report func
 
 	for _, task := range chosen {
 		next, err := task.work(ctx)
-
-		if plan, ok := next.(plan); ok {
-			planned, plans = append(planned, task.optimization), append(plans, plan)
+		if err != nil {
+			report(Update{Optimization: task.optimization, Outcome: conclude(Outcome{}, err)})
 			continue
 		}
 
-		outcome, _ := next.(Outcome)
-		report(Update{Optimization: task.optimization, Outcome: conclude(outcome, err)})
+		switch next := next.(type) {
+		case plan:
+			planned, plans = append(planned, task.optimization), append(plans, next)
+		case Outcome:
+			report(Update{Optimization: task.optimization, Outcome: &next})
+		}
 	}
 
 	if err := ctx.Err(); err != nil || len(plans) == 0 {

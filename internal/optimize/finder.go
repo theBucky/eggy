@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -33,10 +32,10 @@ func sharedFileLists(ctx context.Context) (Outcome, error) {
 
 	var paths []string
 
-	err := fs.WalkDir(os.DirFS(folder), ".", func(name string, _ fs.DirEntry, err error) error {
+	err := filepath.WalkDir(folder, func(path string, _ fs.DirEntry, err error) error {
 		// Apps rewrite their own recent document lists when opening files.
-		if err == nil && fileList.MatchString(name) && !strings.Contains(name, "ApplicationRecentDocuments") {
-			paths = append(paths, filepath.Join(folder, name))
+		if err == nil && fileList.MatchString(path) && !strings.Contains(path, "ApplicationRecentDocuments") {
+			paths = append(paths, path)
 		}
 
 		return err

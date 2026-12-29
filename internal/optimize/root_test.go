@@ -1,7 +1,6 @@
 package optimize
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -15,7 +14,11 @@ import (
 func runBatch(t *testing.T, plans ...plan) []exit {
 	t.Helper()
 
-	printed, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", batchSource(plans, "")}}.Output(context.Background())
+	const unprivileged = `on run argv
+	do shell script (item 1 of argv) without altering line endings
+end run`
+
+	printed, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", unprivileged, batchScript(plans)}}.Output(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +51,7 @@ func TestShellCommandPassesArgumentsUnchanged(t *testing.T) {
 	printed, err := command.Command{
 		Path: "/bin/sh",
 		Args: []string{"-c", shellCommand(append([]string{"/usr/bin/printf", `%s\0`}, args...)...)},
-	}.Output(context.Background())
+	}.Output(t.Context())
 
 	if want := strings.Join(args, "\x00") + "\x00"; err != nil || printed != want {
 		t.Fatalf("got %q, %v", printed, err)
@@ -69,7 +72,7 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 		}, nil
 	}
 
-	first, err := guarded(context.Background(), g, prepare)
+	first, err := guarded(t.Context(), g, prepare)
 
 	prepared, ok := first.(plan)
 	if !ok || err != nil {
@@ -86,7 +89,7 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 		t.Fatalf("the script ran: %v", err)
 	}
 
-	if second, err := guarded(context.Background(), g, prepare); err != nil || second != stopped {
+	if second, err := guarded(t.Context(), g, prepare); err != nil || second != stopped {
 		t.Fatalf("got %+v, %v", second, err)
 	}
 
@@ -104,7 +107,7 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 }
 
 func TestGuardThatCannotTellKeepsTaskFromRunning(t *testing.T) {
-	_, err := guarded(context.Background(), guard{check: "echo broken; exit 2"}, func() (step, error) {
+	_, err := guarded(t.Context(), guard{check: "echo broken; exit 2"}, func() (step, error) {
 		t.Fatal("the task ran")
 		return nil, nil
 	})
