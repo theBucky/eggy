@@ -172,9 +172,7 @@ export const AppService = {
 } as const;
 
 export const PackageService = {
-  /** Check updates Homebrew's own records before it lists the packages. */
   check: bind<[], Inventory | null>("PackageService.Check", () => []),
-  /** List returns nil when Homebrew is not installed. */
   list: bind<[], Inventory | null>("PackageService.List", () => []),
   upgrade: bind<[Kind, string, Channel<string>], void>("PackageService.Upgrade", (kind: Kind, fullName: string, output: Channel<string>) => [kind, fullName, output]),
 } as const;

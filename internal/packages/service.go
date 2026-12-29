@@ -1,4 +1,3 @@
-// Package packages lists and upgrades what Homebrew installed.
 package packages
 
 import (
@@ -45,7 +44,6 @@ type Inventory struct {
 
 type Service struct{}
 
-// List returns nil when Homebrew is not installed.
 func (s *Service) List(ctx context.Context) (*Inventory, error) {
 	info, err := brew{args: []string{"info", "--json=v2", "--installed"}}.run(ctx)
 	if errors.Is(err, errMissing) {
@@ -64,7 +62,6 @@ func (s *Service) List(ctx context.Context) (*Inventory, error) {
 	return &Inventory{Packages: packages}, nil
 }
 
-// Check updates Homebrew's own records before it lists the packages.
 func (s *Service) Check(ctx context.Context) (*Inventory, error) {
 	_, err := brew{args: []string{"update"}}.run(context.WithoutCancel(ctx))
 	if err != nil && !errors.Is(err, errMissing) {

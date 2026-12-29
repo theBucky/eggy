@@ -1,6 +1,7 @@
 package packages
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -64,12 +65,9 @@ func parseInventory(info string) ([]Package, error) {
 			return nil, errShape
 		}
 
-		version := f.LinkedKeg
-		if version == "" {
-			version = f.Installed[len(f.Installed)-1].Version
-		}
-
+		version := cmp.Or(f.LinkedKeg, f.Installed[len(f.Installed)-1].Version)
 		latest := f.Versions.Stable
+
 		if latest == "" {
 			latest = version
 		} else if f.Revision > 0 {

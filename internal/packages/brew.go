@@ -1,6 +1,7 @@
 package packages
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -40,9 +41,5 @@ func (b brew) run(ctx context.Context) (string, error) {
 		message = after
 	}
 
-	if message = strings.TrimSpace(message); message != "" {
-		return "", errors.New(message)
-	}
-
-	return "", fmt.Errorf("brew exited with %d.", result.ExitCode)
+	return "", errors.New(cmp.Or(strings.TrimSpace(message), fmt.Sprintf("brew exited with %d.", result.ExitCode)))
 }
