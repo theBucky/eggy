@@ -9,9 +9,10 @@ import (
 )
 
 const (
-	stateKey  = "main"
-	minWidth  = 1150
-	minHeight = 760
+	stateKey   = "main"
+	statesFile = "window-state.json"
+	minWidth   = 1150
+	minHeight  = 760
 )
 
 func Open(s *Service) {
@@ -46,13 +47,12 @@ func Open(s *Service) {
 	mygo.App.OnActivate(func(bool) { window.Show() })
 }
 
-// windowStates keeps the window's bounds without the room it made for a pane.
 type windowStates struct {
 	pane *resizer
 }
 
 func (w windowStates) LoadWindowStates() (map[string]mygo.WindowState, error) {
-	path, err := windowStatesPath()
+	path, err := userData(statesFile)
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (w windowStates) LoadWindowStates() (map[string]mygo.WindowState, error) {
 func (w windowStates) SaveWindowStates(states map[string]mygo.WindowState) error {
 	states[stateKey] = w.pane.collapsed(states[stateKey])
 
-	path, err := windowStatesPath()
+	path, err := userData(statesFile)
 	if err != nil {
 		return err
 	}
@@ -84,8 +84,8 @@ func (w windowStates) SaveWindowStates(states map[string]mygo.WindowState) error
 	return os.WriteFile(path, data, 0o644)
 }
 
-func windowStatesPath() (string, error) {
+func userData(file string) (string, error) {
 	dir, err := mygo.App.Path(mygo.PathUserData)
 
-	return filepath.Join(dir, "window-state.json"), err
+	return filepath.Join(dir, file), err
 }

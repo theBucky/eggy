@@ -6,11 +6,9 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// opening is the room the window made for a pane, and the bounds the window had before.
 type opening struct {
 	expansion
-	before mygo.Rectangle
-	// deferred tells that the pane closed in full screen, where the window can't shrink.
+	before   mygo.Rectangle
 	deferred bool
 }
 
@@ -67,7 +65,7 @@ func (r *resizer) planCollapse() int {
 		return 0
 	}
 
-	to := r.opened.collapse(r.destination(), minWidth)
+	to := r.opened.collapse(r.destination())
 	r.opened = nil
 
 	return r.plan(to)
@@ -111,7 +109,6 @@ func (m motion) at(share float64) mygo.Rectangle {
 	return mygo.Rectangle{X: int(left), Y: m.to.Y, Width: int(width), Height: m.to.Height}
 }
 
-// collapsed returns the state the window would have without the room for a pane.
 func (r *resizer) collapsed(state mygo.WindowState) mygo.WindowState {
 	if r.opened == nil {
 		return state
@@ -127,7 +124,7 @@ func (r *resizer) collapsed(state mygo.WindowState) mygo.WindowState {
 		return state
 	}
 
-	bounds = r.opened.collapse(bounds, minWidth)
+	bounds = r.opened.collapse(bounds)
 	state.X, state.Width = bounds.X, bounds.Width
 
 	return state

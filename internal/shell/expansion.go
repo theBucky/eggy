@@ -7,7 +7,6 @@ type expansion struct {
 	shift int
 }
 
-// Grows to the right, then to the left once the right side of the display is used up.
 func expansionOf(bounds, area mygo.Rectangle, width int) expansion {
 	right := max(area.X+area.Width-(bounds.X+bounds.Width), 0)
 	left := max(bounds.X-area.X, 0)
@@ -23,7 +22,7 @@ func (e expansion) expand(bounds mygo.Rectangle) mygo.Rectangle {
 	return bounds
 }
 
-func (e expansion) collapse(bounds mygo.Rectangle, minWidth int) mygo.Rectangle {
+func (e expansion) collapse(bounds mygo.Rectangle) mygo.Rectangle {
 	width := min(e.width, bounds.Width-minWidth)
 
 	bounds.X += min(e.shift, width)

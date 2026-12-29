@@ -196,11 +196,8 @@ export const OptimizeService = {
 
 export const ShellService = {
   launch: bind<[], Launch>("ShellService.Launch", () => []),
-  /** Move puts the window at a share of the way to the planned bounds, and ends the plan at 1. */
   move: bind<[number], void>("ShellService.Move", (share: number) => [share]),
-  /** PlanCollapse returns how much the window's width will change when the pane closes. */
   planCollapse: bind<[], number>("ShellService.PlanCollapse", () => []),
-  /** PlanExpansion returns how much wider the window will get to make room for a pane. */
   planExpansion: bind<[number], number>("ShellService.PlanExpansion", (width: number) => [width]),
   setTheme: bind<[Theme], void>("ShellService.SetTheme", (theme: Theme) => [theme]),
 } as const;

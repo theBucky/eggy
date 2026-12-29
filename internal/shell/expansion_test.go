@@ -36,7 +36,7 @@ func TestCollapsingUndoesAnExpansion(t *testing.T) {
 	eachExpansion(func(bounds mygo.Rectangle, wanted int) {
 		e := expansionOf(bounds, area, wanted)
 
-		if got := e.collapse(e.expand(bounds), minWidth); got != bounds {
+		if got := e.collapse(e.expand(bounds)); got != bounds {
 			t.Fatalf("%+v expanded by %d collapses to %+v", bounds, wanted, got)
 		}
 	})
@@ -54,7 +54,7 @@ func TestCollapsingAWindowNarrowedSinceKeepsTheMinimumWidth(t *testing.T) {
 	narrowed := mygo.Rectangle{X: 0, Y: 100, Width: 1200, Height: 760}
 	want := mygo.Rectangle{X: 50, Y: 100, Width: 1150, Height: 760}
 
-	if got := (expansion{width: 400, shift: 400}).collapse(narrowed, minWidth); got != want {
+	if got := (expansion{width: 400, shift: 400}).collapse(narrowed); got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }

@@ -2,10 +2,11 @@ package shell
 
 import (
 	"os"
-	"path/filepath"
 
 	"github.com/egoist/mygo"
 )
+
+const themeFile = "theme"
 
 type Theme string
 
@@ -16,7 +17,7 @@ const (
 )
 
 func restoreTheme() {
-	path, err := themePath()
+	path, err := userData(themeFile)
 	if err != nil {
 		return
 	}
@@ -32,19 +33,13 @@ func restoreTheme() {
 	}
 }
 
-func setTheme(theme Theme) error {
+func (s *Service) SetTheme(theme Theme) error {
 	mygo.Theme.SetSource(mygo.ThemeSource(theme))
 
-	path, err := themePath()
+	path, err := userData(themeFile)
 	if err != nil {
 		return err
 	}
 
 	return os.WriteFile(path, []byte(theme), 0o644)
-}
-
-func themePath() (string, error) {
-	dir, err := mygo.App.Path(mygo.PathUserData)
-
-	return filepath.Join(dir, "theme"), err
 }
