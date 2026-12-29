@@ -1,16 +1,11 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
-  import { Card } from './ui/card'
+  import type { ComponentProps } from 'svelte'
+  import Section from './section.svelte'
   import { ItemGroup } from './ui/item'
 
-  let { title, children }: { title: string; children: Snippet } = $props()
+  let { children, ...section }: ComponentProps<typeof Section> = $props()
 </script>
 
-<section class="flex flex-col gap-3">
-  <h2 class="truncate px-2 text-sm text-foreground-secondary">{title}</h2>
-  <Card>
-    <div class="m-2">
-      <ItemGroup>{@render children()}</ItemGroup>
-    </div>
-  </Card>
-</section>
+<Section {...section}>
+  <ItemGroup>{@render children()}</ItemGroup>
+</Section>

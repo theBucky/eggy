@@ -5,6 +5,7 @@
   import MetaList from '$primitives/meta-list.svelte'
   import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
+  import { verticalScrollbar } from '$primitives/scrollbar'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
   import type { StatusBadge } from '$source/status'
@@ -87,22 +88,28 @@
   {/if}
 
   {#if output !== undefined}
-    <Section title="Output" {@attach follow}>
+    <Section title="Output" class="min-h-40">
       <div
-        class="font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
+        class="my-2 overflow-y-auto px-3 py-1 overflow-fade-y"
+        {@attach verticalScrollbar}
+        {@attach follow}
       >
-        {#each output.trimEnd().split('\n') as line, index (index)}
-          <p class="min-h-lh">
-            {#if line.startsWith('==> ')}
-              <span class="text-info">==&gt;</span>
-              <span class="text-foreground">{line.slice(4)}</span>
-            {:else if line.startsWith('Error: ')}
-              <span class="text-destructive">{line}</span>
-            {:else}
-              {line}
-            {/if}
-          </p>
-        {/each}
+        <div
+          class="font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
+        >
+          {#each output.trimEnd().split('\n') as line, index (index)}
+            <p class="min-h-lh">
+              {#if line.startsWith('==> ')}
+                <span class="text-info">==&gt;</span>
+                <span class="text-foreground">{line.slice(4)}</span>
+              {:else if line.startsWith('Error: ')}
+                <span class="text-destructive">{line}</span>
+              {:else}
+                {line}
+              {/if}
+            </p>
+          {/each}
+        </div>
       </div>
     </Section>
   {/if}

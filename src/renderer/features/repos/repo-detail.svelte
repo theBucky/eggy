@@ -5,21 +5,14 @@
   import { nameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
+  import ListCard from '$primitives/list-card.svelte'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
   import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
-  import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
   import { Button } from '$primitives/ui/button'
-  import {
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemGroup,
-    ItemTitle
-  } from '$primitives/ui/item'
+  import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
   import type { StatusBadge } from '$source/status'
   import CommitDiff from './commit-diff.svelte'
   import PullButton from './pull-button.svelte'
@@ -98,18 +91,16 @@
     {/if}
 
     {#if unpushed.length > 0 || pushed.length > 0}
-      <Section title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
-        <ItemGroup>
-          {#if showUnpushed}
-            {#each unpushed as commit (commit.hash)}
-              {@render row(commit, false)}
-            {/each}
-          {/if}
-          {#each pushed as commit (commit.hash)}
-            {@render row(commit, true)}
+      <ListCard title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
+        {#if showUnpushed}
+          {#each unpushed as commit (commit.hash)}
+            {@render row(commit, false)}
           {/each}
-        </ItemGroup>
-      </Section>
+        {/if}
+        {#each pushed as commit (commit.hash)}
+          {@render row(commit, true)}
+        {/each}
+      </ListCard>
     {/if}
   </Page>
 
