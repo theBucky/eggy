@@ -18,7 +18,7 @@ var (
 func sqlite(ctx context.Context, database string, timeout time.Duration, statements ...string) (string, error) {
 	printed, err := command.Command{
 		Path: "/usr/bin/sqlite3",
-		// An empty init file keeps the user's ~/.sqliterc from changing the output format.
+		// ~/.sqliterc can change the output format.
 		Args:    append([]string{"-init", "/dev/null", database, ".timeout 5000"}, statements...),
 		Timeout: timeout,
 	}.Output(ctx)

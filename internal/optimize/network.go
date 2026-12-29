@@ -13,10 +13,8 @@ import (
 	"howett.net/plist"
 )
 
-// Refreshing network state makes a connected VPN drop and reconnect. A VPN shows up either as a
-// connected network service or, for tunnels such as wg-quick that bypass network services, as a
-// tunnel interface with a routable address. macOS keeps its own tunnels up with link-local
-// addresses alone.
+// Network resets can disconnect VPNs. Tunnels created by wg-quick bypass scutil.
+// macOS also keeps tunnels with only link-local IPv6 addresses.
 var noVPN = guard{
 	check: `services=$(/usr/sbin/scutil --nc list) || exit 2
 if printf '%s\n' "$services" | /usr/bin/grep -q '^\* (Connected)'; then exit 1; fi
@@ -44,9 +42,8 @@ func dnsCache(ctx context.Context) (step, error) {
 			return nil, fmt.Errorf("mDNSResponder runs under an unexpected label, %s.", daemon.Label)
 		}
 
-		// macOS 27 refuses `launchctl kill` on mDNSResponder even for root. Its own service account may
-		// still signal the processes it owns, and `-u` keeps a same-named process of another user out of
-		// reach.
+		// macOS 27 blocks launchctl kill for mDNSResponder even as root.
+		// The service account can still signal its own processes.
 		script := fmt.Sprintf(`%s || exit
 refusal=$(%s 2>&1) && exit 0
 case $refusal in

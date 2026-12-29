@@ -34,7 +34,7 @@ export class Packages extends Source<Entry> {
   checkFailed = $derived(this.listing?.status === 'failed')
   outdated = $derived(this.entries.filter(({ package: pkg }) => pkg.state === 'outdated'))
   requested = $derived(this.entries.filter(({ package: pkg }) => pkg.requested))
-  // brew locks the kegs it installs, so upgrades that share dependencies would collide.
+  // Concurrent brew upgrades can contend for the same dependency lock.
   #queue = Promise.resolve()
 
   statusOf(entry: Entry): Status {

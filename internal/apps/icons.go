@@ -18,7 +18,7 @@ type iconKey struct {
 	Installed
 }
 
-// draw draws one icon at a time, since each one holds up the main thread, which also presents the page.
+// FileIcon blocks the UI thread.
 func (i *icons) draw(app bundle.Bundle) (string, error) {
 	i.mu.Lock()
 	defer i.mu.Unlock()

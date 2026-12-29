@@ -43,7 +43,6 @@ func (s *Service) Scan(ctx context.Context, root string) ([]Repo, error) {
 }
 
 func findRepos(dir string) []string {
-	// A folder that cannot be read holds no repositories to show.
 	entries, _ := os.ReadDir(dir)
 
 	if slices.ContainsFunc(entries, func(entry fs.DirEntry) bool { return entry.Name() == ".git" }) {
@@ -63,7 +62,7 @@ func findRepos(dir string) []string {
 var trackedHead = regexp.MustCompile(`(?m)^\*(\S+) (\S+)$`)
 
 func readRepo(ctx context.Context, path string) *Repo {
-	// Upstream config survives a missing local ref, where `@{upstream}` fails.
+	// Unlike @{upstream}, %(upstream:short) works before the upstream ref exists locally.
 	heads := git(ctx, path, "for-each-ref", "--format=%(HEAD)%(refname:lstrip=2) %(upstream:short)", "refs/heads")
 
 	head := trackedHead.FindStringSubmatch(heads.stdout)

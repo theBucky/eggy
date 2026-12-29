@@ -12,7 +12,6 @@ export {
 	Label,
 	Title,
 	Description,
-	//
 	Group as FieldGroup,
 	Content as FieldContent,
 	Label as FieldLabel,

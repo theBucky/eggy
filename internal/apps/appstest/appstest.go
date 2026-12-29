@@ -20,7 +20,7 @@ type App struct {
 	Version    string
 	Info       map[string]string
 	Executable string
-	// An ad hoc signature without a requirement ties the app to one exact build.
+	// Without an explicit requirement, ad hoc signatures identify a single build.
 	Requirement string
 }
 
@@ -68,7 +68,7 @@ func DiskImage(t testing.TB, folder, archive string) {
 	run(t, "/usr/bin/hdiutil", "makehybrid", "-quiet", "-hfs", "-o", archive, folder)
 }
 
-// macOS gives each volume a Trash of its own, which keeps tests out of the user's.
+// macOS isolates the Trash by volume.
 type Volume struct {
 	Path  string
 	trash string
@@ -77,7 +77,7 @@ type Volume struct {
 func MakeVolume(t testing.TB) Volume {
 	t.Helper()
 
-	// Processes are listed by their real path, and the temporary folder is behind a link.
+	// ps reports resolved paths, but the temporary directory can be a symlink.
 	folder, err := filepath.EvalSymlinks(t.TempDir())
 	Must(t, err)
 

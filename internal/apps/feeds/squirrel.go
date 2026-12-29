@@ -28,7 +28,7 @@ func squirrelFeed(app bundle.Bundle, address, changelog string) *Feed {
 				return nil, errMalformed
 			}
 
-			// Some feeds, like Figma's, answer with their latest release even when that one is installed.
+			// Figma returns the latest release even when already installed.
 			if compare(release.Name, app.Version) <= 0 {
 				return nil, nil
 			}

@@ -61,7 +61,7 @@ func (r gitHubReleases) recent(ctx context.Context) ([]gitHubRelease, error) {
 
 		release := gitHubRelease{tag: match[1], date: parseDate(entry.Updated)}
 
-		// GitHub fills in an empty description with this placeholder.
+		// GitHub inserts "No content." for empty release notes.
 		if content := strings.TrimSpace(entry.Content); content != "" && content != "No content." {
 			release.notes = &Notes{Format: HTML, Content: content}
 		}
@@ -129,7 +129,6 @@ func gitHubAssetFeed(app bundle.Bundle, releases gitHubReleases, asset func(tag 
 
 				response, _, err := fetch(request)
 
-				// A release can ship without a build for macOS.
 				if isMissing(err) {
 					continue
 				}

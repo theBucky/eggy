@@ -12,7 +12,6 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-// These apps resolve their feeds at launch or ship no updater.
 var knownApps = map[string]func(context.Context, bundle.Bundle) (*Feed, error){
 	"com.anysphere.sand":            sand,
 	"com.figma.Desktop":             figma,

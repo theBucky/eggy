@@ -23,7 +23,7 @@ func git(ctx context.Context, dir string, args ...string) output {
 		return output{message: err.Error()}
 	}
 
-	// Commits and diffs hold text in any encoding, and mygo refuses to send what is not UTF-8.
+	// mygo requires UTF-8, but Git output can contain arbitrary bytes.
 	stdout := strings.ToValidUTF8(result.Stdout, "\uFFFD")
 	message := strings.TrimSpace(stdout + strings.ToValidUTF8(result.Stderr, "\uFFFD"))
 

@@ -20,7 +20,6 @@ import (
 	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
-// The Trash needs a running app.
 func TestMain(m *testing.M) {
 	os.Exit(apptest.Run(m))
 }
@@ -90,7 +89,6 @@ func TestStageTakesTheInstalledAppOutOfTheArchive(t *testing.T) {
 
 	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
 
-	// Google's updater wraps a disk image in a zip behind a signed header.
 	wrapped := t.TempDir()
 	appstest.DiskImage(t, release, filepath.Join(wrapped, "release.dmg"))
 	appstest.Zip(t, wrapped, crx)
@@ -110,7 +108,6 @@ func TestStageTakesTheInstalledAppOutOfTheArchive(t *testing.T) {
 func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
 	release := makeRelease(t)
 	folder := t.TempDir()
-	// The signature of an app behind a link says nothing about what the link points to later.
 	elsewhere := filepath.Join(t.TempDir(), "Renamed.app")
 	appstest.Must(t, os.Rename(filepath.Join(release, "Renamed.app"), elsewhere))
 	appstest.Must(t, os.Symlink(elsewhere, filepath.Join(release, "Renamed.app")))

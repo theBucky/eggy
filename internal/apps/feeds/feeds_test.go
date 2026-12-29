@@ -18,7 +18,6 @@ func answerOf(updates []Update, err error) string {
 }
 
 func TestParseDate(t *testing.T) {
-	// Go knows the zones of the Mac's own location by name.
 	local := time.Local
 	time.Local, _ = time.LoadLocation("Europe/Berlin")
 	defer func() { time.Local = local }()

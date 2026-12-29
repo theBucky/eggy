@@ -27,7 +27,6 @@ func run(m *testing.M) int {
 	defer os.RemoveAll(home)
 
 	bin = filepath.Join(home, "bin")
-	// The app asks the login shell for the PATH, and this one leaves out the real Homebrew.
 	shell := filepath.Join(home, "shell.sh")
 
 	if err := errors.Join(
@@ -72,7 +71,6 @@ func TestUpgradeFailsWithTheErrorThatBrewPrints(t *testing.T) {
 	}
 }
 
-// A brew that is killed halfway leaves the package broken.
 func TestUpgradeFinishesWhenItsPageIsGone(t *testing.T) {
 	record := filepath.Join(t.TempDir(), "upgraded")
 	installBrew(t, fmt.Sprintf(`echo "$*" > '%s'`, record))

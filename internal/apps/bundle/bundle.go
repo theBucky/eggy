@@ -56,7 +56,7 @@ func Read(path string) (Bundle, error) {
 	}, nil
 }
 
-// ditto keeps the symlinks, extended attributes, and code signatures that bundles rely on.
+// ditto preserves bundle symlinks, extended attributes and code signatures.
 func Copy(ctx context.Context, from, to string) error {
 	_, err := command.Command{Path: "/usr/bin/ditto", Args: []string{from, to}}.Output(ctx)
 

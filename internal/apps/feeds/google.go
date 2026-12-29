@@ -32,7 +32,7 @@ func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
 	installed := map[string]any{
 		"appid":   app.Info["KSProductID"],
 		"version": app.Version,
-		// Like Chrome's About page, this asks on demand, which the server doesn't throttle.
+		// Chrome uses "ondemand" for unthrottled checks.
 		"installsource": "ondemand",
 		"updatecheck":   map[string]any{},
 	}
@@ -44,7 +44,7 @@ func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
 	question, err := json.Marshal(map[string]any{
 		"request": map[string]any{
 			"protocol": "4.0",
-			// The server offers no package to an updater that can't run an installer.
+			// Google requires installer support before offering a package.
 			"acceptformat": "crx3,download,run",
 			"os":           map[string]any{"platform": "Mac OS X", "version": on.system, "arch": on.arch},
 			"arch":         on.arch,
@@ -91,7 +91,7 @@ func readGoogle(app bundle.Bundle, body []byte) ([]Update, error) {
 		}
 	}
 
-	// Google prefixes its JSON so that it can't run as a script.
+	// Google prefixes JSON responses to prevent script execution.
 	if json.Unmarshal(bytes.TrimPrefix(body, []byte(")]}'")), &reply) != nil || len(reply.Response.Apps) != 1 {
 		return nil, errMalformed
 	}

@@ -71,7 +71,7 @@ func (s *Service) Check(ctx context.Context) (*Inventory, error) {
 	return s.List(ctx)
 }
 
-// sudo has no terminal to prompt in, so casks that run an installer ask for the password in a dialog.
+// Cask installers can invoke sudo without a terminal.
 const askpass = `#!/bin/sh
 exec /usr/bin/osascript -e 'text returned of (display dialog "eggy needs an administrator password to upgrade a package." default answer "" with title "eggy" with hidden answer with icon caution)'
 `
@@ -90,7 +90,7 @@ func (s *Service) Upgrade(ctx context.Context, kind Kind, fullName string, outpu
 	_, err = brew{
 		args: []string{"upgrade", "--" + string(kind), fullName},
 		env:  []string{"SUDO_ASKPASS=" + askpassPath},
-		// The upgrade goes on when the page that reads the channel is gone.
+		// Interrupting brew can leave a partially installed package.
 		report: func(text string) { _ = output.Send(strings.ToValidUTF8(text, "\uFFFD")) },
 	}.run(context.WithoutCancel(ctx))
 

@@ -10,8 +10,7 @@ export default defineConfig({
   build: {
     outDir: '../../out',
     emptyOutDir: true,
-    // Lightning CSS folds `animation-timeline` into the `animation` shorthand, which WebKit rejects,
-    // silently dropping every scroll-driven fade.
+    // WebKit rejects the animation shorthand Lightning CSS emits for animation-timeline.
     cssMinify: false
   }
 })

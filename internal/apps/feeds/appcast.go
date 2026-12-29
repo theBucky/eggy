@@ -18,7 +18,7 @@ type enclosure struct {
 	Length    string `xml:"length,attr"`
 	Signature string `xml:"sparkle:edSignature,attr"`
 	DeltaFrom string `xml:"sparkle:deltaFrom,attr"`
-	// Sparkle 2 moved these to elements of the item.
+	// Sparkle 2 moved version fields from enclosure attributes to item elements.
 	Version      string `xml:"sparkle:version,attr"`
 	ShortVersion string `xml:"sparkle:shortVersionString,attr"`
 }
@@ -171,7 +171,6 @@ func findOffers(data []byte, source appcast, installed string, on mac) ([]offer,
 			return nil, err
 		}
 
-		// A feed without a usable length leaves the size unknown.
 		size, _ := strconv.ParseInt(file.Length, 10, 64)
 
 		offers[index] = offer{

@@ -1,6 +1,5 @@
-/* 1 while the element overflows along its scroll timeline, else 0. A timeline with nothing to
-   scroll goes inactive, which drops a running animation but freezes a finished one, so the range
-   ends past the timeline to keep this one from ever finishing. */
+/* An inactive scroll timeline freezes finished animations. Ending 1px past the
+   scroll range keeps --overflowing from sticking at 1 when overflow disappears. */
 @property --overflowing {
   syntax: '<number>';
   inherits: false;

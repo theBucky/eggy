@@ -11,8 +11,7 @@ var needsFullDiskAccess = Outcome{Status: Skipped, Message: "Needs Full Disk Acc
 
 func conclude(outcome Outcome, err error) *Outcome {
 	switch {
-	// Privacy protections refuse to open files under some folders with EPERM until the app has Full
-	// Disk Access, unlike file permissions, which refuse with EACCES.
+	// Missing Full Disk Access can cause EPERM rather than the usual EACCES.
 	case errors.Is(err, syscall.EPERM):
 		outcome = needsFullDiskAccess
 	case errors.Is(err, errDeclined):

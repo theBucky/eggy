@@ -1,7 +1,6 @@
 import type { App } from '$client/mygo'
 
 export class QuitPrompt {
-  // Outlives the answer, since the dialog still names the apps while fading out.
   apps = $state<Array<App>>([])
   #quit = $state.raw<PromiseWithResolvers<boolean>>()
 

@@ -10,9 +10,8 @@
 	}: CollapsiblePrimitive.ContentProps = $props();
 </script>
 
-<!-- A growing grid row keeps open content sized by what is inside, where bits-ui's measured height
-     goes stale once a nested folder opens. bits-ui zeroes the duration inline while it measures
-     closing content, which would snap it shut. -->
+<!-- bits-ui measures height before nested folders expand and sets the transition
+     duration to zero inline while measuring on close. -->
 <CollapsiblePrimitive.Content
 	bind:ref
 	data-slot="collapsible-content"

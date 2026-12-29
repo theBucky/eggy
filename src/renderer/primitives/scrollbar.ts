@@ -37,8 +37,6 @@ function div(className: string): HTMLElement {
   return element
 }
 
-// The scrollbar sits next to `port`, the box the scroller is seen through, so that neither the
-// port's layout nor its fade reaches it.
 function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HTMLElement) {
   const { pointer, edge, border, seen, whole, length, position, end } = AXES[axis]
   const frame = div('scrollbar-frame')
@@ -116,7 +114,6 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
       drag(event)
     }
   })
-  // Keeps the focus and the text selection.
   bar.addEventListener('mousedown', (event) => event.preventDefault())
   bar.addEventListener('wheel', (event) => {
     event.preventDefault()
@@ -153,8 +150,6 @@ export function horizontalScrollbar(scroller: HTMLElement): () => void {
   const { bar, unmount } = mountScrollbar('x', scroller, port)
   const lane = bar.offsetHeight
 
-  // Rises into view along with the scroller's first line, then waits right below the port for the
-  // scroller's own bottom edge and follows that edge out.
   bar.animate(
     { transform: ['translateY(100%)', 'none'] },
     {

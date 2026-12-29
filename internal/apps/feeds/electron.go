@@ -176,7 +176,7 @@ func (r gitHubReleases) findTag(ctx context.Context, recent []gitHubRelease, ins
 		tag    string
 	)
 
-	// GitHub lists releases by date, so a fix for an older version can come first.
+	// GitHub orders releases by date, not version.
 	for _, release := range recent {
 		version, err := parseVersion(release.tag)
 		if err == nil && follows(channel, prerelease(release.tag)) && (newest == nil || version.GreaterThan(newest)) {
@@ -195,7 +195,7 @@ func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases gitHubReleas
 	address := releases.file(tag, cmp.Or(prerelease(tag), channel)+"-mac.yml")
 
 	info, err := fetchInfo(ctx, address)
-	// Projects that don't build channel files ship every release with the default one.
+	// Some prereleases ship only the default latest-mac.yml manifest.
 	if prerelease(app.Version) != "" && isMissing(err) {
 		info, err = fetchInfo(ctx, releases.file(tag, "latest-mac.yml"))
 	}

@@ -68,7 +68,7 @@ type Feed struct {
 
 var errMalformed = errors.New("The update feed is malformed.")
 
-// arch is spelled as in Node, whose names the feeds use.
+// Feeds use Node architecture names.
 var arch = strings.Replace(runtime.GOARCH, "amd64", "x64", 1)
 
 func forArch(arm, intel string) string {
@@ -102,7 +102,7 @@ func Of(ctx context.Context, app bundle.Bundle) (*Feed, error) {
 	return nil, nil
 }
 
-// Go reads these names of RFC 822 as UTC.
+// Go assigns a zero offset to abbreviations unknown to time.Local.
 var zones = map[string]string{
 	"Z":   "+0000",
 	"EST": "-0500", "EDT": "-0400",

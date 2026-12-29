@@ -26,7 +26,7 @@ func (e StatusError) Error() string {
 
 var transport = netproxy.Transport()
 
-// A referrer is the whole URL, which can hold a license key.
+// Referer and url.Error can expose license keys embedded in URLs.
 func redirect(request *http.Request, via []*http.Request) error {
 	request.Header.Del("Referer")
 
@@ -41,7 +41,6 @@ func (s Server) Send(request *http.Request) (*http.Response, error) {
 	client := http.Client{Transport: transport, Timeout: s.Timeout, CheckRedirect: redirect}
 
 	response, err := client.Do(request)
-	// The wrapper prints the URL, which can hold a license key.
 	if wrapped, ok := errors.AsType[*url.Error](err); ok {
 		return nil, wrapped.Err
 	}

@@ -76,11 +76,10 @@ func TestUpgradeForceQuitsARunningAppOnlyAfterConfirmation(t *testing.T) {
 
 	appstest.ExpectVersion(t, app, "2.0.0")
 
-	// Detaching the volume while macOS still launches the release from it hangs every later mount.
+	// Detaching during launch can hang subsequent macOS mounts.
 	poll(t, func() error { return recorder.Launched(app) })
 }
 
-// The page can call every service of the app, so markup from a feed must never act there.
 func TestReleaseNotesKeepOnlyPlainMarkup(t *testing.T) {
 	const notes = `<p onclick="alert()" style="position: fixed">Safe notes.</p>` +
 		`<img src="x" onerror="alert()"><script>alert()</script><style>main { display: none }</style>` +

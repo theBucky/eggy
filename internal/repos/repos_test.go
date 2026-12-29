@@ -144,7 +144,6 @@ func TestScanListsBranchesWithUpstream(t *testing.T) {
 	}
 }
 
-// Git locks the refs that worktrees share, so the page runs their commands one after another.
 func TestScanTellsWhichWorktreesShareRefs(t *testing.T) {
 	root, mine, theirs := setup(t)
 	linked := filepath.Join(root, "group/linked")
@@ -164,7 +163,7 @@ func TestScanTellsWhichWorktreesShareRefs(t *testing.T) {
 		folders[repo.Path] = repo.CommonDir
 	}
 
-	// Git resolves the links that the temporary folder is behind.
+	// Git reports resolved worktree paths.
 	resolved, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		t.Fatal(err)
@@ -326,7 +325,6 @@ func TestShowDiffsMergeAgainstFirstParent(t *testing.T) {
 	git(t, mine, "switch", "main")
 	commit(t, mine, "mine", "local")
 	git(t, mine, "merge", "--no-ff", "--message", "Merge", "--message", "With a body.", "feature")
-	// The page parses the paths by their prefixes, which this setting leaves out.
 	git(t, mine, "config", "diff.noprefix", "true")
 
 	patch, err := service.Show(t.Context(), mine, "HEAD")

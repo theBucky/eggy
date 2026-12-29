@@ -11,7 +11,6 @@
 	}: WithElementRef<HTMLButtonAttributes, HTMLButtonElement> & { isActive?: boolean } = $props();
 </script>
 
-<!-- An icon takes a 20px slot, of which padding leaves 16px to draw in. -->
 <button
 	bind:this={ref}
 	type="button"

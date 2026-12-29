@@ -12,7 +12,6 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-// Everything but the administrator prompt, which needs a person.
 func runBatch(t *testing.T, plans ...plan) []exit {
 	t.Helper()
 

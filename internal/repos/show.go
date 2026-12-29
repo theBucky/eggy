@@ -7,8 +7,7 @@ import (
 )
 
 func (s *Service) Show(ctx context.Context, path, hash string) (Patch, error) {
-	// A merge diffs against its first parent, since combined diffs have no patch form to parse. The
-	// prefixes override `diff.noprefix`, whose paths the parser misreads.
+	// The diff viewer requires a two-way patch with a/ and b/ prefixes.
 	shown := git(ctx, path,
 		"show",
 		"--no-show-signature",

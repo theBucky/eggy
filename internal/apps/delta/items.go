@@ -217,7 +217,7 @@ func write(path string, content []byte, mode uint16) error {
 	return syscall.Chmod(path, uint32(mode&permissions))
 }
 
-// modeOf keeps the mode as the file system and Sparkle encode it, which fs.FileMode does not.
+// Sparkle uses POSIX mode bits, not the fs.FileMode layout.
 func modeOf(path string) (uint16, error) {
 	var stat syscall.Stat_t
 	if err := syscall.Lstat(path, &stat); err != nil {

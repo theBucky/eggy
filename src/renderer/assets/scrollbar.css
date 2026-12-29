@@ -40,7 +40,6 @@
       width: var(--spacing-scrollbar);
     }
 
-    /* Holds a visible scrollbar under the pointer, outranking the fade that every scroll starts. */
     &:is(:hover, :active) {
       opacity: 1 !important;
       visibility: visible !important;

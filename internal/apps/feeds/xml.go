@@ -8,8 +8,7 @@ import (
 	"golang.org/x/text/encoding/htmlindex"
 )
 
-// qualified leaves the prefix in each name. Like Sparkle, it matches `sparkle:` by name, since some
-// feeds bind it to the wrong namespace.
+// Sparkle matches the literal "sparkle:" prefix even when feeds bind the wrong namespace.
 type qualified struct {
 	decoder *xml.Decoder
 }

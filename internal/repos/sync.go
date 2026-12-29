@@ -10,7 +10,7 @@ import (
 )
 
 func (s *Service) Fetch(ctx context.Context, path string) FetchResult {
-	// A killed git leaves its lock files behind, which fail every later fetch.
+	// Killing Git can leave locks that block future fetches.
 	ctx = context.WithoutCancel(ctx)
 
 	fetched := git(ctx, path, "fetch", "--tags", "--force")
@@ -28,7 +28,7 @@ func (s *Service) Fetch(ctx context.Context, path string) FetchResult {
 func (s *Service) Pull(ctx context.Context, path string, command PullCommand) PullResult {
 	ctx = context.WithoutCancel(ctx)
 
-	// Git keeps a paused rebase's state in one of these directories, even after switching branches.
+	// A paused rebase can survive a branch switch.
 	state := git(ctx, path,
 		"rev-parse", "--path-format=absolute", "HEAD", "--git-path", "rebase-merge", "--git-path", "rebase-apply")
 	lines := strings.Split(strings.TrimSpace(state.stdout), "\n")
@@ -46,7 +46,7 @@ func (s *Service) Pull(ctx context.Context, path string, command PullCommand) Pu
 	pulled := git(ctx, path, args...)
 	failure := pulled.message
 
-	// A conflicted rebase detaches HEAD, hiding the repository from branch scans.
+	// Rebase conflicts leave HEAD detached and invisible to branch scans.
 	if command == Rebase && !paused && !pulled.ok && git(ctx, path, "rebase", "--abort").ok {
 		failure += "\n\nRebase aborted, so the branch is unchanged."
 	}
@@ -57,7 +57,7 @@ func (s *Service) Pull(ctx context.Context, path string, command PullCommand) Pu
 	var reads sync.WaitGroup
 	reads.Go(func() { result.Tracking = readTracking(ctx, path) })
 	reads.Go(func() { added = git(ctx, path, "rev-list", "--count", before+"..@{upstream}") })
-	// Git still exits cleanly when the stashed changes conflict on top of the rebased branch.
+	// Git can exit successfully even when reapplying the autostash leaves conflicts.
 	reads.Go(func() { unmerged = git(ctx, path, "diff", "--name-only", "--diff-filter=U") })
 	reads.Wait()
 
@@ -67,7 +67,7 @@ func (s *Service) Pull(ctx context.Context, path string, command PullCommand) Pu
 		return result
 	}
 
-	// A single-branch clone keeps no record of an upstream on another branch, which leaves no count.
+	// A single-branch clone may lack the upstream ref needed by rev-list.
 	result.Added, _ = strconv.Atoi(strings.TrimSpace(added.stdout))
 
 	return result

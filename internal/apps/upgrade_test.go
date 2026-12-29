@@ -16,7 +16,7 @@ import (
 	"github.com/theBucky/eggy/internal/apps/appstest"
 )
 
-// Moving an app to the Trash takes the main thread of a running mygo app.
+// TrashItem requires a running mygo event loop.
 func TestMain(m *testing.M) {
 	code := 1
 
@@ -116,7 +116,6 @@ func TestUpgradeQuitsARunningAppOnlyAfterTheAnswer(t *testing.T) {
 	default:
 	}
 
-	// The page may go away as soon as the app quit, which must not leave the swap half done.
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 

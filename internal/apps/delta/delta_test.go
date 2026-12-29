@@ -52,7 +52,7 @@ var (
 	moved      = noise("moved", 8000)
 )
 
-// `BinaryDelta create` from Sparkle 2.11.0 made the deltas in testdata from these two trees.
+// Sparkle 2.11.0 generated the fixtures from these trees with `BinaryDelta create`.
 var before = tree{
 	"Contents/Info.plist":                                    {content: []byte("<plist>1.0</plist>"), mode: 0o644},
 	"Contents/MacOS/Sample":                                  {content: executable, mode: 0o755},
@@ -102,7 +102,7 @@ func write(t *testing.T, root string, files tree) {
 		appstest.Must(t, syscall.Chmod(path, file.mode&0o7777))
 	}
 
-	// The deltas hash the modes of folders too, whatever the umask here.
+	// Sparkle hashes directory modes, which depend on the local umask.
 	appstest.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || !entry.IsDir() {
 			return err
@@ -221,14 +221,13 @@ func compress(t *testing.T, operation string, content []byte) []byte {
 	return output
 }
 
-// Apply runs before the delta is verified, so a forged one must not reach other files.
 func TestApplyStaysInsideTheApp(t *testing.T) {
 	const extract = 2
 
 	content, err := os.ReadFile("testdata/v4-zlib.delta")
 	appstest.Must(t, err)
 
-	// The version, both hashes, and the date.
+	// Sparkle v4 stores 4 version bytes, two 20-byte hashes and an 8-byte creation date.
 	header := compress(t, "-decode", content[6:])[:52]
 
 	forge := func(outside string, paths ...string) []byte {

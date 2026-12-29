@@ -13,7 +13,7 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// Sparkle hashes the numbers that fts(3) gives the types of entries.
+// Sparkle hashes the numeric entry types from fts(3).
 const (
 	ftsDirectory = 1
 	ftsFile      = 8
@@ -24,7 +24,7 @@ func (f format) hashTree(root string) ([]byte, error) {
 	tree := f.newSum()
 
 	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		// Sparkle leaves out a custom folder icon.
+		// Sparkle excludes the root folder's custom icon.
 		relative := strings.TrimPrefix(path, root)
 		if err != nil || relative == "" || relative == "/Icon\r" {
 			return err

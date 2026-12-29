@@ -30,7 +30,7 @@ func sand(_ context.Context, app bundle.Bundle) (*Feed, error) {
 }
 
 func cursorFeed(app bundle.Bundle, platform, product, track, changelog string) *Feed {
-	// The endpoint requires a machine ID but does not use it to select the update.
+	// Cursor requires a machine ID but ignores the value for update selection.
 	address := fmt.Sprintf("https://api2.cursor.sh/updates/api/update/%s/%s/%s/%s/%s",
 		platform, product, app.Version, strings.Repeat("0", 64), track)
 

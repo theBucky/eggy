@@ -27,7 +27,6 @@ func (s *Service) List(ctx context.Context) ([]App, error) {
 	apps := []App{}
 
 	for _, folder := range []string{"/Applications", filepath.Join(home, "Applications")} {
-		// Not every account has an Applications folder of its own.
 		entries, _ := os.ReadDir(folder)
 
 		for _, entry := range entries {

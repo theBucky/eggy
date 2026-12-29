@@ -13,8 +13,7 @@ func offset(content []byte) int64 {
 	return magnitude
 }
 
-// bspatch applies Sparkle's BSDIFN40 variant of bsdiff, which leaves its blocks uncompressed and
-// puts the whole diff block before the extra block.
+// Sparkle's BSDIFN40 stores uncompressed blocks, with all diff data before extra data.
 func bspatch(old, patch []byte) ([]byte, error) {
 	if len(patch) < 32 || string(patch[:8]) != "BSDIFN40" {
 		return nil, errCorrupt

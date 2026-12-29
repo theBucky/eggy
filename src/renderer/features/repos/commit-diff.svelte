@@ -40,7 +40,7 @@
   let root: HTMLElement
   let summary: HTMLElement
 
-  // Raw, since the viewer keys its render state on each diff's identity.
+  // The viewer tracks diffs by object identity.
   let detail = $state.raw<Detail>()
 
   const expanded = new SvelteSet<string>()
@@ -120,7 +120,7 @@
       (parsed) => parsed.files
     )
 
-    // A file whose type changes comes as a deletion and an addition under one name.
+    // Git can report a type change as two diffs with the same path.
     return files.map((fileDiff, index) => ({ id: `${hash}:${index}`, type: 'diff', fileDiff }))
   }
 

@@ -147,7 +147,6 @@
   --ease-heavy: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
-/* Color stays solid and opacity sits on the svg, so crossing strokes never get darker. */
 @utility icon {
   color: var(--foreground);
   opacity: 66%;
@@ -180,8 +179,7 @@
   }
 }
 
-/* bits-ui copies the wrapper's z-index from the tooltip a frame after mount, which leaves a tooltip
-   opening without a fade-in below the sidebar for that frame. */
+/* bits-ui sets the wrapper z-index a frame late, briefly hiding tooltips behind the sidebar. */
 [data-bits-floating-content-wrapper]:has(> [data-slot='tooltip-content']) {
   z-index: 50 !important;
 }

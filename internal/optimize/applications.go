@@ -43,7 +43,6 @@ func savedStates(context.Context) (Outcome, error) {
 		fmt.Sprintf("Moved %s to the Trash.", plural(len(old), "saved state", "saved states")))
 }
 
-// Apple's own preferences belong to the system, which repairs or rewrites them itself.
 func owned(name string) bool {
 	return strings.HasSuffix(name, ".plist") &&
 		!strings.HasPrefix(name, "com.apple.") &&

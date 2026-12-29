@@ -16,7 +16,6 @@ type motion struct {
 	from, to mygo.Rectangle
 }
 
-// resizer is used on the main thread only.
 type resizer struct {
 	window *mygo.Window
 	opened *opening
@@ -116,8 +115,7 @@ func (r *resizer) collapsed(state mygo.WindowState) mygo.WindowState {
 
 	bounds := mygo.Rectangle{X: state.X, Y: state.Y, Width: state.Width, Height: state.Height}
 
-	// A window that fills the display with the pane open counts as maximized, and its state then
-	// keeps the bounds from before.
+	// mygo saves the pre-expansion bounds when the pane maximizes the window.
 	if bounds == r.opened.before {
 		state.Maximized = false
 

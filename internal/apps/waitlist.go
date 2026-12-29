@@ -31,7 +31,6 @@ func (w *waitlist) add(path string, staged *install.Staged) <-chan bool {
 	return answer
 }
 
-// settle ends a wait under the lock, so that discard returns only once a discarded release is gone.
 func (w *waitlist) settle(path string, end func(pending)) {
 	w.mu.Lock()
 	defer w.mu.Unlock()

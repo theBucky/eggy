@@ -116,8 +116,7 @@ func notifications(ctx context.Context) (Outcome, error) {
 		return Outcome{}, err
 	}
 
-	// The agent reloads the trimmed database when launchd restarts it. A missing or stopped agent
-	// reloads it on its next start, so its answer doesn't matter.
+	// Notification Center reloads the database on the next launch.
 	_, _ = command.Command{
 		Path:    "/bin/launchctl",
 		Args:    []string{"kill", "SIGTERM", fmt.Sprintf("gui/%d/com.apple.notificationcenterui.agent", os.Getuid())},
@@ -144,8 +143,7 @@ func quarantine(ctx context.Context) (Outcome, error) {
 		return Outcome{}, err
 	}
 
-	// secure_delete zeroes the records instead of leaving them readable in free pages, and prints its
-	// new value before the count.
+	// SQLite prints the new secure_delete value before the row count.
 	cleared, err := sqlite(context.WithoutCancel(ctx), database, 10*time.Second,
 		"PRAGMA secure_delete = ON;", "DELETE FROM LSQuarantineEvent;", "SELECT changes();")
 

@@ -52,7 +52,7 @@ func (c Command) Run(ctx context.Context) (Result, error) {
 	cmd.Stdin = strings.NewReader(c.Input)
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
-	// Daemons that a program leaves running, such as git's fsmonitor, hold its output open.
+	// Daemons such as Git's fsmonitor can inherit output pipes and delay EOF.
 	cmd.WaitDelay = time.Second
 
 	err := cmd.Run()
@@ -132,7 +132,7 @@ func splitRune(chunk []byte) int {
 	return 0
 }
 
-// os/exec looks programs up in the app's own PATH, whereas env uses the one that it is given.
+// os/exec searches the parent's PATH, whereas /usr/bin/env searches the child's.
 func Login(variables []string, program string, args ...string) Command {
 	return Command{
 		Path: "/usr/bin/env",
@@ -141,8 +141,7 @@ func Login(variables []string, program string, args ...string) Command {
 	}
 }
 
-// Finder starts the app with launchd's minimal PATH, which hides Homebrew and the tools that git
-// runs by name, such as git-lfs and credential helpers.
+// Finder's default PATH omits Homebrew and Git helpers such as git-lfs.
 var loginEnv = sync.OnceValue(func() []string {
 	shell := cmp.Or(os.Getenv("SHELL"), "/bin/zsh")
 

@@ -55,8 +55,7 @@ registerCustomTheme(name, async () => ({
   ]
 }))
 
-// A lone theme name pins the viewer to the scheme that theme declares, whereas a pair follows the
-// system.
+// A single theme name forces the declared dark scheme even in light mode.
 const theme = { light: name, dark: name }
 
 const highlighter = new WorkerPoolManager(

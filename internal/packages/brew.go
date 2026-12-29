@@ -35,7 +35,7 @@ func (b brew) run(ctx context.Context) (string, error) {
 		return "", errMissing
 	}
 
-	// brew prints its headlines to stderr as well, so a failure reads from the first error on.
+	// brew also writes progress headings to stderr.
 	message := strings.ToValidUTF8(result.Stderr, "\uFFFD")
 	if _, after, found := strings.Cut(message, "Error: "); found {
 		message = after

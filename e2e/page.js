@@ -1,5 +1,4 @@
 globalThis.page = {
-  // An open dialog hides the rest of the page from the user.
   scope() {
     return document.querySelector('[role=alertdialog]') ?? document.querySelector('main')
   },

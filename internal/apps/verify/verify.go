@@ -64,8 +64,7 @@ func Signer(ctx context.Context, installed, replacement string) error {
 		return err
 	}
 
-	// Chrome ships Finder info on its files, which sits outside the signature, so the sideband check
-	// stays off.
+	// Chrome includes unsigned Finder metadata that fails the codesign sideband check.
 	result, err := command.Command{
 		Path: "/usr/bin/codesign",
 		Args: []string{

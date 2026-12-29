@@ -65,7 +65,7 @@ export class Repos extends Source<Entry> {
       })
     ).toSorted((a, b) => a.dir.localeCompare(b.dir))
   )
-  // Linked worktrees share refs, so their git commands run one after another to avoid lock errors.
+  // Linked worktrees share Git ref locks.
   #git = new Pool(8)
 
   statusOf(entry: Entry): Status {

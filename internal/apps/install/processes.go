@@ -13,7 +13,6 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-// pidsOf leaves out the CLI tools that a bundle can also ship, whose processes must stay running.
 func pidsOf(ctx context.Context, app bundle.Bundle) ([]int, error) {
 	processes, err := command.Command{Path: "/bin/ps", Args: []string{"-axo", "pid=,comm="}}.Output(ctx)
 	if err != nil {

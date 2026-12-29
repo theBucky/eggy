@@ -22,7 +22,7 @@ func Apply(ctx context.Context, installed, delta, destination string) error {
 
 	r := &reader{rest: decoded}
 	version := r.uint(2)
-	// Minor versions only change how a delta is made.
+	// The minor version affects delta creation only.
 	r.take(2)
 	before, after := r.take(sha1.Size), r.take(sha1.Size)
 
@@ -35,7 +35,6 @@ func Apply(ctx context.Context, installed, delta, destination string) error {
 		return fmt.Errorf("Sparkle deltas of version %d aren't supported.", version)
 	}
 
-	// Only Finder shows the creation date of an app.
 	if format.namesDate {
 		r.take(8)
 	}

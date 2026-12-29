@@ -74,10 +74,10 @@ func unpackImage(ctx context.Context, archive, work, contents string, app bundle
 		return "", err
 	}
 
-	// Killing hdiutil halfway would leave the image attached, so a canceled upgrade stops after this.
+	// Interrupting hdiutil can leave the image mounted.
 	uncanceled := context.WithoutCancel(ctx)
 
-	// Like Sparkle, this accepts any license agreement the disk image asks about on stdin.
+	// hdiutil treats "yes" on stdin as acceptance of the disk image license.
 	if _, err := (command.Command{
 		Path:  hdiutil,
 		Args:  []string{"attach", image, "-mountpoint", mount, "-readonly", "-noverify", "-nobrowse", "-noautoopen"},
@@ -103,7 +103,7 @@ func copyBundle(ctx context.Context, from, to, id string) (string, error) {
 	return destination, bundle.Copy(ctx, source, destination)
 }
 
-// expand rewrites large images whose compression makes copying off the mounted image slow.
+// Copying from large mounted ULMO and UDBZ images is slow.
 func expand(ctx context.Context, image, work string) (string, error) {
 	info, err := os.Stat(image)
 	if err != nil {
@@ -140,8 +140,7 @@ func expand(ctx context.Context, image, work string) (string, error) {
 	return expanded, nil
 }
 
-// unpackCrx unpacks the crx3 that Google's updater wraps a disk image in, a zip behind a signed
-// header that tar skips.
+// tar skips the signed CRX3 header before the ZIP containing the disk image.
 func unpackCrx(ctx context.Context, archive, work string, app bundle.Bundle) (string, error) {
 	wrapped := filepath.Join(work, "wrapped")
 

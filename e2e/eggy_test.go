@@ -22,7 +22,7 @@ import (
 
 const timeout = 20 * time.Second
 
-// scratch holds the app's executable and sockets, whose paths macOS limits to 104 bytes.
+// macOS limits Unix socket paths to 104 bytes.
 var scratch string
 
 func TestMain(m *testing.M) {
@@ -45,9 +45,8 @@ func run(m *testing.M) int {
 	return m.Run()
 }
 
-// The profile hides the real applications, and keeps a mistake here from reaching the real Trash.
-// Preferences are written by a daemon that ignores the home folder of the app. A sandbox refuses
-// setuid programs such as ps by default.
+// The preferences daemon ignores the app's HOME.
+// The sandbox blocks setuid programs such as ps by default.
 const profile = `(version 1)
 (allow default)
 (deny file-read* (subpath "/Applications"))
@@ -72,7 +71,6 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	frontend, err := filepath.Abs("../out")
 	appstest.Must(t, err)
 
-	// eggy asks the login shell for the PATH, and this one leaves out the real Homebrew.
 	shell := filepath.Join(volume.Path, "shell.sh")
 	appstest.Must(t, os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s/bin:/usr/bin:/bin:/usr/sbin:/sbin'\n", volume.Path), 0o755))
 
@@ -84,7 +82,7 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	app.Dir = volume.Path
 	app.Env = []string{
 		"HOME=" + volume.Path,
-		// WebKit and AppKit look for the home folder here.
+		// WebKit and AppKit consult CFFIXED_USER_HOME.
 		"CFFIXED_USER_HOME=" + volume.Path,
 		"TMPDIR=" + os.TempDir(),
 		"SHELL=" + shell,

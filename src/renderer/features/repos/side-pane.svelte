@@ -99,8 +99,7 @@
     }
   }
 
-  // WebKit paints a resize one frame late. One step per frame keeps that lag steady, where a timer
-  // of its own pace makes the pane's edge flicker.
+  // WebKit paints resizes one frame late, so timer-driven steps can flicker.
   async function animate(step: (share: number) => Promise<void> | void): Promise<void> {
     const start = performance.now()
 

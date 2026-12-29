@@ -24,7 +24,6 @@ func write(t *testing.T, path, content string, mode os.FileMode) {
 func TestBrokenFindsOnlyReadableFilesThatNoLongerParse(t *testing.T) {
 	folder := t.TempDir()
 
-	// One more than plutil gets at a time, so the broken file sits alone in the second batch.
 	paths := make([]string, 257)
 	for i := range paths {
 		paths[i] = filepath.Join(folder, fmt.Sprintf("%d.plist", i))

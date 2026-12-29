@@ -79,7 +79,7 @@ func obtain(ctx context.Context, app bundle.Bundle, update feeds.Update, work st
 	return replacement, update.Verify(ctx, archive, replacement)
 }
 
-// Renaming the replacement into place only works within a volume, so it stages on the app's.
+// os.Rename cannot move the replacement across volumes.
 func makeWork(app string) (string, error) {
 	folder := filepath.Dir(app)
 
@@ -116,14 +116,13 @@ func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 		return bundle.Bundle{}, err
 	}
 
-	// eggy can't quit between both moves while they hold the main thread.
+	// mygo processes quit requests on the same thread as the swap.
 	err = errors.New("eggy is quitting.")
 	mygo.RunOnMain(func() {
 		err = s.replace()
 	})
 
 	if wasRunning {
-		// The upgrade is settled either way, even when macOS refuses to open the app.
 		_, _ = command.Command{Path: "/usr/bin/open", Args: []string{"-g", s.app.Path}}.Output(ctx)
 	}
 
@@ -134,9 +133,9 @@ func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	return bundle.Read(s.app.Path)
 }
 
-// Deleting files inside an app takes app management access, which moving the whole bundle doesn't.
+// macOS requires App Management access to delete bundle contents but not to move whole bundles.
 func (s *Staged) replace() error {
-	// macOS can clean up the temporary folder, so the release leaves there before the app goes.
+	// macOS can purge temporary files during the swap.
 	beside := filepath.Join(filepath.Dir(s.app.Path), filepath.Base(s.work)+"-release")
 	if err := os.Rename(s.replacement, beside); err != nil {
 		return err

@@ -34,7 +34,7 @@ func sharedFileLists(ctx context.Context) (Outcome, error) {
 	var paths []string
 
 	err := fs.WalkDir(os.DirFS(folder), ".", func(name string, _ fs.DirEntry, err error) error {
-		// Each app keeps its own recent documents, which it rewrites whenever it opens a file.
+		// Apps rewrite their own recent document lists when opening files.
 		if err == nil && fileList.MatchString(name) && !strings.Contains(name, "ApplicationRecentDocuments") {
 			paths = append(paths, filepath.Join(folder, name))
 		}
@@ -67,7 +67,7 @@ func networkVolumes(ctx context.Context) (Outcome, error) {
 	changed := false
 
 	for _, key := range []string{"DSDontWriteNetworkStores", "DSDontWriteUSBStores"} {
-		// Reading a key that was never set fails, and so counts as off.
+		// defaults read fails for unset keys.
 		read, err := defaults("read", "com.apple.desktopservices", key).Output(ctx)
 		if err == nil && strings.TrimSpace(read) == "1" {
 			continue

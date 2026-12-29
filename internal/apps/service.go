@@ -56,7 +56,6 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 		return nil, err
 	}
 
-	// A page that stopped listening also cancels the context, which ends the upgrade.
 	report := func(stage Stage, percent *int) { _ = progress.Send(Progress{Stage: stage, Percent: percent}) }
 
 	staged, err := install.Stage(ctx, app, updates, install.Progress{

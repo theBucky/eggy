@@ -45,7 +45,7 @@ func installMenu(window *mygo.Window) {
 	}))
 }
 
-// AppKit adds a Services item to the web view's own context menu, so a menu of the app's replaces it.
+// AppKit adds Services to the default web view menu.
 func installContextMenu(window *mygo.Window) {
 	menu := mygo.NewMenu([]*mygo.MenuItem{{Role: mygo.RoleCopy}})
 

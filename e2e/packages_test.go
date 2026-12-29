@@ -11,8 +11,6 @@ import (
 	"github.com/theBucky/eggy/internal/apps/appstest"
 )
 
-// Like the real one, this brew upgrades outdated dependencies along with a package, and refuses to
-// run two upgrades at once.
 const brew = `#!/bin/sh
 cd "$(dirname "$0")" || exit
 case "$*" in

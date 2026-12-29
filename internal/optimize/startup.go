@@ -39,7 +39,7 @@ const listLoginItems = `tell application "System Events"
 end tell
 return listing`
 
-// An app that moved still opens at login, so Spotlight looks for it by name before it counts as gone.
+// Login items can still launch apps after a move.
 func findable(ctx context.Context, name string) (bool, error) {
 	if strings.ContainsAny(name, `'\`) {
 		return true, nil
@@ -55,7 +55,7 @@ func findable(ctx context.Context, name string) (bool, error) {
 }
 
 func loginItems(ctx context.Context) (Outcome, error) {
-	// The first run waits on the user to answer macOS's prompt to let eggy control System Events.
+	// macOS prompts for permission on first access to System Events.
 	listing, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 
