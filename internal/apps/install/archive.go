@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
 	"github.com/theBucky/eggy/internal/apps/delta"
@@ -78,18 +80,37 @@ func unpackImage(ctx context.Context, archive, work, contents string, app bundle
 	uncanceled := context.WithoutCancel(ctx)
 
 	// hdiutil treats "yes" on stdin as acceptance of the disk image license.
-	if _, err := (command.Command{
+	printed, err := command.Command{
 		Path:  hdiutil,
 		Args:  []string{"attach", image, "-mountpoint", mount, "-readonly", "-noverify", "-nobrowse", "-noautoopen"},
 		Input: "yes\n",
-	}).Output(uncanceled); err != nil {
+	}.Output(uncanceled)
+	if err != nil {
 		return "", err
 	}
 
 	replacement, err := copyBundle(ctx, mount, contents, app.ID)
-	_, detachErr := command.Command{Path: hdiutil, Args: []string{"detach", mount, "-force"}}.Output(uncanceled)
 
-	return replacement, cmp.Or(err, detachErr)
+	return replacement, cmp.Or(err, detach(uncanceled, device.FindString(printed)))
+}
+
+// hdiutil prints the whole disk before its volumes.
+var device = regexp.MustCompile(`(?m)^/dev/\S+`)
+
+// Forcing a volume off while Launch Services reads it can invalidate the app records of the startup disk.
+// Spotlight and antivirus software can keep the volume busy for a few seconds.
+func detach(ctx context.Context, disk string) error {
+	var err error
+
+	for wait := range 5 {
+		time.Sleep(time.Duration(wait) * time.Second)
+
+		if _, err = (command.Command{Path: hdiutil, Args: []string{"detach", disk}}).Output(ctx); err == nil {
+			return nil
+		}
+	}
+
+	return err
 }
 
 func copyBundle(ctx context.Context, from, to, id string) (string, error) {
