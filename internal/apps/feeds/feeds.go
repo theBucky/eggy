@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"hash"
+	"net/mail"
 	"net/url"
 	"runtime"
 	"strings"
@@ -88,15 +89,35 @@ func Of(ctx context.Context, app bundle.Bundle) (*Feed, error) {
 	return nil, nil
 }
 
+// Go reads these names of RFC 822 as UTC.
+var zones = map[string]string{
+	"Z":   "+0000",
+	"EST": "-0500", "EDT": "-0400",
+	"CST": "-0600", "CDT": "-0500",
+	"MST": "-0700", "MDT": "-0600",
+	"PST": "-0800", "PDT": "-0700",
+}
+
 func parseDate(text string) time.Time {
+	text = strings.TrimSpace(text)
+
+	last := strings.LastIndex(text, " ") + 1
+	if offset, ok := zones[text[last:]]; ok {
+		text = text[:last] + offset
+	}
+
+	if date, err := mail.ParseDate(text); err == nil {
+		return date
+	}
+
 	for _, layout := range []string{
 		time.RFC3339,
-		"Mon, 2 Jan 2006 15:04:05 -0700",
-		"Mon, 2 Jan 2006 15:04:05 MST",
 		"2 Jan 2006",
 		time.DateTime,
+		time.DateTime + " -0700",
+		time.DateOnly,
 	} {
-		if date, err := time.ParseInLocation(layout, strings.TrimSpace(text), time.Local); err == nil {
+		if date, err := time.ParseInLocation(layout, text, time.Local); err == nil {
 			return date
 		}
 	}
