@@ -51,6 +51,6 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm check` runs the linters, format check, type checks, and tests. `pnpm test:e2e` drives the real app on a scratch volume. After changing an exported method or type of a Go service, `pnpm generate` updates the client the UI calls.
+`pnpm check` runs the linters, format check, type checks, and tests. `pnpm test:e2e` drives the real app in a scratch home. After changing an exported method or type of a Go service, `pnpm generate` updates the client the UI calls.
 
 `pnpm build` writes `dist/darwin-arm64/eggy.app`, signed with a local code signing identity named `Local Development Code Signing`. `pnpm build:dmg` also packages the app in a disk image.

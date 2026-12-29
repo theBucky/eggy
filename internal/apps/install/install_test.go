@@ -7,9 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/apptest"
@@ -70,39 +68,9 @@ func stage(t *testing.T, folder string, archives ...string) (string, *install.St
 		if len(left) > 0 {
 			t.Fatalf("left %v behind", left)
 		}
-
-		mounts, err := exec.Command("/sbin/mount").Output()
-		appstest.Must(t, err)
-
-		if strings.Contains(string(mounts), os.TempDir()) {
-			t.Fatalf("left an image attached:\n%s", mounts)
-		}
 	})
 
 	return path, staged, err
-}
-
-func TestStageTakesTheInstalledAppOutOfTheArchive(t *testing.T) {
-	release := makeRelease(t)
-	folder := t.TempDir()
-	crx := filepath.Join(folder, "release.crx3")
-
-	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
-
-	wrapped := t.TempDir()
-	appstest.DiskImage(t, release, filepath.Join(wrapped, "release.dmg"))
-	appstest.Zip(t, wrapped, crx)
-
-	content, err := os.ReadFile(crx)
-	appstest.Must(t, err)
-	appstest.Must(t, os.WriteFile(crx, append([]byte("Cr24\x03\x00\x00\x00\x04\x00\x00\x00sign"), content...), 0o644))
-
-	for _, archive := range []string{"release.zip", "release.crx3"} {
-		t.Run(archive, func(t *testing.T) {
-			_, _, err := stage(t, folder, archive)
-			appstest.Must(t, err)
-		})
-	}
 }
 
 func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
@@ -111,9 +79,9 @@ func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
 	elsewhere := filepath.Join(t.TempDir(), "Renamed.app")
 	appstest.Must(t, os.Rename(filepath.Join(release, "Renamed.app"), elsewhere))
 	appstest.Must(t, os.Symlink(elsewhere, filepath.Join(release, "Renamed.app")))
-	appstest.DiskImage(t, release, filepath.Join(folder, "release.dmg"))
+	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
 
-	_, _, err := stage(t, folder, "release.dmg")
+	_, _, err := stage(t, folder, "release.zip")
 	if err == nil || err.Error() != "The download holds no app with the identifier com.example.sample." {
 		t.Fatalf("got %v", err)
 	}

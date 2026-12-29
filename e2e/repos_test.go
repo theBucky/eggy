@@ -55,9 +55,9 @@ func cloneBehind(t *testing.T, home string) string {
 }
 
 func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
-	volume := appstest.MakeVolume(t)
-	mine := cloneBehind(t, volume.Path)
-	page := openEggy(t, volume)
+	home := appstest.MakeHome(t)
+	mine := cloneBehind(t, home)
+	page := openEggy(t, home)
 
 	page.click(t, "Check")
 	page.see(t, "text", "1 behind")
@@ -78,11 +78,11 @@ func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
 }
 
 func TestPullKeepsLocalChanges(t *testing.T) {
-	volume := appstest.MakeVolume(t)
-	mine := cloneBehind(t, volume.Path)
+	home := appstest.MakeHome(t)
+	mine := cloneBehind(t, home)
 	appstest.Must(t, os.WriteFile(filepath.Join(mine, "notes.txt"), []byte("mine"), 0o644))
 
-	page := openEggy(t, volume)
+	page := openEggy(t, home)
 
 	page.click(t, "Check")
 	page.click(t, "mine")
@@ -93,11 +93,11 @@ func TestPullKeepsLocalChanges(t *testing.T) {
 }
 
 func TestUpgradeAllLeavesDivergedBranchesToAnExplicitRebase(t *testing.T) {
-	volume := appstest.MakeVolume(t)
-	behind := cloneBehind(t, volume.Path)
-	diverged := filepath.Join(volume.Path, "repo/work/diverged")
+	home := appstest.MakeHome(t)
+	behind := cloneBehind(t, home)
+	diverged := filepath.Join(home, "repo/work/diverged")
 
-	git(t, volume.Path, "clone", "origin.git", diverged)
+	git(t, home, "clone", "origin.git", diverged)
 	git(t, diverged, "reset", "--hard", "HEAD~1")
 	appstest.Must(t, os.WriteFile(filepath.Join(diverged, "mine.txt"), []byte("mine"), 0o644))
 	git(t, diverged, "add", "--all")
@@ -105,7 +105,7 @@ func TestUpgradeAllLeavesDivergedBranchesToAnExplicitRebase(t *testing.T) {
 	git(t, diverged, "config", "user.name", "Ada")
 	git(t, diverged, "config", "user.email", "ada@example.com")
 
-	page := openEggy(t, volume)
+	page := openEggy(t, home)
 
 	page.click(t, "Check")
 	page.see(t, "heading", "2 upgrades waiting")

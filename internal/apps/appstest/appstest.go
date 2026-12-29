@@ -9,7 +9,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"testing"
 	"time"
 
@@ -64,45 +63,19 @@ func Zip(t testing.TB, folder, archive string) {
 	run(t, "/usr/bin/ditto", "-c", "-k", folder, archive)
 }
 
-func DiskImage(t testing.TB, folder, archive string) {
+// ps reports resolved paths, but the temporary directory can be a symlink.
+func MakeHome(t testing.TB) string {
 	t.Helper()
-	run(t, "/usr/bin/hdiutil", "makehybrid", "-quiet", "-hfs", "-o", archive, folder)
-}
+	t.Setenv("TMPDIR", t.TempDir())
 
-// macOS isolates the Trash by volume.
-type Volume struct {
-	Path  string
-	trash string
-}
-
-func MakeVolume(t testing.TB) Volume {
-	t.Helper()
-
-	// ps reports resolved paths, but the temporary directory can be a symlink.
-	folder, err := filepath.EvalSymlinks(t.TempDir())
+	home, err := filepath.EvalSymlinks(t.TempDir())
 	Must(t, err)
 
-	image, path := filepath.Join(folder, "disk.sparseimage"), filepath.Join(folder, "volume")
-
-	run(t, "/usr/bin/hdiutil", "create", "-size", "200m", "-fs", "HFS+", "-layout", "NONE", "-type", "SPARSE", image)
-	run(t, "/usr/bin/hdiutil", "attach", image, "-mountpoint", path, "-nobrowse", "-owners", "on")
-	t.Cleanup(func() { run(t, "/usr/bin/hdiutil", "detach", path, "-force") })
-
-	return Volume{Path: path, trash: filepath.Join(path, ".Trashes", strconv.Itoa(os.Getuid()))}
+	return home
 }
 
-func (v Volume) Folder(name string) Volume {
-	v.Path = filepath.Join(v.Path, name)
-
-	return v
-}
-
-func (v Volume) app() string {
-	return filepath.Join(v.Path, "Applications/Sample.app")
-}
-
-func (v Volume) Trashed(name string) string {
-	return filepath.Join(v.trash, name)
+func Trashed(home, name string) string {
+	return filepath.Join(home, ".Trash", name)
 }
 
 type Signer struct {

@@ -53,7 +53,7 @@ func sharedFileLists(ctx context.Context) (Outcome, error) {
 		return Outcome{}, err
 	}
 
-	return trash(found, "No broken favorites or recents.",
+	return moveToTrash(found, "No broken favorites or recents.",
 		fmt.Sprintf("Moved %s to the Trash. macOS rebuilds them.", plural(len(found), "broken list", "broken lists")))
 }
 

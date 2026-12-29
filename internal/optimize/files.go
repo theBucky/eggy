@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/egoist/mygo"
+	"github.com/theBucky/eggy/internal/trash"
 )
 
 func library(path string) string {
@@ -42,13 +42,13 @@ func exists(path string) (bool, error) {
 	return err == nil, err
 }
 
-func trash(paths []string, none, moved string) (Outcome, error) {
+func moveToTrash(paths []string, none, moved string) (Outcome, error) {
 	if len(paths) == 0 {
 		return Outcome{Status: Unchanged, Message: none}, nil
 	}
 
 	for _, path := range paths {
-		if err := mygo.Shell.TrashItem(path); err != nil {
+		if err := trash.Move(path); err != nil {
 			return Outcome{}, err
 		}
 	}

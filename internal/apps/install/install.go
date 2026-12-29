@@ -14,6 +14,7 @@ import (
 	"github.com/theBucky/eggy/internal/apps/bundle"
 	"github.com/theBucky/eggy/internal/apps/feeds"
 	"github.com/theBucky/eggy/internal/command"
+	"github.com/theBucky/eggy/internal/trash"
 )
 
 type Progress struct {
@@ -141,7 +142,7 @@ func (s *Staged) replace() error {
 		return err
 	}
 
-	err := mygo.Shell.TrashItem(s.app.Path)
+	err := trash.Move(s.app.Path)
 	if err == nil {
 		err = os.Rename(beside, s.app.Path)
 	}

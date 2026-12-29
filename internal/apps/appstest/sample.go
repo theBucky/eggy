@@ -41,6 +41,10 @@ func Release(t testing.TB, executable string, unsigned ...string) []byte {
 	return content
 }
 
+func installedIn(home string) string {
+	return filepath.Join(home, "Applications/Sample.app")
+}
+
 type Sparkle struct {
 	App
 	Archive http.Handler
@@ -48,7 +52,7 @@ type Sparkle struct {
 	Notes   string
 }
 
-func (s Sparkle) Install(t testing.TB, volume Volume) string {
+func (s Sparkle) Install(t testing.TB, home string) string {
 	t.Helper()
 
 	signer, signature := MakeSigner(t), ""
@@ -63,7 +67,7 @@ func (s Sparkle) Install(t testing.TB, volume Volume) string {
 <enclosure url="Sample.zip" sparkle:edSignature="%s"/>
 </item></channel></rss>`, released, s.Notes, signature))
 
-	app, path := s.App, volume.app()
+	app, path := s.App, installedIn(home)
 	app.Info = map[string]string{"SUFeedURL": origin + "/appcast.xml", "SUPublicEDKey": signer.Key}
 	app.Make(t, path)
 	Must(t, os.MkdirAll(filepath.Join(path, "Contents/Frameworks/Sparkle.framework"), 0o755))
@@ -77,14 +81,14 @@ type Electron struct {
 	Summed []byte
 }
 
-func (e Electron) Install(t testing.TB, volume Volume) string {
+func (e Electron) Install(t testing.TB, home string) string {
 	t.Helper()
 
 	digest := sha512.Sum512(e.Summed)
 	origin := serve(t, Content(e.Zip), "latest-mac.yml", fmt.Appendf(nil,
 		"version: %s\nfiles:\n  - url: Sample.zip\n    sha512: %s\n", released, base64.StdEncoding.EncodeToString(digest[:])))
 
-	path := volume.app()
+	path := installedIn(home)
 	e.App.Make(t, path)
 	Must(t, os.Mkdir(filepath.Join(path, "Contents/Resources"), 0o755))
 	Must(t, os.WriteFile(filepath.Join(path, "Contents/Resources/app-update.yml"),

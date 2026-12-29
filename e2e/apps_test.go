@@ -19,9 +19,9 @@ func check(t *testing.T, page *page) {
 }
 
 func TestUpgradeSwapsInTheSignedReleaseAndTrashesTheOldOne(t *testing.T) {
-	volume, zip := appstest.MakeVolume(t), appstest.Release(t, "")
-	app := offering(appstest.Sample, zip, "Fixes everything.").Install(t, volume)
-	page := openEggy(t, volume)
+	home, zip := appstest.MakeHome(t), appstest.Release(t, "")
+	app := offering(appstest.Sample, zip, "Fixes everything.").Install(t, home)
+	page := openEggy(t, home)
 
 	check(t, page)
 	page.click(t, "Sample")
@@ -30,7 +30,7 @@ func TestUpgradeSwapsInTheSignedReleaseAndTrashesTheOldOne(t *testing.T) {
 	page.see(t, "text", "Upgraded")
 
 	appstest.ExpectVersion(t, app, "2.0.0")
-	appstest.ExpectVersion(t, volume.Trashed("Sample.app"), "1.0.0")
+	appstest.ExpectVersion(t, appstest.Trashed(home, "Sample.app"), "1.0.0")
 	appstest.ExpectAlone(t, app)
 }
 
@@ -38,9 +38,9 @@ func TestUpgradeRefusesAReleaseThatTheAppKeyDidNotSign(t *testing.T) {
 	forged := offering(appstest.Sample, appstest.Release(t, ""), "")
 	forged.Signed = []byte("another release")
 
-	volume := appstest.MakeVolume(t)
-	app := forged.Install(t, volume)
-	page := openEggy(t, volume)
+	home := appstest.MakeHome(t)
+	app := forged.Install(t, home)
+	page := openEggy(t, home)
 
 	check(t, page)
 	page.click(t, "Upgrade")
@@ -51,10 +51,10 @@ func TestUpgradeRefusesAReleaseThatTheAppKeyDidNotSign(t *testing.T) {
 }
 
 func TestUpgradeForceQuitsARunningAppOnlyAfterConfirmation(t *testing.T) {
-	recorder, volume := appstest.MakeRecorder(t), appstest.MakeVolume(t)
-	app := offering(appstest.Sleeper, appstest.Release(t, recorder.Executable), "").Install(t, volume)
+	recorder, home := appstest.MakeRecorder(t), appstest.MakeHome(t)
+	app := offering(appstest.Sleeper, appstest.Release(t, recorder.Executable), "").Install(t, home)
 	running, exited := appstest.Launch(t, app)
-	page := openEggy(t, volume)
+	page := openEggy(t, home)
 
 	check(t, page)
 	page.click(t, "Upgrade")
@@ -74,9 +74,8 @@ func TestUpgradeForceQuitsARunningAppOnlyAfterConfirmation(t *testing.T) {
 
 	<-exited
 
+	appstest.ExpectKilled(t, running)
 	appstest.ExpectVersion(t, app, "2.0.0")
-
-	// Detaching during launch can hang subsequent macOS mounts.
 	appstest.Poll(t, func() error { return recorder.Launched(app) })
 }
 
@@ -86,9 +85,9 @@ func TestReleaseNotesKeepOnlyPlainMarkup(t *testing.T) {
 		`<iframe src="https://example.com"></iframe><form action="https://example.com"><input></form>` +
 		`<a href="javascript:alert()">Run</a> <a href="https://example.com">Read more</a>`
 
-	volume := appstest.MakeVolume(t)
-	offering(appstest.Sample, appstest.Release(t, ""), notes).Install(t, volume)
-	page := openEggy(t, volume)
+	home := appstest.MakeHome(t)
+	offering(appstest.Sample, appstest.Release(t, ""), notes).Install(t, home)
+	page := openEggy(t, home)
 
 	page.navigate(t, "Applications")
 	page.navigate(t, "Sample")

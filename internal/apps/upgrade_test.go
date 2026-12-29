@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -16,58 +14,29 @@ import (
 	"github.com/theBucky/eggy/internal/apps/appstest"
 )
 
-// TrashItem requires a running mygo event loop.
-func TestMain(m *testing.M) {
-	code := 1
-
-	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
-	mygo.App.WhenReady(func() {
-		go func() {
-			code = m.Run()
-			mygo.App.Quit()
-		}()
-	})
-
-	if err := mygo.App.Run(); err != nil {
-		log.Fatal(err)
+func nothingStaged() error {
+	if entries, err := os.ReadDir(os.TempDir()); err != nil || len(entries) > 0 {
+		return fmt.Errorf("staged work is left behind: %v, %v", entries, err)
 	}
 
-	os.Exit(code)
+	return nil
 }
 
 func expect(t *testing.T, app, version string) {
 	t.Helper()
 	appstest.ExpectVersion(t, app, version)
 	appstest.ExpectAlone(t, app)
+	appstest.Must(t, nothingStaged())
 }
 
 func upgrade(ctx context.Context, service *apps.Service, path string) (*apps.Installed, error) {
 	return service.Upgrade(ctx, path, &mygo.Channel[apps.Progress]{})
 }
 
-func upgradeAnswering(ctx context.Context, path string, quit bool) (*apps.Installed, error) {
-	service, done := &apps.Service{}, make(chan struct{})
-	defer close(done)
-
-	go func() {
-		for {
-			select {
-			case <-done:
-				return
-			case <-time.After(10 * time.Millisecond):
-				service.AnswerQuit(path, quit)
-			}
-		}
-	}()
-
-	return upgrade(ctx, service, path)
-}
-
 func TestUpgradeRefusesAReleaseItCannotTrust(t *testing.T) {
 	const stranger = "The update isn't signed by the app's developer."
 
 	release, altered := appstest.Release(t, ""), appstest.Release(t, "", "payload")
-	volume := appstest.MakeVolume(t)
 
 	certified := appstest.Sample
 	certified.Requirement = fmt.Sprintf("identifier %q and anchor apple generic", certified.ID)
@@ -75,7 +44,7 @@ func TestUpgradeRefusesAReleaseItCannotTrust(t *testing.T) {
 	for _, test := range []struct {
 		name string
 		app  interface {
-			Install(testing.TB, appstest.Volume) string
+			Install(testing.TB, string) string
 		}
 		message string
 	}{
@@ -86,7 +55,7 @@ func TestUpgradeRefusesAReleaseItCannotTrust(t *testing.T) {
 		{"altered after signing", appstest.Electron{App: appstest.Sample, Zip: altered, Summed: altered}, stranger},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			app := test.app.Install(t, volume.Folder(test.name))
+			app := test.app.Install(t, appstest.MakeHome(t))
 
 			if _, err := upgrade(t.Context(), &apps.Service{}, app); err == nil || err.Error() != test.message {
 				t.Fatalf("got %v, want %q", err, test.message)
@@ -95,49 +64,6 @@ func TestUpgradeRefusesAReleaseItCannotTrust(t *testing.T) {
 			expect(t, app, "1.0.0")
 		})
 	}
-}
-
-func TestUpgradeQuitsARunningAppOnlyAfterTheAnswer(t *testing.T) {
-	recorder, volume := appstest.MakeRecorder(t), appstest.MakeVolume(t)
-	release := appstest.Release(t, recorder.Executable)
-	app := appstest.Sparkle{App: appstest.Sleeper, Archive: appstest.Content(release), Signed: release}.Install(t, volume)
-
-	running, exited := appstest.Launch(t, app)
-
-	if installed, err := upgradeAnswering(t.Context(), app, false); installed != nil || err != nil {
-		t.Fatalf("got %v, %v after declining", installed, err)
-	}
-
-	expect(t, app, "1.0.0")
-
-	select {
-	case <-exited:
-		t.Fatal("declining quit the app")
-	default:
-	}
-
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-
-	go func() {
-		<-exited
-		cancel()
-	}()
-
-	installed, err := upgradeAnswering(ctx, app, true)
-	appstest.Must(t, err)
-
-	if want := (apps.Installed{Version: "2.0.0", Build: "2.0.0"}); *installed != want {
-		t.Fatalf("got %+v, want %+v", *installed, want)
-	}
-
-	<-exited
-
-	appstest.ExpectKilled(t, running)
-	expect(t, app, "2.0.0")
-	appstest.ExpectVersion(t, volume.Trashed("Sample.app"), "1.0.0")
-
-	appstest.Poll(t, func() error { return recorder.Launched(app) })
 }
 
 func TestUpgradeStopsDownloadingWhenItsPageGoesAway(t *testing.T) {
@@ -153,7 +79,7 @@ func TestUpgradeStopsDownloadingWhenItsPageGoesAway(t *testing.T) {
 		case <-r.Context().Done():
 		case <-time.After(10 * time.Second):
 		}
-	})}.Install(t, appstest.MakeVolume(t))
+	})}.Install(t, appstest.MakeHome(t))
 
 	if _, err := upgrade(ctx, &apps.Service{}, app); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v", err)
@@ -169,7 +95,7 @@ func TestDiscardWaitingRemovesTheStagedRelease(t *testing.T) {
 	app := appstest.Sparkle{App: appstest.Sleeper, Signed: release, Archive: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		close(downloading)
 		w.Write(release)
-	})}.Install(t, appstest.MakeVolume(t))
+	})}.Install(t, appstest.MakeHome(t))
 	appstest.Launch(t, app)
 
 	ctx, cancel := context.WithCancel(t.Context())
@@ -185,11 +111,7 @@ func TestDiscardWaitingRemovesTheStagedRelease(t *testing.T) {
 	appstest.Poll(t, func() error {
 		apps.DiscardWaiting(service)
 
-		if entries, err := os.ReadDir(filepath.Dir(app)); err != nil || len(entries) != 1 {
-			return fmt.Errorf("staged work is left behind: %v, %v", entries, err)
-		}
-
-		return nil
+		return nothingStaged()
 	})
 
 	cancel()

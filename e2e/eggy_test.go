@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 	}
 	defer os.RemoveAll(scratch)
 
-	if output, err := exec.Command("go", "build", "-o", filepath.Join(scratch, "eggy"), "..").CombinedOutput(); err != nil {
+	if output, err := exec.Command("go", "build", "-tags", "e2e", "-o", filepath.Join(scratch, "eggy"), "..").CombinedOutput(); err != nil {
 		log.Panicf("%v\n%s", err, output)
 	}
 
@@ -42,7 +42,6 @@ func TestMain(m *testing.M) {
 const profile = `(version 1)
 (allow default)
 (deny file-read* (subpath "/Applications"))
-(deny file-write* (subpath "%s/.Trash"))
 (deny user-preference-write)
 (allow process-exec* (with no-sandbox) (literal "/bin/ps"))`
 
@@ -54,28 +53,25 @@ type page struct {
 	answers *bufio.Reader
 }
 
-func openEggy(t *testing.T, volume appstest.Volume) *page {
+func openEggy(t *testing.T, home string) *page {
 	t.Helper()
-
-	home, err := os.UserHomeDir()
-	appstest.Must(t, err)
 
 	frontend, err := filepath.Abs("../out")
 	appstest.Must(t, err)
 
-	shell := filepath.Join(volume.Path, "shell.sh")
-	appstest.Must(t, os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s/bin:/usr/bin:/bin:/usr/sbin:/sbin'\n", volume.Path), 0o755))
+	shell := filepath.Join(home, "shell.sh")
+	appstest.Must(t, os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s/bin:/usr/bin:/bin:/usr/sbin:/sbin'\n", home), 0o755))
 
 	sockets, err := os.MkdirTemp(scratch, "")
 	appstest.Must(t, err)
 	socket := filepath.Join(sockets, "s")
 
-	app := exec.CommandContext(t.Context(), "/usr/bin/sandbox-exec", "-p", fmt.Sprintf(profile, home), filepath.Join(scratch, "eggy"))
-	app.Dir = volume.Path
+	app := exec.CommandContext(t.Context(), "/usr/bin/sandbox-exec", "-p", profile, filepath.Join(scratch, "eggy"))
+	app.Dir = home
 	app.Env = []string{
-		"HOME=" + volume.Path,
+		"HOME=" + home,
 		// WebKit and AppKit consult CFFIXED_USER_HOME.
-		"CFFIXED_USER_HOME=" + volume.Path,
+		"CFFIXED_USER_HOME=" + home,
 		"TMPDIR=" + os.TempDir(),
 		"SHELL=" + shell,
 		"MYGO_AUTOMATION=" + socket,

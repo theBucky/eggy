@@ -39,7 +39,7 @@ func savedStates(context.Context) (Outcome, error) {
 		}
 	}
 
-	return trash(old, "No saved states older than 30 days.",
+	return moveToTrash(old, "No saved states older than 30 days.",
 		fmt.Sprintf("Moved %s to the Trash.", plural(len(old), "saved state", "saved states")))
 }
 
@@ -73,7 +73,7 @@ func preferences(ctx context.Context) (Outcome, error) {
 		return Outcome{}, err
 	}
 
-	return trash(found, "Every preference file parses.",
+	return moveToTrash(found, "Every preference file parses.",
 		fmt.Sprintf("Moved %s to the Trash.", plural(len(found), "broken preference file", "broken preference files")))
 }
 

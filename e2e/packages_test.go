@@ -57,9 +57,9 @@ func installBrew(t *testing.T, home string) (calls string) {
 }
 
 func TestUpgradeAllRunsBrewOnceForEachPackageStillOutdated(t *testing.T) {
-	volume := appstest.MakeVolume(t)
-	calls := installBrew(t, volume.Path)
-	page := openEggy(t, volume)
+	home := appstest.MakeHome(t)
+	calls := installBrew(t, home)
+	page := openEggy(t, home)
 
 	page.click(t, "Check")
 	page.see(t, "heading", "3 upgrades waiting")
