@@ -29,6 +29,13 @@
   let showUnpushed = $state(false)
   let selected = $state<Commit>()
 
+  const listedUnpushed = $derived(showUnpushed || pushed.length === 0 ? unpushed : [])
+  const opened = $derived(
+    [...listedUnpushed, ...pushed].some(({ hash }) => hash === selected?.hash)
+      ? selected
+      : undefined
+  )
+
   const aheadLabel = $derived(
     `${unpushed.length}${(sync?.ahead ?? 0) > unpushed.length ? '+' : ''} ahead`
   )
@@ -52,7 +59,7 @@
   })
 </script>
 
-<SidePane item={selected}>
+<SidePane item={opened}>
   <Page title={nameOf(repo.path)}>
     {#snippet subtitle()}
       <span class="select-text">{tilde(repo.path)}</span>
@@ -91,12 +98,13 @@
     {/if}
 
     {#if unpushed.length > 0 || pushed.length > 0}
-      <ListCard title="Recent commits" actions={unpushed.length > 0 ? ahead : undefined}>
-        {#if showUnpushed}
-          {#each unpushed as commit (commit.hash)}
-            {@render row(commit, false)}
-          {/each}
-        {/if}
+      <ListCard
+        title="Recent commits"
+        actions={unpushed.length > 0 && pushed.length > 0 ? ahead : undefined}
+      >
+        {#each listedUnpushed as commit (commit.hash)}
+          {@render row(commit, false)}
+        {/each}
         {#each pushed as commit (commit.hash)}
           {@render row(commit, true)}
         {/each}
