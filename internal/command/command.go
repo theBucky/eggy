@@ -6,13 +6,16 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"slices"
 	"strings"
 	"sync"
 	"time"
-	"unicode/utf8"
+
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
 )
 
 type Command struct {
@@ -38,13 +41,12 @@ func (r Result) Failure(fallback string) error {
 func (c Command) Run(ctx context.Context) (Result, error) {
 	if c.Timeout > 0 {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, c.Timeout)
+		ctx, cancel = context.WithTimeoutCause(ctx, c.Timeout,
+			fmt.Errorf("%s took longer than %g seconds.", c.Path, c.Timeout.Seconds()))
 		defer cancel()
 	}
 
-	var reporting sync.Mutex
-	stdout := stream{report: c.Report, reporting: &reporting}
-	stderr := stream{report: c.Report, reporting: &reporting}
+	var stdout, stderr bytes.Buffer
 
 	cmd := exec.CommandContext(ctx, c.Path, c.Args...)
 	cmd.Dir = c.Dir
@@ -55,19 +57,21 @@ func (c Command) Run(ctx context.Context) (Result, error) {
 	// Daemons such as Git's fsmonitor can inherit output pipes and delay EOF.
 	cmd.WaitDelay = time.Second
 
+	if c.Report != nil {
+		live := &reporter{report: c.Report}
+		cmd.Stdout = io.MultiWriter(&stdout, transform.NewWriter(live, runes.ReplaceIllFormed()))
+		cmd.Stderr = io.MultiWriter(&stderr, transform.NewWriter(live, runes.ReplaceIllFormed()))
+	}
+
 	err := cmd.Run()
 	if errors.Is(err, exec.ErrWaitDelay) {
 		err = nil
 	}
 
-	result := Result{ExitCode: cmd.ProcessState.ExitCode(), Stdout: stdout.printed.String(), Stderr: stderr.printed.String()}
-
-	if c.Timeout > 0 && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return result, fmt.Errorf("%s took longer than %g seconds.", c.Path, c.Timeout.Seconds())
-	}
+	result := Result{ExitCode: cmd.ProcessState.ExitCode(), Stdout: stdout.String(), Stderr: stderr.String()}
 
 	if ctx.Err() != nil {
-		return result, ctx.Err()
+		return result, context.Cause(ctx)
 	}
 
 	if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.Exited() {
@@ -90,46 +94,20 @@ func (c Command) Output(ctx context.Context) (string, error) {
 	return result.Stdout, nil
 }
 
-type stream struct {
-	printed   bytes.Buffer
-	reported  int
-	report    func(string)
-	reporting *sync.Mutex
+type reporter struct {
+	mu     sync.Mutex
+	report func(string)
 }
 
-func (s *stream) Write(chunk []byte) (int, error) {
-	s.printed.Write(chunk)
+func (r *reporter) Write(text []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
-	if s.report == nil {
-		return len(chunk), nil
+	if len(text) > 0 {
+		r.report(string(text))
 	}
 
-	whole := s.printed.Len() - splitRune(s.printed.Bytes()[s.reported:])
-
-	if whole > s.reported {
-		s.reporting.Lock()
-		defer s.reporting.Unlock()
-		s.report(string(s.printed.Bytes()[s.reported:whole]))
-		s.reported = whole
-	}
-
-	return len(chunk), nil
-}
-
-func splitRune(chunk []byte) int {
-	for size := 1; size < utf8.UTFMax && size <= len(chunk); size++ {
-		tail := chunk[len(chunk)-size:]
-
-		if utf8.RuneStart(tail[0]) {
-			if utf8.FullRune(tail) {
-				return 0
-			}
-
-			return size
-		}
-	}
-
-	return 0
+	return len(text), nil
 }
 
 // os/exec searches the parent's PATH, whereas /usr/bin/env searches the child's.

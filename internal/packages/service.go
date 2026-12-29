@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/egoist/mygo"
 )
@@ -91,7 +90,7 @@ func (s *Service) Upgrade(ctx context.Context, kind Kind, fullName string, outpu
 		args: []string{"upgrade", "--" + string(kind), fullName},
 		env:  []string{"SUDO_ASKPASS=" + askpassPath},
 		// Interrupting brew can leave a partially installed package.
-		report: func(text string) { _ = output.Send(strings.ToValidUTF8(text, "\uFFFD")) },
+		report: func(text string) { _ = output.Send(text) },
 	}.run(context.WithoutCancel(ctx))
 
 	return err
