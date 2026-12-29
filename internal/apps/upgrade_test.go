@@ -137,13 +137,7 @@ func TestUpgradeQuitsARunningAppOnlyAfterTheAnswer(t *testing.T) {
 	expect(t, app, "2.0.0")
 	appstest.ExpectVersion(t, volume.Trashed("Sample.app"), "1.0.0")
 
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
-		if err := recorder.Launched(app); err == nil {
-			return
-		} else if time.Now().After(deadline) {
-			t.Fatal(err)
-		}
-	}
+	appstest.Poll(t, func() error { return recorder.Launched(app) })
 }
 
 func TestUpgradeStopsDownloadingWhenItsPageGoesAway(t *testing.T) {
@@ -188,15 +182,15 @@ func TestDiscardWaitingRemovesTheStagedRelease(t *testing.T) {
 
 	<-downloading
 
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+	appstest.Poll(t, func() error {
 		apps.DiscardWaiting(service)
 
-		if entries, err := os.ReadDir(filepath.Dir(app)); err == nil && len(entries) == 1 {
-			break
-		} else if time.Now().After(deadline) {
-			t.Fatalf("staged work is left behind: %v, %v", entries, err)
+		if entries, err := os.ReadDir(filepath.Dir(app)); err != nil || len(entries) != 1 {
+			return fmt.Errorf("staged work is left behind: %v, %v", entries, err)
 		}
-	}
+
+		return nil
+	})
 
 	cancel()
 

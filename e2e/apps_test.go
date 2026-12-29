@@ -77,7 +77,7 @@ func TestUpgradeForceQuitsARunningAppOnlyAfterConfirmation(t *testing.T) {
 	appstest.ExpectVersion(t, app, "2.0.0")
 
 	// Detaching during launch can hang subsequent macOS mounts.
-	poll(t, func() error { return recorder.Launched(app) })
+	appstest.Poll(t, func() error { return recorder.Launched(app) })
 }
 
 func TestReleaseNotesKeepOnlyPlainMarkup(t *testing.T) {

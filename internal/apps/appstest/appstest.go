@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"howett.net/plist"
 )
@@ -135,5 +136,17 @@ func Must(t testing.TB, err error) {
 
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func Poll(t testing.TB, attempt func() error) {
+	t.Helper()
+
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
+		if err := attempt(); err == nil {
+			return
+		} else if time.Now().After(deadline) {
+			t.Fatal(err)
+		}
 	}
 }

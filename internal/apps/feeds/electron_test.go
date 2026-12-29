@@ -1,6 +1,7 @@
 package feeds
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -68,7 +69,7 @@ releaseDate: 2025-07-01T10:00:00.000Z
 
 	info = "version: 2.0.0"
 
-	if _, err := feed.Check(t.Context()); err != errMalformed {
+	if _, err := feed.Check(t.Context()); !errors.Is(err, errMalformed) {
 		t.Fatalf("a feed without files gives %v", err)
 	}
 }

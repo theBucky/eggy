@@ -2,7 +2,7 @@ package packages
 
 import (
 	"fmt"
-	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -49,7 +49,7 @@ func TestInventory(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			got, err := parseInventory(fmt.Sprintf(`{"casks": [%s], "formulae": [%s]}`, orbstack, test.formula))
 
-			if want := []Package{test.want, cask}; err != nil || !reflect.DeepEqual(got, want) {
+			if want := []Package{test.want, cask}; err != nil || !slices.Equal(got, want) {
 				t.Fatalf("got %+v, %v\nwant %+v", got, err, want)
 			}
 		})

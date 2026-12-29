@@ -18,7 +18,7 @@ func TestMain(m *testing.M) {
 	os.Setenv("GIT_CONFIG_GLOBAL", "/dev/null")
 	os.Setenv("GIT_CONFIG_SYSTEM", "/dev/null")
 	os.Setenv("SHELL", "/bin/sh")
-	os.Exit(m.Run())
+	m.Run()
 }
 
 func tryGit(dir string, args ...string) (string, error) {
@@ -100,18 +100,6 @@ func expectSync(t *testing.T, tracking repos.Tracking, want repos.Sync) {
 	}
 }
 
-func fetch(t *testing.T, path string) repos.FetchResult {
-	t.Helper()
-
-	return service.Fetch(t.Context(), path)
-}
-
-func pull(t *testing.T, path string, command repos.PullCommand) repos.PullResult {
-	t.Helper()
-
-	return service.Pull(t.Context(), path, command)
-}
-
 func TestScanListsBranchesWithUpstream(t *testing.T) {
 	root, mine, theirs := setup(t)
 	git(t, theirs, "switch", "--create", "local")
@@ -185,7 +173,7 @@ func TestFetchReportsDeletedUpstream(t *testing.T) {
 	git(t, theirs, "push", "origin", "--delete", "feature")
 	git(t, mine, "config", "fetch.prune", "true")
 
-	result := fetch(t, mine)
+	result := service.Fetch(t.Context(), mine)
 
 	if result.Failure != "The upstream branch no longer exists." || result.Tracking.Sync != nil {
 		t.Fatalf("got %+v", result)
@@ -197,7 +185,7 @@ func TestOnlyPullChangesTheWorkingTree(t *testing.T) {
 	publish(t, theirs, "one")
 	publish(t, theirs, "two")
 
-	fetched := fetch(t, mine)
+	fetched := service.Fetch(t.Context(), mine)
 
 	if fetched.Failure != "" {
 		t.Fatal(fetched.Failure)
@@ -206,7 +194,7 @@ func TestOnlyPullChangesTheWorkingTree(t *testing.T) {
 	expectSync(t, fetched.Tracking, repos.Sync{Behind: 2})
 	expectFile(t, mine, "shared", "base")
 
-	pulled := pull(t, mine, repos.Pull)
+	pulled := service.Pull(t.Context(), mine, repos.Pull)
 
 	if pulled.Failure != "" || pulled.Added != 2 {
 		t.Fatalf("got %+v", pulled)
@@ -215,7 +203,7 @@ func TestOnlyPullChangesTheWorkingTree(t *testing.T) {
 	expectSync(t, pulled.Tracking, repos.Sync{})
 	expectFile(t, mine, "shared", "two")
 
-	if again := pull(t, mine, repos.Pull); again.Failure != "" || again.Added != 0 {
+	if again := service.Pull(t.Context(), mine, repos.Pull); again.Failure != "" || again.Added != 0 {
 		t.Fatalf("got %+v", again)
 	}
 }
@@ -226,7 +214,7 @@ func TestPullLeavesDivergedBranch(t *testing.T) {
 	commit(t, mine, "mine", "local")
 	head := git(t, mine, "rev-parse", "HEAD")
 
-	result := pull(t, mine, repos.Pull)
+	result := service.Pull(t.Context(), mine, repos.Pull)
 
 	if result.Failure == "" {
 		t.Fatal("the pull succeeded")
@@ -245,7 +233,7 @@ func TestRebaseKeepsLocalWork(t *testing.T) {
 	commit(t, mine, "mine", "local")
 	write(t, mine, "mine", "uncommitted")
 
-	result := pull(t, mine, repos.Rebase)
+	result := service.Pull(t.Context(), mine, repos.Rebase)
 
 	if result.Failure != "" || result.Added != 1 {
 		t.Fatalf("got %+v", result)
@@ -295,7 +283,7 @@ func TestPausedRebaseIsNeverAborted(t *testing.T) {
 		t.Fatalf("the rebase did not pause: %s", output)
 	}
 
-	if result := pull(t, mine, repos.Rebase); result.Failure == "" {
+	if result := service.Pull(t.Context(), mine, repos.Rebase); result.Failure == "" {
 		t.Fatal("the pull succeeded")
 	}
 
@@ -309,7 +297,7 @@ func TestAutostashConflictIsFailure(t *testing.T) {
 	publish(t, theirs, "theirs")
 	write(t, mine, "shared", "uncommitted")
 
-	if result := pull(t, mine, repos.Rebase); result.Failure == "" {
+	if result := service.Pull(t.Context(), mine, repos.Rebase); result.Failure == "" {
 		t.Fatal("the pull succeeded")
 	}
 

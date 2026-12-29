@@ -15,14 +15,9 @@ import (
 var bin string
 
 func TestMain(m *testing.M) {
-	os.Exit(run(m))
-}
-
-func run(m *testing.M) int {
 	home, err := os.MkdirTemp("", "eggy-packages-")
 	if err != nil {
-		log.Print(err)
-		return 1
+		log.Panic(err)
 	}
 	defer os.RemoveAll(home)
 
@@ -35,11 +30,10 @@ func run(m *testing.M) int {
 		os.Setenv("HOME", home),
 		os.Setenv("SHELL", shell),
 	); err != nil {
-		log.Print(err)
-		return 1
+		log.Panic(err)
 	}
 
-	return m.Run()
+	m.Run()
 }
 
 func installBrew(t *testing.T, script string) {

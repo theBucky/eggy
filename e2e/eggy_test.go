@@ -20,29 +20,21 @@ import (
 	"github.com/theBucky/eggy/internal/apps/appstest"
 )
 
-const timeout = 20 * time.Second
-
 // macOS limits Unix socket paths to 104 bytes.
 var scratch string
 
 func TestMain(m *testing.M) {
-	os.Exit(run(m))
-}
-
-func run(m *testing.M) int {
 	var err error
 	if scratch, err = os.MkdirTemp("", "eggy-e2e-"); err != nil {
-		log.Print(err)
-		return 1
+		log.Panic(err)
 	}
 	defer os.RemoveAll(scratch)
 
 	if output, err := exec.Command("go", "build", "-o", filepath.Join(scratch, "eggy"), "..").CombinedOutput(); err != nil {
-		log.Printf("%v\n%s", err, output)
-		return 1
+		log.Panicf("%v\n%s", err, output)
 	}
 
-	return m.Run()
+	m.Run()
 }
 
 // The preferences daemon ignores the app's HOME.
@@ -97,7 +89,7 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	t.Cleanup(func() { app.Wait() })
 
 	var conn net.Conn
-	poll(t, func() (err error) {
+	appstest.Poll(t, func() (err error) {
 		conn, err = net.Dial("unix", socket)
 		return err
 	})
@@ -116,7 +108,7 @@ func (p *page) eval(expression string, value any) error {
 		return err
 	}
 
-	if err := p.conn.SetDeadline(time.Now().Add(timeout)); err != nil {
+	if err := p.conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
 		return err
 	}
 
@@ -147,7 +139,7 @@ func (p *page) eval(expression string, value any) error {
 func (p *page) until(t *testing.T, method, role, text string) {
 	t.Helper()
 
-	poll(t, func() error {
+	appstest.Poll(t, func() error {
 		var done bool
 
 		if err := p.eval(fmt.Sprintf("Boolean(page.%s(%q, %q))", method, role, text), &done); err != nil {
@@ -180,16 +172,4 @@ func (p *page) navigate(t *testing.T, button string) {
 func (p *page) see(t *testing.T, role, text string) {
 	t.Helper()
 	p.until(t, "find", role, text)
-}
-
-func poll(t *testing.T, attempt func() error) {
-	t.Helper()
-
-	for deadline := time.Now().Add(timeout); ; time.Sleep(50 * time.Millisecond) {
-		if err := attempt(); err == nil {
-			return
-		} else if time.Now().After(deadline) {
-			t.Fatal(err)
-		}
-	}
 }
