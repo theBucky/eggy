@@ -233,7 +233,7 @@
       {/if}
       <p class="flex gap-2 text-sm">
         <span class="text-foreground-secondary">{shown.author}</span>
-        <span class="text-muted-foreground">committed {ago(shown.date)}</span>
+        <span class="shrink-0 text-muted-foreground">committed {ago(shown.date)}</span>
       </p>
       {#if detail?.status === 'failed'}
         <div class="mt-2">
