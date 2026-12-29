@@ -2,4 +2,4 @@
   let { message }: { message: string } = $props()
 </script>
 
-<span class="block min-w-0 truncate text-destructive">{message}</span>
+<span class="block truncate-fade text-destructive">{message}</span>

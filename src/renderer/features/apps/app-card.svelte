@@ -46,8 +46,8 @@
     <ItemMedia><img src={app.icon} alt="" /></ItemMedia>
     <ItemContent>
       <ItemTitle>
-        <button type="button" class="stretched truncate" onclick={() => onselect(entry.id)}>
-          {app.name}
+        <button type="button" class="stretched min-w-0" onclick={() => onselect(entry.id)}>
+          <span class="block truncate-fade">{app.name}</span>
         </button>
       </ItemTitle>
       <ItemDescription>

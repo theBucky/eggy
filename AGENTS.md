@@ -18,7 +18,8 @@
 
 - apply tight grids. follow `ui guideline` file in paper, but prioritize spacing and font size below.
 - spacing and padding: 2/4/6/8/10/12/14/16/20/24/32; font size: 11/13/14/15px.
-- vertical scroll containers: `my-2` to clear rounded corners. reduce padding to preserve edge spacing.
-- custom scroll containers: attach `verticalScrollbar` and pad the right by at least `pr-scrollbar`. `Page` handles both.
+- give vertical scroll containers `my-2` to clear rounded corners, and reduce their padding to preserve edge spacing.
+- attach `verticalScrollbar` to custom scroll containers and pad their right by at least `pr-scrollbar`. `Page` handles both.
+- fade the end of overflowing text with `truncate-fade` for one line or `line-clamp-2-fade` for two. never use an ellipsis.
 - use shadcn-svelte first. write custom markup and styles only when no component fits.
 - override primitive styles via `class` only on explicit request.

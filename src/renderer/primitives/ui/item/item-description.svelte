@@ -13,7 +13,7 @@
 <p
 	bind:this={ref}
 	data-slot="item-description"
-	class={cn("line-clamp-2 text-left text-foreground-secondary",
+	class={cn("line-clamp-2-fade text-left text-foreground-secondary",
 		className
 	)}
 	{...restProps}

@@ -35,17 +35,17 @@
   <Item role="listitem">
     <ItemContent>
       <ItemTitle>
-        <button type="button" class="stretched truncate" onclick={() => onselect(entry.id)}>
-          {nameOf(repo.path)}
+        <button type="button" class="stretched min-w-0" onclick={() => onselect(entry.id)}>
+          <span class="block truncate-fade">{nameOf(repo.path)}</span>
         </button>
       </ItemTitle>
       <ItemDescription>
         <span class="flex gap-2">
-          <span class="max-w-1/2 shrink-0 truncate">{repo.branch}</span>
+          <span class="max-w-1/2 shrink-0 truncate-fade">{repo.branch}</span>
           {#if task?.status === 'failed'}
             <FailureText message={task.message} />
           {:else if offsets}
-            <span class="truncate text-info">{offsets}</span>
+            <span class="text-info">{offsets}</span>
           {/if}
         </span>
       </ItemDescription>

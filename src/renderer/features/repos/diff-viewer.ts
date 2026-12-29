@@ -103,6 +103,9 @@ export function createViewer(
         --mix-light: 0%;
         --mix-dark: 0%;
       }
+      [data-code] {
+        container-type: inline-size;
+      }
       [data-column-number] {
         min-width: 20px;
         padding-inline: 10px 12px;
@@ -116,11 +119,15 @@ export function createViewer(
         height: ${LINE_HEIGHT}px;
       }
       [data-separator='metadata'] [data-separator-wrapper] {
+        width: calc(100cqi - 100% - 12px);
+        min-width: 0;
         background-color: transparent;
-        padding-inline: 0 12px;
+        padding-inline: 0;
         color: var(--muted-foreground);
         font-size: 11px;
         line-height: 16px;
+        animation: truncate-fade 1ms both;
+        animation-timeline: scroll(self x);
       }
       [data-diffs-header][data-sticky] {
         top: -1px;

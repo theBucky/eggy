@@ -12,7 +12,6 @@
     ontoggle
   }: { fileDiff: FileDiffMetadata; open: boolean; ontoggle: (open: boolean) => void } = $props()
 
-  const directory = $derived(fileDiff.name.slice(0, -nameOf(fileDiff.name).length))
   const { additions, deletions } = $derived(changesOf(fileDiff.hunks))
 </script>
 
@@ -31,11 +30,12 @@
           open && 'rotate-90'
         )}
       />
-      <span class="truncate" dir="rtl">
-        <bdi>
-          {#if fileDiff.prevName}{fileDiff.prevName} →
-          {/if}{directory}<span class="text-foreground">{nameOf(fileDiff.name)}</span>
-        </bdi>
+      <span class="flex min-w-0">
+        {#if fileDiff.prevName}
+          {@render path(fileDiff.prevName)}
+          <span class="mx-1 shrink-0">→</span>
+        {/if}
+        {@render path(fileDiff.name)}
       </span>
     </span>
     <span class="flex gap-2 tabular-nums">
@@ -48,3 +48,9 @@
     </span>
   </CollapsibleTrigger>
 </Collapsible>
+
+{#snippet path(file: string)}
+  {@const name = nameOf(file)}
+  <span class="shrink-999999 truncate-fade">{file.slice(0, -name.length)}</span>
+  <span class="truncate-fade last:text-foreground">{name}</span>
+{/snippet}

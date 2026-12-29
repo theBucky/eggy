@@ -1,5 +1,5 @@
 /* An inactive scroll timeline freezes finished animations. Ending 1px past the
-   scroll range keeps --overflowing from sticking at 1 when overflow disappears. */
+   scroll range keeps the fade from sticking when overflow disappears. */
 @property --overflowing {
   syntax: '<number>';
   inherits: false;
@@ -60,14 +60,36 @@
   scrollbar-width: none;
 }
 
+@keyframes truncate-fade {
+  from,
+  to {
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - min(12%, calc(var(--spacing) * 10))),
+      transparent
+    );
+  }
+}
+
 @utility truncate-fade {
   @apply overflow-hidden whitespace-nowrap;
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(100% - min(12%, calc(var(--spacing) * 10)) * var(--overflowing)),
-    transparent
-  );
-  animation: overflowing 1ms both;
+  animation: truncate-fade 1ms both;
   animation-timeline: scroll(self x);
+  animation-range: 0 calc(100% + 1px);
+}
+
+@keyframes line-clamp-2-fade {
+  from,
+  to {
+    mask:
+      linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat,
+      linear-gradient(to right, #000 25%, transparent) bottom / 100% 1lh no-repeat;
+  }
+}
+
+@utility line-clamp-2-fade {
+  @apply max-h-[2lh] overflow-hidden wrap-anywhere;
+  animation: line-clamp-2-fade 1ms both;
+  animation-timeline: scroll(self y);
   animation-range: 0 calc(100% + 1px);
 }

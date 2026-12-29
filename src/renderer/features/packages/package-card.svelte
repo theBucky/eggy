@@ -26,7 +26,7 @@
   {@const { package: pkg, task } = entry}
   <Item role="listitem">
     <ItemContent>
-      <ItemTitle><span class="truncate">{pkg.name}</span></ItemTitle>
+      <ItemTitle><span class="truncate-fade">{pkg.name}</span></ItemTitle>
       <ItemDescription>
         {#if task?.status === 'failed'}
           <FailureText message={task.message} />

@@ -103,18 +103,18 @@
     {@const { memory, disk, bootedAt } = optimizer.machine}
     <MetaList>
       <dt>Memory</dt>
-      <dd class="truncate">
+      <dd>
         {gibibytes.format(memory.used / 2 ** 30)} of {gibibytes.format(memory.total / 2 ** 30)} GB in
         use
       </dd>
       <dt>Disk</dt>
-      <dd class="truncate">
+      <dd>
         {gigabytes.format((disk.total - disk.used) / 1e9)} GB free of {gigabytes.format(
           disk.total / 1e9
         )} GB
       </dd>
       <dt>Uptime</dt>
-      <dd class="truncate">{duration(Date.now() - Date.parse(bootedAt))}</dd>
+      <dd>{duration(Date.now() - Date.parse(bootedAt))}</dd>
     </MetaList>
   {/if}
 
@@ -132,7 +132,7 @@
   <Item role="listitem">
     <ItemContent>
       <ItemTitle>
-        <span class="truncate">{name}</span>
+        {name}
         {#if privileged}
           <LockIcon class="size-3.5 shrink-0 icon-tertiary" aria-label="Needs an administrator" />
         {/if}

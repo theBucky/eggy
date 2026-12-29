@@ -28,9 +28,9 @@
         <img src={icon} alt="" class="-ml-1 size-10 shrink-0" />
       {/if}
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 class="truncate text-lg/8 font-medium">{title}</h1>
+        <h1 class="truncate-fade text-lg/8 font-medium">{title}</h1>
         {#if subtitle}
-          <p class="truncate text-foreground-secondary">{@render subtitle()}</p>
+          <p class="truncate-fade text-foreground-secondary">{@render subtitle()}</p>
         {/if}
       </div>
       {#if actions}

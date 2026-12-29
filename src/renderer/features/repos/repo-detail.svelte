@@ -145,7 +145,7 @@
         >
           <ItemContent>
             <ItemTitle>
-              <span class={['truncate', !published && !active && 'text-muted-foreground']}>
+              <span class={['truncate-fade', !published && !active && 'text-muted-foreground']}>
                 {commit.subject}
               </span>
             </ItemTitle>

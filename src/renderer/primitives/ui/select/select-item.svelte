@@ -25,7 +25,7 @@
 	{...restProps}
 >
 	{#snippet children({ selected, highlighted })}
-		<span class="flex-1 truncate">
+		<span class="flex-1 truncate-fade">
 			{#if childrenProp}
 				{@render childrenProp({ selected, highlighted })}
 			{:else}

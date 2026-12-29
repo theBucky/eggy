@@ -190,9 +190,7 @@
         {@const { additions, deletions } = changesOf(
           items.flatMap(({ fileDiff }) => fileDiff.hunks)
         )}
-        <span class="truncate text-sm text-muted-foreground"
-          >{plural(items.length, 'file', 'files')}</span
-        >
+        <span class="text-sm text-muted-foreground">{plural(items.length, 'file', 'files')}</span>
         <span class="flex gap-2 text-sm tabular-nums">
           <span class="text-success">+{additions}</span>
           <span class="text-destructive">-{deletions}</span>
