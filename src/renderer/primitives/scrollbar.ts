@@ -75,17 +75,12 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
   changed.observe(scroller, { childList: true })
   observe()
 
-  const fade = new Animation(
-    new KeyframeEffect(
-      bar,
-      { opacity: [1, 1, 0], visibility: ['visible', 'visible', 'hidden'], offset: [0, 0.7, 1] },
-      1000
-    )
-  )
+  let idle: ReturnType<typeof setTimeout> | undefined
 
   scroller.addEventListener('scroll', () => {
-    fade.currentTime = 0
-    fade.play()
+    clearTimeout(idle)
+    bar.dataset.scrolling = ''
+    idle = setTimeout(() => delete bar.dataset.scrolling, 700)
   })
 
   let grip = 0

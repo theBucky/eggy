@@ -40,9 +40,10 @@
       width: var(--spacing-scrollbar);
     }
 
-    &:is(:hover, :active) {
-      opacity: 1 !important;
-      visibility: visible !important;
+    &:is(:hover, :active, [data-scrolling]) {
+      opacity: 1;
+      visibility: visible;
+      transition: none;
     }
   }
 
