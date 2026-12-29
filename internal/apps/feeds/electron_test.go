@@ -1,8 +1,13 @@
 package feeds
 
 import (
-	"reflect"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
+
+	"github.com/theBucky/eggy/internal/apps/bundle"
 )
 
 func TestPickArchive(t *testing.T) {
@@ -30,27 +35,40 @@ func TestPickArchive(t *testing.T) {
 	}
 }
 
-func TestParseUpdateInfo(t *testing.T) {
-	info, err := parseUpdateInfo([]byte(`version: 2.0.0
+func TestGenericFeedReadsTheRelease(t *testing.T) {
+	info := `version: 2.0.0
 files:
-  - url: App-arm64.zip
-    sha512: abc==
+  - url: App.zip
+    sha512: YQ==
     size: 10
-    blockMapSize: 5
-path: App-arm64.zip
 releaseDate: 2025-07-01T10:00:00.000Z
-`))
-	expected := updateInfo{
-		Version:     "2.0.0",
-		Files:       []archiveFile{{URL: "App-arm64.zip", SHA512: "abc==", Size: 10}},
-		ReleaseDate: "2025-07-01T10:00:00.000Z",
+`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, info) }))
+	defer server.Close()
+
+	feed, err := genericFeed(bundle.Bundle{Version: "1.0.0"}, server.URL+"/updates", "latest")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	if err != nil || !reflect.DeepEqual(info, expected) {
-		t.Fatalf("got %+v, %v", info, err)
+	updates, err := feed.Check(t.Context())
+	if err != nil || len(updates) != 1 {
+		t.Fatalf("got %+v, %v", updates, err)
 	}
 
-	if _, err := parseUpdateInfo([]byte("version: 2.0.0")); err != errMalformed {
-		t.Fatalf("got %v", err)
+	if want := (Release{
+		Version: "2.0.0",
+		Build:   "2.0.0",
+		Date:    time.Date(2025, 7, 1, 10, 0, 0, 0, time.UTC),
+		URL:     server.URL + "/updates/App.zip",
+		Size:    10,
+	}); updates[0].Release != want {
+		t.Fatalf("got %+v, want %+v", updates[0].Release, want)
+	}
+
+	info = "version: 2.0.0"
+
+	if _, err := feed.Check(t.Context()); err != errMalformed {
+		t.Fatalf("a feed without files gives %v", err)
 	}
 }

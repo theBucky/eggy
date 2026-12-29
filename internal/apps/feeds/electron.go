@@ -171,19 +171,35 @@ func (r gitHubReleases) findTag(ctx context.Context, recent []gitHubRelease, ins
 		return r.latestTag(ctx)
 	}
 
+	var (
+		newest *semver.Version
+		tag    string
+	)
+
+	// GitHub lists releases by date, so a fix for an older version can come first.
 	for _, release := range recent {
-		if _, err := parseVersion(release.tag); err == nil && follows(channel, prerelease(release.tag)) {
-			return release.tag, nil
+		version, err := parseVersion(release.tag)
+		if err == nil && follows(channel, prerelease(release.tag)) && (newest == nil || version.GreaterThan(newest)) {
+			newest, tag = version, release.tag
 		}
 	}
 
-	return "", errors.New("The repository has no release for this channel.")
+	if newest == nil {
+		return "", errors.New("The repository has no release for this channel.")
+	}
+
+	return tag, nil
 }
 
 func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases gitHubReleases, tag, channel string, notes *Notes) ([]Update, error) {
 	address := releases.file(tag, cmp.Or(prerelease(tag), channel)+"-mac.yml")
 
 	info, err := fetchInfo(ctx, address)
+	// Projects that don't build channel files ship every release with the default one.
+	if prerelease(app.Version) != "" && isMissing(err) {
+		info, err = fetchInfo(ctx, releases.file(tag, "latest-mac.yml"))
+	}
+
 	if err != nil {
 		return nil, err
 	}
@@ -196,9 +212,7 @@ func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases gitHubReleas
 	return updatesTo(info, app, address, notes)
 }
 
-func gitHubFeed(app bundle.Bundle, repo, channel string) *Feed {
-	releases := releasesOf(repo)
-
+func gitHubFeed(app bundle.Bundle, releases gitHubReleases, channel string) *Feed {
 	return &Feed{
 		URL: string(releases),
 		Check: func(ctx context.Context) ([]Update, error) {
@@ -249,7 +263,7 @@ func electronUpdater(_ context.Context, app bundle.Bundle) (*Feed, error) {
 	case config.Provider == "generic" && config.URL != "":
 		return genericFeed(app, config.URL, config.Channel)
 	case config.Provider == "github" && config.Owner != "" && config.Repo != "":
-		return gitHubFeed(app, config.Owner+"/"+config.Repo, config.Channel), nil
+		return gitHubFeed(app, releasesOf(config.Owner+"/"+config.Repo), config.Channel), nil
 	default:
 		return nil, nil
 	}

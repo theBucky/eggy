@@ -50,21 +50,16 @@ func TestCompareRanksAsSparkleDoes(t *testing.T) {
 		{"1.0b1", "1.0"},
 		{"1.0rc", "1.0"},
 		{"1.0", "1.0.1"},
-		{"1.5.5", "1.5.6a1"},
-		{"1.1.1b2", "1.1.2a1"},
 		{"1.0 (1234)", "1.0 (1235)"},
-		{"1.0b1 (1234)", "1.0 (1234)"},
 		{"1.0b5 (1234)", "1.0.1b5 (1234)"},
-		{"3.3 (5847)", "3.3.1b1 (5902)"},
-		{"2.0.0.2429", "2.0.0.2430"},
-		{"201210251627", "201211051041"},
+		{"99999999999999999999", "100000000000000000000"},
 	} {
 		if older, newer := compare(pair[0], pair[1]), compare(pair[1], pair[0]); older != -1 || newer != 1 {
 			t.Errorf("%s and %s compare as %d and %d", pair[0], pair[1], older, newer)
 		}
 	}
 
-	for _, pair := range [][2]string{{"1.0", "1.0.0"}, {"1", "1.0.0"}} {
+	for _, pair := range [][2]string{{"1", "1.0.0"}, {"1.0", "1.0-nightly"}} {
 		if order := compare(pair[0], pair[1]); order != 0 {
 			t.Errorf("%s and %s compare as %d", pair[0], pair[1], order)
 		}

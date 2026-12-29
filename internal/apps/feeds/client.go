@@ -3,6 +3,7 @@ package feeds
 import (
 	"cmp"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"time"
@@ -24,6 +25,12 @@ func fetch(request *http.Request) (*http.Response, []byte, error) {
 	body, err := io.ReadAll(response.Body)
 
 	return response, body, err
+}
+
+func isMissing(err error) bool {
+	status, ok := errors.AsType[web.StatusError](err)
+
+	return ok && status.Code == http.StatusNotFound
 }
 
 func get(ctx context.Context, address string) ([]byte, error) {

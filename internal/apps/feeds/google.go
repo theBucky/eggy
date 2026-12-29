@@ -68,6 +68,10 @@ func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
 		return nil, err
 	}
 
+	return readGoogle(app, body)
+}
+
+func readGoogle(app bundle.Bundle, body []byte) ([]Update, error) {
 	type download struct {
 		Size int64
 		Out  struct{ SHA256 string }

@@ -119,7 +119,7 @@ func weChat(ctx context.Context, app bundle.Bundle) (*Feed, error) {
 }
 
 func yubicoAuthenticator(_ context.Context, app bundle.Bundle) (*Feed, error) {
-	return gitHubAssetFeed(app, "Yubico/yubioath-flutter", func(tag string) string {
+	return gitHubAssetFeed(app, releasesOf("Yubico/yubioath-flutter"), func(tag string) string {
 		return fmt.Sprintf("yubico-authenticator-%s-macos.dmg", tag)
 	}), nil
 }

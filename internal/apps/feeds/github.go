@@ -3,7 +3,6 @@ package feeds
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -12,7 +11,6 @@ import (
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
-	"github.com/theBucky/eggy/internal/apps/web"
 )
 
 type gitHubReleases string
@@ -107,9 +105,7 @@ func parseTagged(data []byte) (taggedRelease, error) {
 	return release, nil
 }
 
-func gitHubAssetFeed(app bundle.Bundle, repo string, asset func(tag string) string) *Feed {
-	releases := releasesOf(repo)
-
+func gitHubAssetFeed(app bundle.Bundle, releases gitHubReleases, asset func(tag string) string) *Feed {
 	return &Feed{
 		URL: string(releases),
 		Check: func(ctx context.Context) ([]Update, error) {
@@ -134,7 +130,7 @@ func gitHubAssetFeed(app bundle.Bundle, repo string, asset func(tag string) stri
 				response, _, err := fetch(request)
 
 				// A release can ship without a build for macOS.
-				if status, ok := errors.AsType[web.StatusError](err); ok && status.Code == http.StatusNotFound {
+				if isMissing(err) {
 					continue
 				}
 
