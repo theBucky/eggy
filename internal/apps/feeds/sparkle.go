@@ -4,19 +4,18 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"syscall"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
 	"github.com/theBucky/eggy/internal/apps/verify"
 )
 
 func readAppcast(app bundle.Bundle, data []byte, source appcast) ([]Update, error) {
-	system, err := syscall.Sysctl("kern.osproductversion")
+	on, err := currentMac()
 	if err != nil {
 		return nil, err
 	}
 
-	offers, err := findOffers(data, source, app.Build, mac{system: system, arch: arch})
+	offers, err := findOffers(data, source, app.Build, on)
 	if err != nil {
 		return nil, err
 	}

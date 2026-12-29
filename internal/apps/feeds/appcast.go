@@ -1,6 +1,7 @@
 package feeds
 
 import (
+	"bytes"
 	"cmp"
 	"slices"
 	"strconv"
@@ -10,11 +11,6 @@ import (
 type appcast struct {
 	url     string
 	channel string
-}
-
-type mac struct {
-	system string
-	arch   string
 }
 
 type enclosure struct {
@@ -27,18 +23,26 @@ type enclosure struct {
 	ShortVersion string `xml:"sparkle:shortVersionString,attr"`
 }
 
+type trimmed string
+
+func (t *trimmed) UnmarshalText(text []byte) error {
+	*t = trimmed(bytes.TrimSpace(text))
+
+	return nil
+}
+
 type translation struct {
-	Language string `xml:"xml:lang,attr"`
-	Format   string `xml:"sparkle:format,attr"`
-	Text     string `xml:",chardata"`
+	Language string  `xml:"xml:lang,attr"`
+	Format   string  `xml:"sparkle:format,attr"`
+	Text     trimmed `xml:",chardata"`
 }
 
 type item struct {
-	Version         string        `xml:"sparkle:version"`
-	ShortVersion    string        `xml:"sparkle:shortVersionString"`
-	Channel         string        `xml:"sparkle:channel"`
-	MinimumSystem   string        `xml:"sparkle:minimumSystemVersion"`
-	MaximumSystem   string        `xml:"sparkle:maximumSystemVersion"`
+	Version         trimmed       `xml:"sparkle:version"`
+	ShortVersion    trimmed       `xml:"sparkle:shortVersionString"`
+	Channel         trimmed       `xml:"sparkle:channel"`
+	MinimumSystem   trimmed       `xml:"sparkle:minimumSystemVersion"`
+	MaximumSystem   trimmed       `xml:"sparkle:maximumSystemVersion"`
 	Hardware        string        `xml:"sparkle:hardwareRequirements"`
 	Date            string        `xml:"pubDate"`
 	Descriptions    []translation `xml:"description"`
@@ -48,19 +52,31 @@ type item struct {
 	DeltaEnclosures []enclosure   `xml:"sparkle:deltas>enclosure"`
 }
 
-func (i item) build() string {
-	return cmp.Or(i.Enclosures[0].Version, strings.TrimSpace(i.Version))
+type candidate struct {
+	item
+	archive enclosure
+	build   string
 }
 
-func (i item) runsOn(on mac, channel string) bool {
-	itemChannel := strings.TrimSpace(i.Channel)
-	minimum := strings.TrimSpace(i.MinimumSystem)
-	maximum := strings.TrimSpace(i.MaximumSystem)
+func (i item) candidate() (candidate, bool) {
+	if len(i.Enclosures) == 0 {
+		return candidate{}, false
+	}
 
-	return (itemChannel == "" || itemChannel == channel) &&
-		(on.arch == "arm64" || !strings.Contains(i.Hardware, "arm64")) &&
-		(minimum == "" || compare(minimum, on.system) <= 0) &&
-		(maximum == "" || compare(maximum, on.system) >= 0)
+	archive := i.Enclosures[0]
+	build := cmp.Or(archive.Version, string(i.Version))
+
+	return candidate{item: i, archive: archive, build: build}, archive.URL != "" && build != ""
+}
+
+func (i item) runsOn(on mac) bool {
+	return (on.arch == "arm64" || !strings.Contains(i.Hardware, "arm64")) &&
+		(i.MinimumSystem == "" || compare(string(i.MinimumSystem), on.system) <= 0) &&
+		(i.MaximumSystem == "" || compare(string(i.MaximumSystem), on.system) >= 0)
+}
+
+func (i item) reaches(channel string) bool {
+	return i.Channel == "" || string(i.Channel) == channel
 }
 
 func localized(translations []translation) translation {
@@ -80,24 +96,21 @@ func localized(translations []translation) translation {
 func (i item) notes(base string) (*Notes, error) {
 	description := localized(i.Descriptions)
 
-	if content := strings.TrimSpace(description.Text); content != "" {
+	if description.Text != "" {
 		format := NotesFormat(description.Format)
 		if format != Markdown && format != PlainText {
 			format = HTML
 		}
 
-		return &Notes{Format: format, Content: content}, nil
+		return &Notes{Format: format, Content: string(description.Text)}, nil
 	}
 
-	link := cmp.Or(
-		strings.TrimSpace(localized(i.NotesLinks).Text),
-		strings.TrimSpace(localized(i.FullNotesLinks).Text),
-	)
+	link := cmp.Or(localized(i.NotesLinks).Text, localized(i.FullNotesLinks).Text)
 	if link == "" {
 		return nil, nil
 	}
 
-	address, err := resolve(base, link)
+	address, err := resolve(base, string(link))
 	if err != nil {
 		return nil, err
 	}
@@ -105,13 +118,11 @@ func (i item) notes(base string) (*Notes, error) {
 	return &Notes{Format: Link, Content: address}, nil
 }
 
-// offer is a release with one of the files that lead to it.
 type offer struct {
 	release   Release
 	signature string
 }
 
-// findOffers returns the newest release above the installed build, by delta first.
 func findOffers(data []byte, source appcast, installed string, on mac) ([]offer, error) {
 	var feed struct {
 		Items []item `xml:"channel>item"`
@@ -121,20 +132,20 @@ func findOffers(data []byte, source appcast, installed string, on mac) ([]offer,
 		return nil, err
 	}
 
-	var newest *item
+	var newest *candidate
 
-	for _, candidate := range feed.Items {
-		if len(candidate.Enclosures) == 0 || candidate.Enclosures[0].URL == "" ||
-			candidate.build() == "" || !candidate.runsOn(on, source.channel) {
+	for _, item := range feed.Items {
+		offered, ok := item.candidate()
+		if !ok || !item.reaches(source.channel) || !item.runsOn(on) {
 			continue
 		}
 
-		if newest == nil || compare(candidate.build(), newest.build()) > 0 {
-			newest = &candidate
+		if newest == nil || compare(offered.build, newest.build) > 0 {
+			newest = &offered
 		}
 	}
 
-	if newest == nil || compare(newest.build(), installed) <= 0 {
+	if newest == nil || compare(newest.build, installed) <= 0 {
 		return nil, nil
 	}
 
@@ -143,12 +154,11 @@ func findOffers(data []byte, source appcast, installed string, on mac) ([]offer,
 		return nil, err
 	}
 
-	archive := newest.Enclosures[0]
-	files := []enclosure{archive}
+	files := []enclosure{newest.archive}
 
 	for _, delta := range newest.DeltaEnclosures {
 		if delta.DeltaFrom == installed && delta.URL != "" {
-			files = []enclosure{delta, archive}
+			files = []enclosure{delta, newest.archive}
 			break
 		}
 	}
@@ -166,8 +176,8 @@ func findOffers(data []byte, source appcast, installed string, on mac) ([]offer,
 
 		offers[index] = offer{
 			release: Release{
-				Version: cmp.Or(archive.ShortVersion, strings.TrimSpace(newest.ShortVersion), newest.build()),
-				Build:   newest.build(),
+				Version: cmp.Or(newest.archive.ShortVersion, string(newest.ShortVersion), newest.build),
+				Build:   newest.build,
 				Date:    parseDate(newest.Date),
 				URL:     address,
 				Size:    max(size, 0),

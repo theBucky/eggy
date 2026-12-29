@@ -5,11 +5,9 @@ import (
 	"context"
 	"crypto/sha512"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -81,7 +79,6 @@ func parseVersion(text string) (*semver.Version, error) {
 	return version, nil
 }
 
-// prerelease returns the first identifier after the dash, such as "beta" in 2.0.0-beta.1.
 func prerelease(text string) string {
 	version, err := parseVersion(text)
 	if err != nil {
@@ -167,46 +164,26 @@ func follows(installed, candidate string) bool {
 	return candidate == installed
 }
 
-func findTag(ctx context.Context, releases string, entries []gitHubRelease, installed string) (string, error) {
+func (r gitHubReleases) findTag(ctx context.Context, recent []gitHubRelease, installed string) (string, error) {
 	channel := prerelease(installed)
 
 	if channel == "" {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, releases+"/latest", nil)
-		if err != nil {
-			return "", err
-		}
-
-		request.Header.Set("Accept", "application/json")
-
-		_, body, err := fetch(request)
-		if err != nil {
-			return "", err
-		}
-
-		var latest struct {
-			Tag string `json:"tag_name"`
-		}
-
-		if json.Unmarshal(body, &latest) != nil || latest.Tag == "" {
-			return "", errMalformed
-		}
-
-		return latest.Tag, nil
+		return r.latestTag(ctx)
 	}
 
-	for _, entry := range entries {
-		if _, err := parseVersion(entry.tag); err == nil && follows(channel, prerelease(entry.tag)) {
-			return entry.tag, nil
+	for _, release := range recent {
+		if _, err := parseVersion(release.tag); err == nil && follows(channel, prerelease(release.tag)) {
+			return release.tag, nil
 		}
 	}
 
 	return "", errors.New("The repository has no release for this channel.")
 }
 
-func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases, tag, channel string, notes *Notes) ([]Update, error) {
-	base := fmt.Sprintf("%s/download/%s/", releases, tag)
+func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases gitHubReleases, tag, channel string, notes *Notes) ([]Update, error) {
+	address := releases.file(tag, cmp.Or(prerelease(tag), channel)+"-mac.yml")
 
-	info, err := fetchInfo(ctx, base+cmp.Or(prerelease(tag), channel)+"-mac.yml")
+	info, err := fetchInfo(ctx, address)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +193,34 @@ func gitHubUpdates(ctx context.Context, app bundle.Bundle, releases, tag, channe
 		info.Files[index].URL = strings.ReplaceAll(info.Files[index].URL, " ", "-")
 	}
 
-	return updatesTo(info, app, base, notes)
+	return updatesTo(info, app, address, notes)
+}
+
+func gitHubFeed(app bundle.Bundle, repo, channel string) *Feed {
+	releases := releasesOf(repo)
+
+	return &Feed{
+		URL: string(releases),
+		Check: func(ctx context.Context) ([]Update, error) {
+			recent, err := releases.recent(ctx)
+			if err != nil {
+				return nil, err
+			}
+
+			tag, err := releases.findTag(ctx, recent, app.Version)
+			if err != nil {
+				return nil, err
+			}
+
+			var notes *Notes
+
+			if index := slices.IndexFunc(recent, func(release gitHubRelease) bool { return release.tag == tag }); index != -1 {
+				notes = recent[index].notes
+			}
+
+			return gitHubUpdates(ctx, app, releases, tag, channel, notes)
+		},
+	}
 }
 
 func electronUpdater(_ context.Context, app bundle.Bundle) (*Feed, error) {
@@ -245,30 +249,7 @@ func electronUpdater(_ context.Context, app bundle.Bundle) (*Feed, error) {
 	case config.Provider == "generic" && config.URL != "":
 		return genericFeed(app, config.URL, config.Channel)
 	case config.Provider == "github" && config.Owner != "" && config.Repo != "":
-		releases := fmt.Sprintf("https://github.com/%s/%s/releases", config.Owner, config.Repo)
-
-		return &Feed{
-			URL: releases,
-			Check: func(ctx context.Context) ([]Update, error) {
-				entries, err := fetchGitHubReleases(ctx, releases)
-				if err != nil {
-					return nil, err
-				}
-
-				tag, err := findTag(ctx, releases, entries, app.Version)
-				if err != nil {
-					return nil, err
-				}
-
-				var notes *Notes
-
-				if index := slices.IndexFunc(entries, func(entry gitHubRelease) bool { return entry.tag == tag }); index != -1 {
-					notes = entries[index].notes
-				}
-
-				return gitHubUpdates(ctx, app, releases, tag, config.Channel, notes)
-			},
-		}, nil
+		return gitHubFeed(app, config.Owner+"/"+config.Repo, config.Channel), nil
 	default:
 		return nil, nil
 	}

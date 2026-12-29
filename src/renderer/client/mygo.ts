@@ -58,7 +58,6 @@ export type MenuCommand = "settings" | "refresh";
 
 export interface Notes {
   format: NotesFormat;
-  /** Content is the URL of the notes when Format is Link, and their text otherwise. */
   content: string;
 }
 

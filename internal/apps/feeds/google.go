@@ -10,22 +10,21 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"syscall"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
 )
 
 const googleServer = "https://update.googleapis.com/service/update2/json"
 
-func googleUpdaterFeed(app bundle.Bundle) *Feed {
+func chrome(_ context.Context, app bundle.Bundle) (*Feed, error) {
 	return &Feed{
 		URL:   googleServer,
 		Check: func(ctx context.Context) ([]Update, error) { return checkGoogle(ctx, app) },
-	}
+	}, nil
 }
 
 func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
-	system, err := syscall.Sysctl("kern.osproductversion")
+	on, err := currentMac()
 	if err != nil {
 		return nil, err
 	}
@@ -47,8 +46,8 @@ func checkGoogle(ctx context.Context, app bundle.Bundle) ([]Update, error) {
 			"protocol": "4.0",
 			// The server offers no package to an updater that can't run an installer.
 			"acceptformat": "crx3,download,run",
-			"os":           map[string]any{"platform": "Mac OS X", "version": system, "arch": arch},
-			"arch":         arch,
+			"os":           map[string]any{"platform": "Mac OS X", "version": on.system, "arch": on.arch},
+			"arch":         on.arch,
 			"apps":         []any{installed},
 		},
 	})

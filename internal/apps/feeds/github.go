@@ -2,6 +2,7 @@ package feeds
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +15,16 @@ import (
 	"github.com/theBucky/eggy/internal/apps/web"
 )
 
+type gitHubReleases string
+
+func releasesOf(repo string) gitHubReleases {
+	return gitHubReleases(fmt.Sprintf("https://github.com/%s/releases", repo))
+}
+
+func (r gitHubReleases) file(tag, name string) string {
+	return fmt.Sprintf("%s/download/%s/%s", r, tag, name)
+}
+
 type gitHubRelease struct {
 	tag   string
 	date  time.Time
@@ -22,8 +33,8 @@ type gitHubRelease struct {
 
 var tagLink = regexp.MustCompile(`/tag/([^/]+)$`)
 
-func fetchGitHubReleases(ctx context.Context, releases string) ([]gitHubRelease, error) {
-	data, err := get(ctx, releases+".atom")
+func (r gitHubReleases) recent(ctx context.Context) ([]gitHubRelease, error) {
+	data, err := get(ctx, string(r)+".atom")
 	if err != nil {
 		return nil, err
 	}
@@ -63,13 +74,46 @@ func fetchGitHubReleases(ctx context.Context, releases string) ([]gitHubRelease,
 	return found, nil
 }
 
-func gitHubReleasesFeed(app bundle.Bundle, repo string, asset func(tag string) string) *Feed {
-	releases := fmt.Sprintf("https://github.com/%s/releases", repo)
+func (r gitHubReleases) latestTag(ctx context.Context) (string, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, string(r)+"/latest", nil)
+	if err != nil {
+		return "", err
+	}
+
+	request.Header.Set("Accept", "application/json")
+
+	_, body, err := fetch(request)
+	if err != nil {
+		return "", err
+	}
+
+	latest, err := parseTagged(body)
+
+	return latest.Tag, err
+}
+
+type taggedRelease struct {
+	Tag  string `json:"tag_name"`
+	Body string `json:"body"`
+}
+
+func parseTagged(data []byte) (taggedRelease, error) {
+	var release taggedRelease
+
+	if json.Unmarshal(data, &release) != nil || release.Tag == "" {
+		return taggedRelease{}, errMalformed
+	}
+
+	return release, nil
+}
+
+func gitHubAssetFeed(app bundle.Bundle, repo string, asset func(tag string) string) *Feed {
+	releases := releasesOf(repo)
 
 	return &Feed{
-		URL: releases,
+		URL: string(releases),
 		Check: func(ctx context.Context) ([]Update, error) {
-			newer, err := fetchGitHubReleases(ctx, releases)
+			newer, err := releases.recent(ctx)
 			if err != nil {
 				return nil, err
 			}
@@ -80,7 +124,7 @@ func gitHubReleasesFeed(app bundle.Bundle, repo string, asset func(tag string) s
 			slices.SortStableFunc(newer, func(a, b gitHubRelease) int { return compare(b.tag, a.tag) })
 
 			for _, release := range newer {
-				address := fmt.Sprintf("%s/download/%s/%s", releases, release.tag, asset(release.tag))
+				address := releases.file(release.tag, asset(release.tag))
 
 				request, err := http.NewRequestWithContext(ctx, http.MethodHead, address, nil)
 				if err != nil {

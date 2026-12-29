@@ -1,4 +1,3 @@
-// Package feeds asks the update feed that an application names for newer releases.
 package feeds
 
 import (
@@ -9,6 +8,7 @@ import (
 	"net/url"
 	"runtime"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
@@ -25,9 +25,8 @@ const (
 )
 
 type Notes struct {
-	Format NotesFormat `json:"format"`
-	// Content is the URL of the notes when Format is Link, and their text otherwise.
-	Content string `json:"content"`
+	Format  NotesFormat `json:"format"`
+	Content string      `json:"content"`
 }
 
 type Release struct {
@@ -39,13 +38,11 @@ type Release struct {
 	Notes   *Notes    `json:"notes,omitzero"`
 }
 
-// Update is one way to reach a release.
 type Update struct {
 	Release Release
 	Verify  Verification
 }
 
-// Verification checks a downloaded archive, and the bundle unpacked from it, before the swap.
 type Verification func(ctx context.Context, archive, replacement string) error
 
 func signedLike(app bundle.Bundle) Verification {
@@ -65,9 +62,7 @@ func signedAndIntact(app bundle.Bundle, digest func() hash.Hash, checksum []byte
 }
 
 type Feed struct {
-	URL string
-	// Check returns the updates to the newest release, the best first, and none when the app is
-	// up to date.
+	URL   string
 	Check func(ctx context.Context) ([]Update, error)
 }
 
@@ -76,7 +71,25 @@ var errMalformed = errors.New("The update feed is malformed.")
 // arch is spelled as in Node, whose names the feeds use.
 var arch = strings.Replace(runtime.GOARCH, "amd64", "x64", 1)
 
-// Of returns nil when the app names no feed that eggy understands.
+func forArch(arm, intel string) string {
+	if arch == "arm64" {
+		return arm
+	}
+
+	return intel
+}
+
+type mac struct {
+	system string
+	arch   string
+}
+
+func currentMac() (mac, error) {
+	system, err := syscall.Sysctl("kern.osproductversion")
+
+	return mac{system: system, arch: arch}, err
+}
+
 func Of(ctx context.Context, app bundle.Bundle) (*Feed, error) {
 	frameworks := []func(context.Context, bundle.Bundle) (*Feed, error){knownApp, sparkle, electronUpdater}
 
