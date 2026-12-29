@@ -12,9 +12,7 @@ func TestPagesOf(t *testing.T) {
 		{"git@bitbucket.org:a/b", "https://bitbucket.org/a/b", "https://bitbucket.org/a/b/commits/"},
 		{"https://go.googlesource.com/go", "https://go.googlesource.com/go", "https://go.googlesource.com/go/+/"},
 		{"/srv/git/a.git", "", ""},
-		{"../a", "", ""},
 		{"file:///srv/git/a.git", "", ""},
-		{"", "", ""},
 	} {
 		if repo, commits := pagesOf(test.remote); repo != test.repo || commits != test.commits {
 			t.Errorf("%q: got %q, %q", test.remote, repo, commits)

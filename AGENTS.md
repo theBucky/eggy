@@ -2,7 +2,7 @@
 
 - `pnpm dev`: run the app with HMR. the page also opens in a browser at the printed address, with working bindings.
 - `pnpm check`: lint, format check, typecheck, and tests, for Go and TypeScript.
-- `pnpm test:e2e`: build, then drive the real app on a scratch volume. run after changes to upgrades, pulls, bindings, or the renderer.
+- `pnpm test:e2e`: build, then drive the real app on a scratch volume. run after changes to upgrades, pulls, packages, optimizations, bindings, or the renderer.
 - `pnpm generate`: write `src/renderer/client/mygo.ts` from the services bound in `main.go`. run after changing an exported method or type.
 - `go tool mygo-automation`: evaluate, click, and take screenshots in the app that `pnpm dev` runs.
 - `pnpm build`: typecheck, then build a signed `dist/darwin-arm64/eggy.app`.

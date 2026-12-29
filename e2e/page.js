@@ -57,38 +57,5 @@ globalThis.page = {
 
   navigate(role, text) {
     return this.click(role, text, document.body)
-  },
-
-  frame() {
-    return new Promise(requestAnimationFrame)
-  },
-
-  // Automation sends no pointer input to pages, and WebKit lets no event of the page's own capture
-  // the pointer, which leaves dragging out of reach.
-  async pressTrack(distance) {
-    const code = document.querySelector('main pre')
-    const bar = document.querySelector('[data-axis="x"] > .scrollbar')
-    const thumb = bar.firstElementChild
-
-    code.scrollLeft = 200
-    await this.frame()
-    await this.frame()
-
-    const from = thumb.getBoundingClientRect()
-    const gap =
-      bar.getBoundingClientRect().top -
-      code.closest('.overflow-y-auto').getBoundingClientRect().bottom
-    const clientX = from.x + from.width / 2 + distance
-    const clientY = from.y + from.height / 2
-
-    document
-      .elementFromPoint(clientX, clientY)
-      .dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX, clientY })
-      )
-    await this.frame()
-    await this.frame()
-
-    return { gap, moved: thumb.getBoundingClientRect().x - from.x }
   }
 }

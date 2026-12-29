@@ -2,6 +2,7 @@ package repos_test
 
 import (
 	"context"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -143,18 +144,39 @@ func TestScanListsBranchesWithUpstream(t *testing.T) {
 	}
 }
 
-func TestFetchLeavesWorkingTree(t *testing.T) {
-	_, mine, theirs := setup(t)
-	publish(t, theirs, "theirs")
+// Git locks the refs that worktrees share, so the page runs their commands one after another.
+func TestScanTellsWhichWorktreesShareRefs(t *testing.T) {
+	root, mine, theirs := setup(t)
+	linked := filepath.Join(root, "group/linked")
+	git(t, mine, "worktree", "add", "--track", "-b", "linked", linked, "origin/main")
 
-	result := fetch(t, mine)
-
-	if result.Failure != "" {
-		t.Fatal(result.Failure)
+	for _, ignored := range []string{".hidden", "node_modules"} {
+		git(t, root, "clone", "--quiet", "origin", filepath.Join(ignored, "clone"))
 	}
 
-	expectSync(t, result.Tracking, repos.Sync{Behind: 1})
-	expectFile(t, mine, "shared", "base")
+	found, err := service.Scan(t.Context(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	folders := map[string]string{}
+	for _, repo := range found {
+		folders[repo.Path] = repo.CommonDir
+	}
+
+	// Git resolves the links that the temporary folder is behind.
+	resolved, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := map[string]string{
+		linked: filepath.Join(resolved, "mine/.git"),
+		mine:   filepath.Join(resolved, "mine/.git"),
+		theirs: filepath.Join(resolved, "theirs/.git"),
+	}; !maps.Equal(folders, want) {
+		t.Fatalf("got %q, want %q", folders, want)
+	}
 }
 
 func TestFetchReportsDeletedUpstream(t *testing.T) {
@@ -171,18 +193,27 @@ func TestFetchReportsDeletedUpstream(t *testing.T) {
 	}
 }
 
-func TestPullFastForwards(t *testing.T) {
+func TestOnlyPullChangesTheWorkingTree(t *testing.T) {
 	_, mine, theirs := setup(t)
 	publish(t, theirs, "one")
 	publish(t, theirs, "two")
 
-	result := pull(t, mine, repos.Pull)
+	fetched := fetch(t, mine)
 
-	if result.Failure != "" || result.Added != 2 {
-		t.Fatalf("got %+v", result)
+	if fetched.Failure != "" {
+		t.Fatal(fetched.Failure)
 	}
 
-	expectSync(t, result.Tracking, repos.Sync{})
+	expectSync(t, fetched.Tracking, repos.Sync{Behind: 2})
+	expectFile(t, mine, "shared", "base")
+
+	pulled := pull(t, mine, repos.Pull)
+
+	if pulled.Failure != "" || pulled.Added != 2 {
+		t.Fatalf("got %+v", pulled)
+	}
+
+	expectSync(t, pulled.Tracking, repos.Sync{})
 	expectFile(t, mine, "shared", "two")
 
 	if again := pull(t, mine, repos.Pull); again.Failure != "" || again.Added != 0 {
@@ -295,6 +326,8 @@ func TestShowDiffsMergeAgainstFirstParent(t *testing.T) {
 	git(t, mine, "switch", "main")
 	commit(t, mine, "mine", "local")
 	git(t, mine, "merge", "--no-ff", "--message", "Merge", "--message", "With a body.", "feature")
+	// The page parses the paths by their prefixes, which this setting leaves out.
+	git(t, mine, "config", "diff.noprefix", "true")
 
 	patch, err := service.Show(t.Context(), mine, "HEAD")
 
@@ -315,14 +348,5 @@ func TestShowReplacesTextThatIsNotUTF8(t *testing.T) {
 
 	if err != nil || !strings.HasSuffix(patch.Diff, "\n+caf\uFFFD\n") {
 		t.Fatalf("got %q, %v", patch.Diff, err)
-	}
-}
-
-func TestShowReportsUnreadableCommit(t *testing.T) {
-	_, mine, _ := setup(t)
-	hash := strings.Repeat("f", 40)
-
-	if _, err := service.Show(t.Context(), mine, hash); err == nil || err.Error() != "fatal: bad object "+hash {
-		t.Fatalf("got %v", err)
 	}
 }

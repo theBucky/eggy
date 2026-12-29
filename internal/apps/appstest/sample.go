@@ -1,7 +1,6 @@
 package appstest
 
 import (
-	"cmp"
 	"crypto/sha512"
 	"encoding/base64"
 	"fmt"
@@ -23,10 +22,10 @@ var (
 
 const released = "2.0.0"
 
-func Release(t testing.TB, executable, extension string, unsigned ...string) []byte {
+func Release(t testing.TB, executable string, unsigned ...string) []byte {
 	t.Helper()
 
-	folder, archive := t.TempDir(), filepath.Join(t.TempDir(), "Sample"+extension)
+	folder, archive := t.TempDir(), filepath.Join(t.TempDir(), "Sample.zip")
 	app := filepath.Join(folder, "Sample.app")
 	App{ID: Sample.ID, Version: released, Executable: executable}.Make(t, app)
 
@@ -34,11 +33,7 @@ func Release(t testing.TB, executable, extension string, unsigned ...string) []b
 		Must(t, os.WriteFile(filepath.Join(app, "Contents", name), []byte("added after signing"), 0o644))
 	}
 
-	if extension == ".dmg" {
-		DiskImage(t, folder, archive)
-	} else {
-		Zip(t, folder, archive)
-	}
+	Zip(t, folder, archive)
 
 	content, err := os.ReadFile(archive)
 	Must(t, err)
@@ -48,22 +43,25 @@ func Release(t testing.TB, executable, extension string, unsigned ...string) []b
 
 type Sparkle struct {
 	App
-	Archive   http.Handler
-	Extension string
-	Signed    []byte
-	Notes     string
+	Archive http.Handler
+	Signed  []byte
+	Notes   string
 }
 
 func (s Sparkle) Install(t testing.TB, volume Volume) string {
 	t.Helper()
 
-	signer, archive := MakeSigner(t), "Sample"+cmp.Or(s.Extension, ".zip")
-	origin := serve(t, archive, s.Archive, "appcast.xml", fmt.Appendf(nil,
+	signer, signature := MakeSigner(t), ""
+	if s.Signed != nil {
+		signature = signer.Sign(s.Signed)
+	}
+
+	origin := serve(t, s.Archive, "appcast.xml", fmt.Appendf(nil,
 		`<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"><channel><item>
 <sparkle:version>%s</sparkle:version>
 <description><![CDATA[%s]]></description>
-<enclosure url="%s" sparkle:edSignature="%s"/>
-</item></channel></rss>`, released, s.Notes, archive, signer.Sign(s.Signed)))
+<enclosure url="Sample.zip" sparkle:edSignature="%s"/>
+</item></channel></rss>`, released, s.Notes, signature))
 
 	app, path := s.App, volume.app()
 	app.Info = map[string]string{"SUFeedURL": origin + "/appcast.xml", "SUPublicEDKey": signer.Key}
@@ -83,7 +81,7 @@ func (e Electron) Install(t testing.TB, volume Volume) string {
 	t.Helper()
 
 	digest := sha512.Sum512(e.Summed)
-	origin := serve(t, "Sample.zip", Content(e.Zip), "latest-mac.yml", fmt.Appendf(nil,
+	origin := serve(t, Content(e.Zip), "latest-mac.yml", fmt.Appendf(nil,
 		"version: %s\nfiles:\n  - url: Sample.zip\n    sha512: %s\n", released, base64.StdEncoding.EncodeToString(digest[:])))
 
 	path := volume.app()
@@ -99,11 +97,11 @@ func Content(content []byte) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(content) })
 }
 
-func serve(t testing.TB, archiveName string, archive http.Handler, feedName string, feed []byte) string {
+func serve(t testing.TB, archive http.Handler, feedName string, feed []byte) string {
 	t.Helper()
 
 	mux := http.NewServeMux()
-	mux.Handle("/"+archiveName, archive)
+	mux.Handle("/Sample.zip", archive)
 	mux.Handle("/"+feedName, Content(feed))
 
 	server := httptest.NewServer(mux)

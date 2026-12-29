@@ -18,9 +18,10 @@ func eachExpansion(check func(bounds mygo.Rectangle, wanted int)) {
 	}
 }
 
-func TestExpandingTakesTheRoomItAsksForUpToTheWholeDisplay(t *testing.T) {
+func TestExpandingFitsTheDisplayAndCollapsingUndoesIt(t *testing.T) {
 	eachExpansion(func(bounds mygo.Rectangle, wanted int) {
-		grown := expansionOf(bounds, area, wanted).expand(bounds)
+		e := expansionOf(bounds, area, wanted)
+		grown := e.expand(bounds)
 
 		if want := min(bounds.Width+wanted, area.Width); grown.Width != want {
 			t.Fatalf("%+v expanded by %d is %d wide, want %d", bounds, wanted, grown.Width, want)
@@ -29,25 +30,15 @@ func TestExpandingTakesTheRoomItAsksForUpToTheWholeDisplay(t *testing.T) {
 		if grown.X < area.X || grown.X+grown.Width > area.X+area.Width {
 			t.Fatalf("%+v expanded by %d leaves the display: %+v", bounds, wanted, grown)
 		}
-	})
-}
 
-func TestCollapsingUndoesAnExpansion(t *testing.T) {
-	eachExpansion(func(bounds mygo.Rectangle, wanted int) {
-		e := expansionOf(bounds, area, wanted)
+		if grown.X != bounds.X && grown.X+grown.Width != area.X+area.Width {
+			t.Fatalf("%+v expanded by %d moves left with room on its right: %+v", bounds, wanted, grown)
+		}
 
-		if got := e.collapse(e.expand(bounds)); got != bounds {
+		if got := e.collapse(grown); got != bounds {
 			t.Fatalf("%+v expanded by %d collapses to %+v", bounds, wanted, got)
 		}
 	})
-}
-
-func TestExpandingMovesLeftOnlyByWhatTheRightSideLacks(t *testing.T) {
-	bounds := mygo.Rectangle{X: 900, Y: 100, Width: 1150, Height: 760}
-
-	if got, want := expansionOf(bounds, area, 400), (expansion{width: 400, shift: 390}); got != want {
-		t.Fatalf("got %+v, want %+v", got, want)
-	}
 }
 
 func TestCollapsingAWindowNarrowedSinceKeepsTheMinimumWidth(t *testing.T) {

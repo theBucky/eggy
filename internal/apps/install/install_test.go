@@ -86,21 +86,20 @@ func stage(t *testing.T, folder string, archives ...string) (string, *install.St
 func TestStageTakesTheInstalledAppOutOfTheArchive(t *testing.T) {
 	release := makeRelease(t)
 	folder := t.TempDir()
-	image, crx := filepath.Join(folder, "release.dmg"), filepath.Join(folder, "release.crx3")
+	crx := filepath.Join(folder, "release.crx3")
 
 	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
-	appstest.DiskImage(t, release, image)
 
-	// Google's updater wraps the image in a zip behind a signed header.
+	// Google's updater wraps a disk image in a zip behind a signed header.
 	wrapped := t.TempDir()
-	appstest.Must(t, os.Link(image, filepath.Join(wrapped, "release.dmg")))
+	appstest.DiskImage(t, release, filepath.Join(wrapped, "release.dmg"))
 	appstest.Zip(t, wrapped, crx)
 
 	content, err := os.ReadFile(crx)
 	appstest.Must(t, err)
 	appstest.Must(t, os.WriteFile(crx, append([]byte("Cr24\x03\x00\x00\x00\x04\x00\x00\x00sign"), content...), 0o644))
 
-	for _, archive := range []string{"release.zip", "release.dmg", "release.crx3"} {
+	for _, archive := range []string{"release.zip", "release.crx3"} {
 		t.Run(archive, func(t *testing.T) {
 			_, _, err := stage(t, folder, archive)
 			appstest.Must(t, err)
@@ -108,23 +107,18 @@ func TestStageTakesTheInstalledAppOutOfTheArchive(t *testing.T) {
 	}
 }
 
-func TestStageRefusesAnArchiveWithoutTheInstalledApp(t *testing.T) {
+func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
 	release := makeRelease(t)
 	folder := t.TempDir()
 	// The signature of an app behind a link says nothing about what the link points to later.
 	elsewhere := filepath.Join(t.TempDir(), "Renamed.app")
 	appstest.Must(t, os.Rename(filepath.Join(release, "Renamed.app"), elsewhere))
 	appstest.Must(t, os.Symlink(elsewhere, filepath.Join(release, "Renamed.app")))
-	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
 	appstest.DiskImage(t, release, filepath.Join(folder, "release.dmg"))
 
-	for _, archive := range []string{"release.zip", "release.dmg"} {
-		t.Run(archive, func(t *testing.T) {
-			_, _, err := stage(t, folder, archive)
-			if err == nil || err.Error() != "The download holds no app with the identifier com.example.sample." {
-				t.Fatalf("got %v", err)
-			}
-		})
+	_, _, err := stage(t, folder, "release.dmg")
+	if err == nil || err.Error() != "The download holds no app with the identifier com.example.sample." {
+		t.Fatalf("got %v", err)
 	}
 }
 

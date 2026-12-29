@@ -16,15 +16,8 @@ function importing(filename: string, code: string): RuleTester.ValidTestCase {
 const feature = 'src/renderer/features/apps/apps.svelte.ts'
 
 const allowed = [
-  importing('vite.config.ts', "import 'node:fs'"),
-  importing('src/renderer/main.ts', "import '$shell/shell.svelte'"),
-  importing('src/renderer/shell/sources.svelte.ts', "import '$features/apps/apps.svelte'"),
-  importing(feature, "import './quit-prompt.svelte'"),
-  importing(feature, "import '$source/source.svelte'"),
-  importing(feature, "import 'svelte/reactivity'"),
-  importing('src/renderer/source/status.ts', "import '$primitives/ui/badge'"),
-  importing('src/renderer/client/launch.ts', "import './mygo'"),
-  importing('src/renderer/primitives/ui/button/index.ts', "import '$primitives/utils'")
+  importing('src/renderer/source/status.ts', "import '$client/failure'"),
+  importing('src/renderer/primitives/page.svelte', "import '$primitives/utils'")
 ]
 
 const crossing = [

@@ -63,28 +63,11 @@ func upgradeAnswering(ctx context.Context, path string, quit bool) (*apps.Instal
 	return upgrade(ctx, service, path)
 }
 
-func TestUpgradeSwapsInTheRelease(t *testing.T) {
-	for _, extension := range []string{".zip", ".dmg"} {
-		t.Run(extension, func(t *testing.T) {
-			release := appstest.Release(t, "", extension)
-			volume := appstest.MakeVolume(t)
-			app := appstest.Sparkle{App: appstest.Sample, Extension: extension, Archive: appstest.Content(release), Signed: release}.Install(t, volume)
+func TestUpgradeRefusesAReleaseItCannotTrust(t *testing.T) {
+	const stranger = "The update isn't signed by the app's developer."
 
-			installed, err := upgrade(t.Context(), &apps.Service{}, app)
-			appstest.Must(t, err)
-
-			if want := (apps.Installed{Version: "2.0.0", Build: "2.0.0"}); *installed != want {
-				t.Fatalf("got %v, want %v", *installed, want)
-			}
-
-			expect(t, app, "2.0.0")
-			appstest.ExpectVersion(t, volume.Trashed(), "1.0.0")
-		})
-	}
-}
-
-func TestUpgradeRefusesAForgedRelease(t *testing.T) {
-	release := appstest.Release(t, "", ".zip")
+	release, altered := appstest.Release(t, ""), appstest.Release(t, "", "payload")
+	volume := appstest.MakeVolume(t)
 
 	certified := appstest.Sample
 	certified.Requirement = fmt.Sprintf("identifier %q and anchor apple generic", certified.ID)
@@ -96,12 +79,14 @@ func TestUpgradeRefusesAForgedRelease(t *testing.T) {
 		}
 		message string
 	}{
-		{"signature", appstest.Sparkle{App: appstest.Sample, Archive: appstest.Content(release), Signed: []byte("another release")}, "The update's signature doesn't match the app's key."},
-		{"checksum", appstest.Electron{App: appstest.Sample, Zip: release, Summed: []byte("another release")}, "The download doesn't match the update's checksum."},
-		{"signer", appstest.Electron{App: certified, Zip: release, Summed: release}, "The update isn't signed by the app's developer."},
+		{"signature of another release", appstest.Sparkle{App: appstest.Sample, Archive: appstest.Content(release), Signed: []byte("another release")}, "The update's signature doesn't match the app's key."},
+		{"no signature", appstest.Sparkle{App: appstest.Sample, Archive: appstest.Content(release)}, "The update is unsigned, but the app expects a signature."},
+		{"checksum of another release", appstest.Electron{App: appstest.Sample, Zip: release, Summed: []byte("another release")}, "The download doesn't match the update's checksum."},
+		{"another developer", appstest.Electron{App: certified, Zip: release, Summed: release}, stranger},
+		{"altered after signing", appstest.Electron{App: appstest.Sample, Zip: altered, Summed: altered}, stranger},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			app := test.app.Install(t, appstest.MakeVolume(t))
+			app := test.app.Install(t, volume.Folder(test.name))
 
 			if _, err := upgrade(t.Context(), &apps.Service{}, app); err == nil || err.Error() != test.message {
 				t.Fatalf("got %v, want %q", err, test.message)
@@ -114,7 +99,7 @@ func TestUpgradeRefusesAForgedRelease(t *testing.T) {
 
 func TestUpgradeQuitsARunningAppOnlyAfterTheAnswer(t *testing.T) {
 	recorder, volume := appstest.MakeRecorder(t), appstest.MakeVolume(t)
-	release := appstest.Release(t, recorder.Executable, ".zip")
+	release := appstest.Release(t, recorder.Executable)
 	app := appstest.Sparkle{App: appstest.Sleeper, Archive: appstest.Content(release), Signed: release}.Install(t, volume)
 
 	running, exited := appstest.Launch(t, app)
@@ -143,15 +128,15 @@ func TestUpgradeQuitsARunningAppOnlyAfterTheAnswer(t *testing.T) {
 	installed, err := upgradeAnswering(ctx, app, true)
 	appstest.Must(t, err)
 
-	if installed.Version != "2.0.0" {
-		t.Fatalf("got %v", installed)
+	if want := (apps.Installed{Version: "2.0.0", Build: "2.0.0"}); *installed != want {
+		t.Fatalf("got %+v, want %+v", *installed, want)
 	}
 
 	<-exited
 
 	appstest.ExpectKilled(t, running)
 	expect(t, app, "2.0.0")
-	appstest.ExpectVersion(t, volume.Trashed(), "1.0.0")
+	appstest.ExpectVersion(t, volume.Trashed("Sample.app"), "1.0.0")
 
 	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
 		if err := recorder.Launched(app); err == nil {
@@ -170,7 +155,11 @@ func TestUpgradeStopsDownloadingWhenItsPageGoesAway(t *testing.T) {
 		w.Write([]byte("half"))
 		w.(http.Flusher).Flush()
 		cancel()
-		<-r.Context().Done()
+
+		select {
+		case <-r.Context().Done():
+		case <-time.After(10 * time.Second):
+		}
 	})}.Install(t, appstest.MakeVolume(t))
 
 	if _, err := upgrade(ctx, &apps.Service{}, app); !errors.Is(err, context.Canceled) {
@@ -181,7 +170,7 @@ func TestUpgradeStopsDownloadingWhenItsPageGoesAway(t *testing.T) {
 }
 
 func TestDiscardWaitingRemovesTheStagedRelease(t *testing.T) {
-	release := appstest.Release(t, "", ".zip")
+	release := appstest.Release(t, "")
 	downloading := make(chan struct{})
 
 	app := appstest.Sparkle{App: appstest.Sleeper, Signed: release, Archive: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

@@ -3,6 +3,7 @@ package optimize
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -55,6 +56,25 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 
 	if after, err := os.ReadFile(database); err != nil || !bytes.Equal(after, corrupt) {
 		t.Fatalf("corrupt: changed, %v", err)
+	}
+}
+
+func TestOnlyNotificationsOlderThan30DaysAreDeleted(t *testing.T) {
+	database := filepath.Join(t.TempDir(), "db")
+	delivered := func(age time.Duration) string {
+		since := time.Now().Add(-age).Sub(time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC))
+
+		return fmt.Sprintf("%f", since.Seconds())
+	}
+
+	const month = 30 * 24 * time.Hour
+
+	query(t, database, "CREATE TABLE record (name TEXT, delivered_date REAL);",
+		fmt.Sprintf("INSERT INTO record VALUES ('old', %s), ('recent', %s), ('undelivered', NULL);",
+			delivered(month+time.Hour), delivered(month-time.Hour)))
+
+	if left := query(t, database, deleteOldRecords, "SELECT name FROM record;"); left != "recent\nundelivered" {
+		t.Fatalf("kept %q", left)
 	}
 }
 

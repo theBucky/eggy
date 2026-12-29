@@ -90,12 +90,18 @@ func MakeVolume(t testing.TB) Volume {
 	return Volume{Path: path, trash: filepath.Join(path, ".Trashes", strconv.Itoa(os.Getuid()))}
 }
 
+func (v Volume) Folder(name string) Volume {
+	v.Path = filepath.Join(v.Path, name)
+
+	return v
+}
+
 func (v Volume) app() string {
 	return filepath.Join(v.Path, "Applications/Sample.app")
 }
 
-func (v Volume) Trashed() string {
-	return filepath.Join(v.trash, "Sample.app")
+func (v Volume) Trashed(name string) string {
+	return filepath.Join(v.trash, name)
 }
 
 type Signer struct {
