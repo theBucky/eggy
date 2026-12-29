@@ -13,6 +13,9 @@
 
   const { apps, packages, repos } = $derived(sources)
 
+  const diverged = $derived(sources.count('diverged'))
+  const attention = $derived(sources.failed + diverged)
+
   const headline = $derived.by(() => {
     if (sources.scanning) {
       return 'Scanning'
@@ -22,15 +25,19 @@
       return 'Checking for upgrades'
     }
 
-    if (sources.outdated > 0) {
+    if (sources.upgrading) {
+      return 'Upgrading'
+    }
+
+    if (sources.ready > 0) {
       return `${plural(sources.outdated, 'upgrade', 'upgrades')} waiting`
     }
 
-    if (sources.checkFailed) {
-      return 'Some checks failed'
+    if (attention > 0) {
+      return `${plural(attention, 'item needs', 'items need')} attention`
     }
 
-    return sources.checked ? 'Everything is up to date' : 'Nothing checked yet'
+    return sources.checked ? 'Everything is up to date' : 'Not checked yet'
   })
 
   const summary = $derived.by(() => {
@@ -38,7 +45,29 @@
       return 'Apps, packages, and repositories'
     }
 
-    const behind = sources.outdated > 0
+    if (sources.checking) {
+      const known = sources.total - sources.count('unknown')
+
+      return `${known - sources.count('checking')} of ${known} checked`
+    }
+
+    if (sources.upgrading) {
+      const done = sources.count('upgraded')
+      const failed = sources.count('upgrade-failed')
+      const total = done + failed + sources.count('queued', 'upgrading')
+
+      return clauses(`${done} of ${total} done`, failed > 0 && `${failed} failed`)
+    }
+
+    if (attention > 0) {
+      return clauses(
+        sources.ready > 0 && `${sources.ready} ready`,
+        sources.failed > 0 && `${sources.failed} failed`,
+        diverged > 0 && plural(diverged, 'needs a rebase', 'need a rebase')
+      )
+    }
+
+    const behind = sources.ready > 0
     const counts = [
       { count: (behind ? apps.outdated : apps.entries).length, one: 'app', many: 'apps' },
       {
@@ -64,9 +93,9 @@
     <HomeActions {sources} />
   {/snippet}
 
-  <AppCard {apps} onselect={(id) => onselect({ page: 'app', id })} />
+  <AppCard {apps} locked={sources.refreshing} onselect={(id) => onselect({ page: 'app', id })} />
   {#if packages.installed}
-    <PackageCard {packages} />
+    <PackageCard {packages} locked={sources.refreshing} />
   {/if}
-  <RepoCard {repos} onselect={(id) => onselect({ page: 'repo', id })} />
+  <RepoCard {repos} locked={sources.refreshing} onselect={(id) => onselect({ page: 'repo', id })} />
 </Page>

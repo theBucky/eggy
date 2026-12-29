@@ -30,11 +30,11 @@
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <h1 class="truncate-fade text-lg/8 font-medium">{title}</h1>
         {#if subtitle}
-          <p class="truncate-fade text-foreground-secondary">{@render subtitle()}</p>
+          <p class="truncate-fade text-foreground-secondary tabular-nums">{@render subtitle()}</p>
         {/if}
       </div>
       {#if actions}
-        <div class="flex shrink-0 gap-2 self-start">{@render actions()}</div>
+        <div class="flex shrink-0 items-center gap-2 self-start">{@render actions()}</div>
       {/if}
     </div>
 

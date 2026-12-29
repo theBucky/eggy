@@ -13,10 +13,10 @@
   import { Badge } from '$primitives/ui/badge'
   import { Button } from '$primitives/ui/button'
   import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
+  import DetailAction from '$source/detail-action.svelte'
   import type { StatusBadge } from '$source/status'
   import CommitDiff from './commit-diff.svelte'
-  import PullButton from './pull-button.svelte'
-  import { behind, diverged, offsetsOf } from './repos.svelte'
+  import { offsetsOf } from './repos.svelte'
   import type { Entry, Repos } from './repos.svelte'
   import SidePane from './side-pane.svelte'
 
@@ -41,7 +41,7 @@
   )
 
   const badge = $derived.by((): StatusBadge => {
-    if (task?.command === 'fetch' && task.status === 'running') {
+    if (repos.statusOf(entry) === 'checking') {
       return { label: 'Checking', variant: 'secondary' }
     }
 
@@ -66,16 +66,7 @@
     {/snippet}
 
     {#snippet actions()}
-      {#if diverged(entry)}
-        <PullButton {repos} {entry} command="rebase" variant="destructive-soft" size="lg" />
-      {/if}
-      <PullButton
-        {repos}
-        {entry}
-        command="pull"
-        variant={behind(entry) ? 'default' : 'secondary'}
-        size="lg"
-      />
+      <DetailAction source={repos} {entry} />
     {/snippet}
 
     <MetaList>

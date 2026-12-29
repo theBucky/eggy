@@ -28,12 +28,6 @@ function upgradeOf({ standing }: Entry): Upgrade | undefined {
   return standing?.status === 'outdated' ? standing.upgrade : undefined
 }
 
-export function progressOf(entry: Entry): Progress | undefined {
-  const upgrade = upgradeOf(entry)
-
-  return upgrade?.status === 'running' ? upgrade.progress : undefined
-}
-
 export function failureOf(entry: Entry): Failure | undefined {
   const upgrade = upgradeOf(entry)
 
@@ -50,26 +44,25 @@ export function labelOf({ version, build }: Installed): string {
 
 export class Apps extends Source<Entry> {
   readonly prompt = new QuitPrompt()
-  checked = $derived(
-    this.entries.some(({ standing }) => standing !== undefined && standing.status !== 'checking')
-  )
-  checkFailed = $derived(this.entries.some(({ standing }) => standing?.status === 'failed'))
-  outdated = $derived(this.entries.filter(releaseOf))
 
   statusOf({ standing }: Entry): Status {
     if (standing === undefined) {
-      return this.phase === 'checking' ? 'running' : 'unknown'
+      return this.phase === 'checking' ? 'checking' : 'unknown'
     }
 
-    if (standing.status === 'checking') {
-      return 'running'
+    if (standing.status === 'failed') {
+      return 'check-failed'
     }
 
-    if (standing.status === 'outdated') {
-      return standing.upgrade?.status ?? 'outdated'
+    if (standing.status !== 'outdated') {
+      return standing.status
     }
 
-    return standing.status === 'failed' ? 'failed' : 'current'
+    if (standing.upgrade === undefined) {
+      return 'outdated'
+    }
+
+    return standing.upgrade.status === 'running' ? 'upgrading' : 'upgrade-failed'
   }
 
   async upgrade(entries: Array<Entry>): Promise<void> {
@@ -81,19 +74,31 @@ export class Apps extends Source<Entry> {
   }
 
   protected async check(): Promise<void> {
-    await Promise.all(
-      this.entries.map(async (entry) => {
-        entry.standing = { status: 'checking' }
-        entry.standing = await AppService.check(entry.app.path).then(
-          (release) => (release ? { status: 'outdated', release } : { status: 'current' }),
-          failure
-        )
-      })
+    await Promise.all(this.entries.map((entry) => this.recheck(entry)))
+  }
+
+  protected async recheck(entry: Entry): Promise<void> {
+    entry.standing = { status: 'checking' }
+    entry.standing = await AppService.check(entry.app.path).then(
+      (release) => (release ? { status: 'outdated', release } : { status: 'current' }),
+      failure
     )
   }
 
-  protected pending(entry: Entry): boolean {
-    return progressOf(entry) !== undefined
+  protected isOutdated(entry: Entry): boolean {
+    return releaseOf(entry) !== undefined
+  }
+
+  protected progressOf(entry: Entry): string {
+    const upgrade = upgradeOf(entry)
+
+    if (upgrade?.status !== 'running' || upgrade.progress.stage !== 'download') {
+      return 'Installing'
+    }
+
+    const { percent } = upgrade.progress
+
+    return percent === undefined ? 'Downloading' : `${percent}%`
   }
 
   protected clear(entry: Entry): void {

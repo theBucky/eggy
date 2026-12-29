@@ -8,9 +8,9 @@
   import { verticalScrollbar } from '$primitives/scrollbar'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
+  import DetailAction from '$source/detail-action.svelte'
   import type { StatusBadge } from '$source/status'
   import type { Entry, Packages } from './packages.svelte'
-  import UpgradeButton from './upgrade-button.svelte'
 
   let { packages, entry }: { packages: Packages; entry: Entry } = $props()
 
@@ -61,11 +61,7 @@
   }
 </script>
 
-<Page
-  title={pkg.name}
-  subtitle={pkg.description ? description : undefined}
-  actions={pkg.state === 'outdated' ? upgrade : undefined}
->
+<Page title={pkg.name} subtitle={pkg.description ? description : undefined} {actions}>
   <MetaList>
     <MetaText term="Installed" value={pkg.version}>
       {#if badge}
@@ -82,6 +78,10 @@
       <MetaLink term="Homepage" href={pkg.homepage}>{pkg.homepage}</MetaLink>
     {/if}
   </MetaList>
+
+  {#if packages.listing?.status === 'failed'}
+    <FailureAlert title="Check failed" message={packages.listing.message} />
+  {/if}
 
   {#if task?.status === 'failed'}
     <FailureAlert title="Upgrade failed" message={task.message} />
@@ -117,6 +117,6 @@
 
 {#snippet description()}{pkg.description}{/snippet}
 
-{#snippet upgrade()}
-  <UpgradeButton {packages} {entry} variant="default" size="lg" />
+{#snippet actions()}
+  <DetailAction source={packages} {entry} />
 {/snippet}

@@ -17,12 +17,7 @@
   )
 </script>
 
-<SidebarSection
-  label="Packages"
-  source={packages}
-  checkLabel="Check for upgrades"
-  upgradeVerb="Upgrade"
->
+<SidebarSection label="Packages">
   <SidebarMenu>
     {#each shown as entry (entry.id)}
       <SidebarEntry

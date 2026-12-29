@@ -3,22 +3,14 @@
   import FailureText from '$primitives/failure-text.svelte'
   import { clauses, megabytes } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
-  import {
-    Item,
-    ItemActions,
-    ItemContent,
-    ItemDescription,
-    ItemMedia,
-    ItemTitle
-  } from '$primitives/ui/item'
+  import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '$primitives/ui/item'
+  import RowStep from '$source/row-step.svelte'
   import StandingNote from '$source/standing-note.svelte'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
   import type { Apps, Entry } from './apps.svelte'
-  import UpgradeButton from './upgrade-button.svelte'
 
-  let { apps, onselect }: { apps: Apps; onselect: (id: string) => void } = $props()
-
-  const rows = $derived(apps.entries.filter((entry) => releaseOf(entry) || failureOf(entry)))
+  let { apps, locked, onselect }: { apps: Apps; locked: boolean; onselect: (id: string) => void } =
+    $props()
 
   function metaOf(app: App, release: Release): string {
     const bump =
@@ -31,7 +23,7 @@
 </script>
 
 <ListCard title="Applications">
-  {#each rows as entry (entry.id)}
+  {#each apps.rows as entry (entry.id)}
     {@render row(entry)}
   {:else}
     <StandingNote source={apps} empty="No applications." />
@@ -55,11 +47,11 @@
           <FailureText message={failed.message} />
         {:else if release}
           {metaOf(app, release)}
+        {:else}
+          {labelOf(app)}
         {/if}
       </ItemDescription>
     </ItemContent>
-    {#if release}
-      <ItemActions><UpgradeButton {apps} {entry} /></ItemActions>
-    {/if}
+    <RowStep step={apps.stepOf(entry)} {locked} />
   </Item>
 {/snippet}

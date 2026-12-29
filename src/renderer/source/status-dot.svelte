@@ -4,18 +4,26 @@
 
   const dots = {
     unknown: 'bg-foreground/28',
-    failed: 'bg-icon-danger',
+    checking: undefined,
+    'check-failed': 'bg-icon-danger',
+    current: 'bg-icon-success',
     outdated: 'bg-icon-accent',
-    current: 'bg-icon-success'
-  } satisfies Record<Exclude<Status, 'running'>, string>
+    diverged: 'bg-icon-accent',
+    queued: undefined,
+    upgrading: undefined,
+    'upgrade-failed': 'bg-icon-danger',
+    upgraded: 'bg-icon-success'
+  } satisfies Record<Status, string | undefined>
 
   let { status }: { status: Status } = $props()
+
+  const dot = $derived(dots[status])
 </script>
 
 <span class="flex size-5 shrink-0 items-center justify-center">
-  {#if status === 'running'}
-    <Spinner />
+  {#if dot}
+    <span class={['size-1.5 rounded-full [corner-shape:round]', dot]}></span>
   {:else}
-    <span class={['size-1.5 rounded-full [corner-shape:round]', dots[status]]}></span>
+    <Spinner />
   {/if}
 </span>

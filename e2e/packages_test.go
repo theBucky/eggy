@@ -56,16 +56,17 @@ func installBrew(t *testing.T, home string) (calls string) {
 	return filepath.Join(folder, "calls")
 }
 
-func TestUpgradeEverythingRunsBrewOnceForEachPackageStillOutdated(t *testing.T) {
+func TestUpgradeAllRunsBrewOnceForEachPackageStillOutdated(t *testing.T) {
 	volume := appstest.MakeVolume(t)
 	calls := installBrew(t, volume.Path)
 	page := openEggy(t, volume)
 
 	page.click(t, "Check")
 	page.see(t, "heading", "3 upgrades waiting")
-	page.click(t, "Upgrade everything")
+	page.click(t, "Upgrade all")
 	page.see(t, "text", "The bottle is gone")
-	page.see(t, "heading", "1 upgrade waiting")
+	page.see(t, "heading", "1 item needs attention")
+	page.see(t, "button", "Retry")
 
 	const want = "update\nupgrade --formula alpha\nupgrade --formula gamma\n"
 	if ran, err := os.ReadFile(calls); err != nil || string(ran) != want {

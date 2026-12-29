@@ -1,26 +1,31 @@
 <script lang="ts">
-  import SteadyLabel from '$primitives/steady-label.svelte'
+  import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw'
   import { Button } from '$primitives/ui/button'
   import type { Sources } from './sources.svelte'
 
   let { sources }: { sources: Sources } = $props()
-
-  const upgrading = $derived(!sources.checking && sources.bulk === 'running')
 </script>
 
 <span class="sr-only" role="status">
   {#if sources.checking}
     Checking
-  {:else if upgrading}
+  {:else if sources.upgrading}
     Upgrading
   {/if}
 </span>
-<Button variant="secondary" size="lg" disabled={sources.busy} onclick={() => sources.refresh()}>
-  <SteadyLabel labels={['Check', 'Checking']} current={sources.checking ? 'Checking' : 'Check'} />
-</Button>
-<Button size="lg" disabled={sources.bulk !== 'ready'} onclick={() => sources.upgradeOutdated()}>
-  <SteadyLabel
-    labels={['Upgrade everything', 'Upgrading']}
-    current={upgrading ? 'Upgrading' : 'Upgrade everything'}
-  />
-</Button>
+{#if !sources.loading && sources.ready > 0}
+  {#if !sources.busy}
+    <Button variant="ghost" size="icon" aria-label="Check" onclick={() => sources.refresh()}>
+      <RefreshCwIcon />
+    </Button>
+  {/if}
+  <Button size="lg" onclick={() => sources.upgradeReady()}>Upgrade all</Button>
+{:else if !sources.busy}
+  <Button
+    variant={sources.checked ? 'secondary' : 'default'}
+    size="lg"
+    onclick={() => sources.refresh()}
+  >
+    Check
+  </Button>
+{/if}

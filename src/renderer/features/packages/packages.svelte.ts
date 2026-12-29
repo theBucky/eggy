@@ -4,14 +4,15 @@ import type { Failure } from '$client/failure'
 import { PackageService } from '$client/mygo'
 import type { Inventory, Package } from '$client/mygo'
 import { Source } from '$source/source.svelte'
-import type { Status } from '$source/status'
+import type { Action, Status } from '$source/status'
 
 type Listing = { status: 'missing' | 'listed' | 'checked' } | Failure
 
 type Task =
   | { status: 'queued' }
   | { status: 'running'; output: string }
-  | ({ output: string } & ({ status: 'upgraded' } | Failure))
+  | { status: 'upgraded'; output?: string }
+  | ({ output: string } & Failure)
 
 export type Entry = {
   id: string
@@ -30,33 +31,42 @@ function entryOf(pkg: Package): Entry {
 export class Packages extends Source<Entry> {
   listing = $state<Listing>()
   installed = $derived(this.listing !== undefined && this.listing.status !== 'missing')
-  checked = $derived(this.listing?.status === 'checked' || this.listing?.status === 'failed')
-  checkFailed = $derived(this.listing?.status === 'failed')
-  outdated = $derived(this.entries.filter(({ package: pkg }) => pkg.state === 'outdated'))
   requested = $derived(this.entries.filter(({ package: pkg }) => pkg.requested))
   // Concurrent brew upgrades can contend for the same dependency lock.
   #queue = Promise.resolve()
 
-  statusOf(entry: Entry): Status {
-    const { package: pkg, task } = entry
+  statusOf({ package: pkg, task }: Entry): Status {
+    if (task?.status === 'queued') {
+      return 'queued'
+    }
 
-    if (this.pending(entry)) {
-      return 'running'
+    if (task?.status === 'running') {
+      return 'upgrading'
     }
 
     if (task?.status === 'failed') {
-      return 'failed'
+      return 'upgrade-failed'
     }
 
     if (this.phase === 'checking') {
-      return 'running'
+      return 'checking'
     }
 
     if (pkg.state === 'outdated') {
       return 'outdated'
     }
 
-    return task === undefined && this.listing?.status !== 'checked' ? 'unknown' : 'current'
+    if (task !== undefined) {
+      return 'upgraded'
+    }
+
+    return this.listing?.status === 'checked' ? 'current' : 'unknown'
+  }
+
+  override idleAction(entry: Entry): Action {
+    const action = super.idleAction(entry)
+
+    return this.busy ? { ...action, run: undefined } : action
   }
 
   async upgrade(entries: Array<Entry>): Promise<void> {
@@ -66,8 +76,7 @@ export class Packages extends Source<Entry> {
 
     this.#queue = this.#queue.then(async () => {
       for (const entry of entries) {
-        if (entry.package.state !== 'outdated') {
-          entry.task = undefined
+        if (entry.task?.status !== 'queued') {
           continue
         }
 
@@ -88,8 +97,17 @@ export class Packages extends Source<Entry> {
     }
   }
 
-  protected pending({ task }: Entry): boolean {
-    return task?.status === 'queued' || task?.status === 'running'
+  // Homebrew can only update every package's metadata at once.
+  protected async recheck(): Promise<void> {
+    await this.refresh()
+  }
+
+  protected isOutdated({ package: pkg }: Entry): boolean {
+    return pkg.state === 'outdated'
+  }
+
+  protected progressOf(): string {
+    return 'Upgrading'
   }
 
   protected clear(entry: Entry): void {
@@ -125,11 +143,11 @@ export class Packages extends Source<Entry> {
 
     const inventory = await PackageService.list().catch(() => null)
 
-    entry.task = { output, ...outcome }
-
     if (inventory) {
       this.#merge(inventory.packages)
     }
+
+    entry.task = { output, ...outcome }
   }
 
   #merge(packages: Array<Package>): void {
@@ -140,6 +158,10 @@ export class Packages extends Source<Entry> {
 
       if (entry === undefined) {
         return entryOf(pkg)
+      }
+
+      if (entry.task && this.isOutdated(entry) && pkg.state !== 'outdated') {
+        entry.task = { status: 'upgraded' }
       }
 
       entry.package = pkg

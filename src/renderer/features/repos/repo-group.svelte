@@ -36,7 +36,7 @@
   }
 </script>
 
-<SidebarSection label="Repositories" source={repos} checkLabel="Refresh" upgradeVerb="Pull">
+<SidebarSection label="Repositories">
   <SidebarMenu>
     {#each repos.folders as { dir, label, entries } (dir)}
       {@const open = expanded.has(dir)}
@@ -72,9 +72,9 @@
                       selected={entry.id === selected}
                       onselect={() => onselect(entry.id)}
                     >
-                      {#if status === 'failed'}
+                      {#if status === 'check-failed' || status === 'upgrade-failed'}
                         <SidebarMenuBadge variant="destructive">failed</SidebarMenuBadge>
-                      {:else if status === 'outdated'}
+                      {:else if status === 'outdated' || status === 'diverged'}
                         <SidebarMenuBadge variant="info">
                           ↓{entry.repo.tracking.sync?.behind}
                         </SidebarMenuBadge>

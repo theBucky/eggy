@@ -3,21 +3,21 @@
   import { clauses } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
   import ListNote from '$primitives/list-note.svelte'
-  import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
+  import { Item, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
+  import RowStep from '$source/row-step.svelte'
   import StandingNote from '$source/standing-note.svelte'
   import type { Entry, Packages } from './packages.svelte'
-  import UpgradeButton from './upgrade-button.svelte'
 
-  let { packages }: { packages: Packages } = $props()
+  let { packages, locked }: { packages: Packages; locked: boolean } = $props()
 </script>
 
 <ListCard title="Packages">
-  {#each packages.outdated as entry (entry.id)}
+  {#each packages.rows as entry (entry.id)}
     {@render row(entry)}
   {/each}
   {#if packages.listing?.status === 'failed'}
     <ListNote><FailureText message={packages.listing.message} /></ListNote>
-  {:else if packages.outdated.length === 0}
+  {:else if packages.rows.length === 0}
     <StandingNote source={packages} empty="No packages." />
   {/if}
 </ListCard>
@@ -31,10 +31,13 @@
         {#if task?.status === 'failed'}
           <FailureText message={task.message} />
         {:else}
-          {clauses(`${pkg.version} → ${pkg.latest}`, !pkg.requested && 'dependency')}
+          {clauses(
+            pkg.state === 'outdated' ? `${pkg.version} → ${pkg.latest}` : pkg.version,
+            !pkg.requested && 'dependency'
+          )}
         {/if}
       </ItemDescription>
     </ItemContent>
-    <ItemActions><UpgradeButton {packages} {entry} /></ItemActions>
+    <RowStep step={packages.stepOf(entry)} {locked} />
   </Item>
 {/snippet}

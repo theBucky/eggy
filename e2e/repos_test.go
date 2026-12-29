@@ -91,3 +91,30 @@ func TestPullKeepsLocalChanges(t *testing.T) {
 	page.see(t, "text", "1 behind")
 	expectNotes(t, mine, "mine")
 }
+
+func TestUpgradeAllLeavesDivergedBranchesToAnExplicitRebase(t *testing.T) {
+	volume := appstest.MakeVolume(t)
+	behind := cloneBehind(t, volume.Path)
+	diverged := filepath.Join(volume.Path, "repo/work/diverged")
+
+	git(t, volume.Path, "clone", "origin.git", diverged)
+	git(t, diverged, "reset", "--hard", "HEAD~1")
+	appstest.Must(t, os.WriteFile(filepath.Join(diverged, "mine.txt"), []byte("mine"), 0o644))
+	git(t, diverged, "add", "--all")
+	git(t, diverged, "commit", "--message", "Write mine")
+	git(t, diverged, "config", "user.name", "Ada")
+	git(t, diverged, "config", "user.email", "ada@example.com")
+
+	page := openEggy(t, volume)
+
+	page.click(t, "Check")
+	page.see(t, "heading", "2 upgrades waiting")
+	page.click(t, "Upgrade all")
+	page.see(t, "heading", "1 item needs attention")
+	expectNotes(t, behind, "second")
+	expectNotes(t, diverged, "first")
+
+	page.click(t, "Rebase")
+	page.see(t, "heading", "Everything is up to date")
+	expectNotes(t, diverged, "second")
+}

@@ -7,11 +7,11 @@
   import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
   import { Badge } from '$primitives/ui/badge'
+  import DetailAction from '$source/detail-action.svelte'
   import type { StatusBadge } from '$source/status'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
   import type { Apps, Entry, Standing } from './apps.svelte'
   import ReleaseNotes from './release-notes.svelte'
-  import UpgradeButton from './upgrade-button.svelte'
 
   const badges = {
     checking: { label: 'Checking', variant: 'secondary' },
@@ -36,7 +36,7 @@
   const badge = $derived(standing && badges[standing.status])
 </script>
 
-<Page title={app.name} icon={app.icon} actions={release ? upgrade : undefined}>
+<Page title={app.name} icon={app.icon} {actions}>
   {#snippet subtitle()}
     <span class="select-text">{tilde(app.path)}</span>
   {/snippet}
@@ -74,6 +74,6 @@
   {/if}
 </Page>
 
-{#snippet upgrade()}
-  <UpgradeButton {apps} {entry} variant="default" size="lg" />
+{#snippet actions()}
+  <DetailAction source={apps} {entry} />
 {/snippet}

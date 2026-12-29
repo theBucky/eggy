@@ -11,12 +11,7 @@
   }: { apps: Apps; selected: string | undefined; onselect: (id: string) => void } = $props()
 </script>
 
-<SidebarSection
-  label="Applications"
-  source={apps}
-  checkLabel="Check for upgrades"
-  upgradeVerb="Upgrade"
->
+<SidebarSection label="Applications">
   <SidebarMenu>
     {#each apps.entries as entry (entry.id)}
       <SidebarEntry

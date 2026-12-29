@@ -6,7 +6,11 @@
 </script>
 
 <ListNote>
-  {#if source.entries.length === 0}
+  {#if source.scanning}
+    Scanning.
+  {:else if source.checking}
+    Checking.
+  {:else if source.entries.length === 0}
     {empty}
   {:else}
     {source.checked ? 'Up to date.' : 'Not checked.'}

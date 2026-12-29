@@ -90,8 +90,9 @@ func TestReleaseNotesKeepOnlyPlainMarkup(t *testing.T) {
 	offering(appstest.Sample, appstest.Release(t, ""), notes).Install(t, volume)
 	page := openEggy(t, volume)
 
-	check(t, page)
-	page.click(t, "Sample")
+	page.navigate(t, "Applications")
+	page.navigate(t, "Sample")
+	page.click(t, "Check")
 	page.see(t, "text", "Safe notes.")
 
 	var shown string

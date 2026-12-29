@@ -5,12 +5,11 @@ import type { FetchResult, PullCommand, Repo, Sync } from '$client/mygo'
 import { dirOf, tilde } from '$client/paths'
 import { clauses } from '$primitives/format'
 import { Source } from '$source/source.svelte'
-import type { Status } from '$source/status'
+import type { Action, Status } from '$source/status'
 import { Pool } from './pool'
 
 type Task =
-  | { command: 'fetch'; status: 'running' }
-  | { command: PullCommand; status: 'queued' | 'running' }
+  | { command: 'fetch' | PullCommand; status: 'queued' | 'running' }
   | { command: 'fetch'; status: 'fetched' }
   | { command: PullCommand; status: 'pulled'; added: number }
   | ({ command: 'fetch' | PullCommand } & Failure)
@@ -19,12 +18,6 @@ export type Entry = {
   id: string
   repo: Repo
   task?: Task
-}
-
-function unsettled(
-  task: Task | undefined
-): task is Extract<Task, { status: 'queued' | 'running' }> {
-  return task?.status === 'queued' || task?.status === 'running'
 }
 
 export function behind({ repo }: Entry): boolean {
@@ -41,17 +34,8 @@ export function offsetsOf({ ahead, behind }: Sync): string {
   return clauses(ahead > 0 && `${ahead} ahead`, behind > 0 && `${behind} behind`)
 }
 
-export function pendingPull({ task }: Entry): PullCommand | undefined {
-  return unsettled(task) && task.command !== 'fetch' ? task.command : undefined
-}
-
 export class Repos extends Source<Entry> {
   root = $state(localStorage.getItem('root') ?? `${home}/repo`)
-  checked = $derived(this.entries.some(({ task }) => task !== undefined && !unsettled(task)))
-  checkFailed = $derived(
-    this.entries.some(({ task }) => task?.status === 'failed' && task.command === 'fetch')
-  )
-  outdated = $derived(this.entries.filter(behind))
   folders = $derived(
     Array.from(
       Map.groupBy(
@@ -65,25 +49,42 @@ export class Repos extends Source<Entry> {
       })
     ).toSorted((a, b) => a.dir.localeCompare(b.dir))
   )
+  protected override readonly labels = { upgrade: 'Pull', upgraded: 'Pulled' }
   // Linked worktrees share Git ref locks.
   #git = new Pool(8)
 
   statusOf(entry: Entry): Status {
     const { task } = entry
 
-    if (unsettled(task) || (task === undefined && this.phase === 'checking')) {
-      return 'running'
+    if (task === undefined && this.phase === 'checking') {
+      return 'checking'
     }
 
-    if (task?.status === 'failed') {
-      return 'failed'
+    if (task?.status === 'queued' || task?.status === 'running') {
+      if (task.command === 'fetch') {
+        return 'checking'
+      }
+
+      return task.status === 'queued' ? 'queued' : 'upgrading'
+    }
+
+    if (task?.status === 'failed' && !(task.command === 'pull' && diverged(entry))) {
+      return task.command === 'fetch' ? 'check-failed' : 'upgrade-failed'
     }
 
     if (behind(entry)) {
-      return 'outdated'
+      return diverged(entry) ? 'diverged' : 'outdated'
     }
 
-    return task === undefined ? 'unknown' : 'current'
+    if (task === undefined) {
+      return 'unknown'
+    }
+
+    return task.status === 'pulled' ? 'upgraded' : 'current'
+  }
+
+  override idleAction(entry: Entry): Action {
+    return { status: 'action', label: this.labels.upgrade, run: () => this.upgrade([entry]) }
   }
 
   async chooseRoot(): Promise<void> {
@@ -98,20 +99,18 @@ export class Repos extends Source<Entry> {
     await this.scan()
   }
 
-  async upgrade(entries: Array<Entry>, command: PullCommand = 'pull'): Promise<void> {
-    for (const entry of entries) {
-      entry.task = { command, status: 'queued' }
-    }
-
+  async upgrade(entries: Array<Entry>): Promise<void> {
     await Promise.all(
-      entries.map((entry) =>
-        this.#sync(
+      entries.map((entry) => {
+        const command = diverged(entry) ? 'rebase' : 'pull'
+
+        return this.#sync(
           entry,
           command,
           () => RepoService.pull(entry.repo.path, command),
           ({ added }) => ({ command, status: 'pulled', added })
         )
-      )
+      })
     )
   }
 
@@ -122,20 +121,24 @@ export class Repos extends Source<Entry> {
   }
 
   protected async check(): Promise<void> {
-    await Promise.all(
-      this.entries.map((entry) =>
-        this.#sync(
-          entry,
-          'fetch',
-          () => RepoService.fetch(entry.repo.path),
-          () => ({ command: 'fetch', status: 'fetched' })
-        )
-      )
+    await Promise.all(this.entries.map((entry) => this.recheck(entry)))
+  }
+
+  protected async recheck(entry: Entry): Promise<void> {
+    await this.#sync(
+      entry,
+      'fetch',
+      () => RepoService.fetch(entry.repo.path),
+      () => ({ command: 'fetch', status: 'fetched' })
     )
   }
 
-  protected pending(entry: Entry): boolean {
-    return pendingPull(entry) !== undefined
+  protected isOutdated(entry: Entry): boolean {
+    return behind(entry)
+  }
+
+  protected progressOf({ task }: Entry): string {
+    return task?.command === 'rebase' ? 'Rebasing' : 'Pulling'
   }
 
   protected clear(entry: Entry): void {
@@ -148,6 +151,8 @@ export class Repos extends Source<Entry> {
     request: () => Promise<Result>,
     succeed: (result: Result) => Task
   ): Promise<void> {
+    entry.task = { command, status: 'queued' }
+
     await this.#git.run(entry.repo.commonDir, async () => {
       entry.task = { command, status: 'running' }
 
