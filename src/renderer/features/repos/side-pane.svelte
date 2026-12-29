@@ -1,5 +1,5 @@
 <script lang="ts" generics="Item">
-  import { untrack } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import type { Snippet } from 'svelte'
   import { ShellService } from '$client/mygo'
   import { queueMove } from './window-moves'
@@ -46,7 +46,7 @@
     })
   })
 
-  $effect(() => () => {
+  onDestroy(() => {
     destroyed = true
     queueMove(async () => {
       if ((await ShellService.planCollapse()) !== 0) {

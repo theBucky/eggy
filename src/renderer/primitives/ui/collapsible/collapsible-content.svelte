@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { Collapsible as CollapsiblePrimitive } from "bits-ui";
-	import { cn } from "$primitives/utils.js";
+	import { cn, type WithoutChild } from "$primitives/utils.js";
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
 		...restProps
-	}: CollapsiblePrimitive.ContentProps = $props();
+	}: WithoutChild<CollapsiblePrimitive.ContentProps> = $props();
 </script>
 
 <!-- bits-ui measures height before nested folders expand and sets the transition

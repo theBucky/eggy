@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LucideIcon } from '@lucide/svelte'
   import GaugeIcon from '@lucide/svelte/icons/gauge'
   import HouseIcon from '@lucide/svelte/icons/house'
   import SettingsIcon from '@lucide/svelte/icons/settings'
@@ -109,7 +110,7 @@
 
 {#snippet nav(
   target: Exclude<View['page'], Detail['page']>,
-  Icon: typeof HouseIcon,
+  Icon: LucideIcon,
   label: string,
   trailing?: Snippet
 )}

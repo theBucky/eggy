@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type XIcon from '@lucide/svelte/icons/x'
+  import type { LucideIcon } from '@lucide/svelte'
   import { getTether } from './tether'
   import { Button } from './ui/button'
   import type { ButtonProps } from './ui/button'
@@ -11,7 +11,7 @@
     onclick
   }: {
     label: string
-    icon: typeof XIcon
+    icon: LucideIcon
     onclick: ButtonProps['onclick']
   } = $props()
 

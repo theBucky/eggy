@@ -73,10 +73,6 @@ export class Apps extends Source<Entry> {
     this.entries = (await AppService.list()).map((app) => ({ id: app.path, app }))
   }
 
-  protected async check(): Promise<void> {
-    await Promise.all(this.entries.map((entry) => this.recheck(entry)))
-  }
-
   protected async recheck(entry: Entry): Promise<void> {
     entry.standing = { status: 'checking' }
     entry.standing = await AppService.check(entry.app.path).then(

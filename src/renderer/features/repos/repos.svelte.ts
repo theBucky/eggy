@@ -24,7 +24,7 @@ export function behind({ repo }: Entry): boolean {
   return (repo.tracking.sync?.behind ?? 0) > 0
 }
 
-export function diverged({ repo }: Entry): boolean {
+function diverged({ repo }: Entry): boolean {
   const { sync } = repo.tracking
 
   return sync !== null && sync.ahead > 0 && sync.behind > 0
@@ -118,10 +118,6 @@ export class Repos extends Source<Entry> {
     const repos = await RepoService.scan(this.root)
 
     this.entries = repos.map((repo) => ({ id: repo.path, repo }))
-  }
-
-  protected async check(): Promise<void> {
-    await Promise.all(this.entries.map((entry) => this.recheck(entry)))
   }
 
   protected async recheck(entry: Entry): Promise<void> {

@@ -56,10 +56,6 @@
     0 calc(100% + 1px);
 }
 
-@utility no-scrollbar {
-  scrollbar-width: none;
-}
-
 @keyframes truncate-fade {
   from,
   to {

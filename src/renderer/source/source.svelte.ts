@@ -66,7 +66,11 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
 
   async refresh(): Promise<void> {
     this.#phase = this.#listed ? 'checking' : 'scanning'
-    this.entries.forEach((entry) => this.clear(entry))
+
+    for (const entry of this.entries) {
+      this.clear(entry)
+    }
+
     await this.#list()
     this.#phase = 'checking'
     await this.check()
@@ -87,11 +91,13 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
 
   protected abstract list(): Promise<void>
 
-  protected abstract check(): Promise<void>
-
   protected abstract recheck(entry: Entry): Promise<void>
 
   protected abstract clear(entry: Entry): void
+
+  protected async check(): Promise<void> {
+    await Promise.all(this.entries.map((entry) => this.recheck(entry)))
+  }
 
   async #list(): Promise<void> {
     await this.list()

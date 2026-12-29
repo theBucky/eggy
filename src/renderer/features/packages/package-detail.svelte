@@ -61,7 +61,11 @@
   }
 </script>
 
-<Page title={pkg.name} subtitle={pkg.description ? description : undefined} {actions}>
+<Page title={pkg.name} subtitle={pkg.description ? description : undefined}>
+  {#snippet actions()}
+    <DetailAction source={packages} {entry} />
+  {/snippet}
+
   <MetaList>
     <MetaText term="Installed" value={pkg.version}>
       {#if badge}
@@ -97,7 +101,7 @@
         <div
           class="font-mono text-sm leading-5 break-all whitespace-pre-wrap text-foreground-secondary select-text"
         >
-          {#each output.trimEnd().split('\n') as line, index (index)}
+          {#each output.trimEnd().split('\n') as line}
             <p class="min-h-lh">
               {#if line.startsWith('==> ')}
                 <span class="text-info">==&gt;</span>
@@ -116,7 +120,3 @@
 </Page>
 
 {#snippet description()}{pkg.description}{/snippet}
-
-{#snippet actions()}
-  <DetailAction source={packages} {entry} />
-{/snippet}

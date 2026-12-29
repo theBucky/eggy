@@ -20,7 +20,7 @@ export type Entry = {
   task?: Task
 }
 
-function idOf({ kind, fullName }: Pick<Package, 'kind' | 'fullName'>): string {
+function idOf({ kind, fullName }: Package): string {
   return `${kind}:${fullName}`
 }
 
@@ -91,7 +91,7 @@ export class Packages extends Source<Entry> {
     await this.#load('listed', PackageService.list())
   }
 
-  protected async check(): Promise<void> {
+  protected override async check(): Promise<void> {
     if (this.installed) {
       await this.#load('checked', PackageService.check())
     }

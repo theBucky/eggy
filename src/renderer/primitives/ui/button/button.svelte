@@ -19,16 +19,8 @@
 				lg: "h-8 gap-1.5 rounded-control px-3 has-[>svg:last-child]:pr-2 [&_svg]:size-4",
 				xl: "h-9 gap-1.5 rounded-xl px-3.5 [&_svg]:size-4",
 				icon: "size-7 rounded-lg [&_svg]:size-4",
-				"icon-sm": "size-6 rounded-md [&_svg]:size-3.5",
 			},
 		},
-		compoundVariants: [
-			{
-				variant: "ghost",
-				size: "icon-sm",
-				class: "[&_svg]:opacity-52 hover:[&_svg]:opacity-66",
-			},
-		],
 		defaultVariants: {
 			variant: "default",
 			size: "default",

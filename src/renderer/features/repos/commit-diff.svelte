@@ -5,7 +5,7 @@
   import FoldVerticalIcon from '@lucide/svelte/icons/fold-vertical'
   import UnfoldVerticalIcon from '@lucide/svelte/icons/unfold-vertical'
   import XIcon from '@lucide/svelte/icons/x'
-  import { mount, unmount } from 'svelte'
+  import { getAbortSignal, mount, unmount } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { failure } from '$client/failure'
   import type { Failure } from '$client/failure'
@@ -126,7 +126,7 @@
 
   $effect(() => {
     const current = commit
-    let live = true
+    const signal = getAbortSignal()
 
     async function show(): Promise<void> {
       const reply = await RepoService.show(path, current.hash).then(
@@ -138,7 +138,7 @@
         failure
       )
 
-      if (!live) {
+      if (signal.aborted) {
         return
       }
 
@@ -149,10 +149,6 @@
     }
 
     void show()
-
-    return () => {
-      live = false
-    }
   })
 
   $effect(() => {

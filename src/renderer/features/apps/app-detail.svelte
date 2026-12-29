@@ -36,9 +36,13 @@
   const badge = $derived(standing && badges[standing.status])
 </script>
 
-<Page title={app.name} icon={app.icon} {actions}>
+<Page title={app.name} icon={app.icon}>
   {#snippet subtitle()}
     <span class="select-text">{tilde(app.path)}</span>
+  {/snippet}
+
+  {#snippet actions()}
+    <DetailAction source={apps} {entry} />
   {/snippet}
 
   <MetaList>
@@ -73,7 +77,3 @@
     <ReleaseNotes notes={release.notes} />
   {/if}
 </Page>
-
-{#snippet actions()}
-  <DetailAction source={apps} {entry} />
-{/snippet}
