@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
+	"github.com/theBucky/eggy/internal/apps/web"
 )
 
 type gitHubRelease struct {
@@ -89,7 +90,7 @@ func gitHubReleasesFeed(app bundle.Bundle, repo string, asset func(tag string) s
 				response, _, err := fetch(request)
 
 				// A release can ship without a build for macOS.
-				if errors.Is(err, statusError(http.StatusNotFound)) {
+				if status, ok := errors.AsType[web.StatusError](err); ok && status.Code == http.StatusNotFound {
 					continue
 				}
 
