@@ -45,7 +45,6 @@ func IsRunning(ctx context.Context, app bundle.Bundle) (bool, error) {
 	return len(pids) > 0, err
 }
 
-// forceQuit reports whether the app was running.
 func forceQuit(ctx context.Context, app bundle.Bundle) (bool, error) {
 	for pass := range 20 {
 		pids, err := pidsOf(ctx, app)

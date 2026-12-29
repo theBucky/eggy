@@ -1,4 +1,3 @@
-// Package install replaces an installed app with a verified release.
 package install
 
 import (
@@ -17,20 +16,17 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-// Progress is told how far staging is. The percent is nil when the archive's size is unknown.
 type Progress struct {
 	Downloading func(percent *int)
 	Installing  func()
 }
 
-// Staged is a verified release that is ready to replace the installed app.
 type Staged struct {
 	app         bundle.Bundle
 	work        string
 	replacement string
 }
 
-// Stage downloads, unpacks, and verifies the first of the updates that allows for all three.
 func Stage(ctx context.Context, app bundle.Bundle, updates []feeds.Update, progress Progress) (*Staged, error) {
 	err := fmt.Errorf("%s is already up to date.", app.Name)
 
@@ -46,43 +42,41 @@ func Stage(ctx context.Context, app bundle.Bundle, updates []feeds.Update, progr
 }
 
 func prepare(ctx context.Context, app bundle.Bundle, update feeds.Update, progress Progress) (*Staged, error) {
-	address, err := url.Parse(update.Release.URL)
-	if err != nil {
-		return nil, err
-	}
-
 	work, err := makeWork(app.Path)
 	if err != nil {
 		return nil, err
 	}
 
-	staged := &Staged{app: app, work: work}
-	archive := filepath.Join(work, path.Base(address.EscapedPath()))
-
-	if err := staged.fill(ctx, update, archive, progress); err != nil {
-		staged.Discard()
+	replacement, err := obtain(ctx, app, update, work, progress)
+	if err != nil {
+		os.RemoveAll(work)
 
 		return nil, err
 	}
 
-	return staged, nil
+	return &Staged{app: app, work: work, replacement: replacement}, nil
 }
 
-func (s *Staged) fill(ctx context.Context, update feeds.Update, archive string, progress Progress) error {
+func obtain(ctx context.Context, app bundle.Bundle, update feeds.Update, work string, progress Progress) (string, error) {
+	address, err := url.Parse(update.Release.URL)
+	if err != nil {
+		return "", err
+	}
+
+	archive := filepath.Join(work, path.Base(address.EscapedPath()))
+
 	if err := download(ctx, update.Release, archive, progress.Downloading); err != nil {
-		return err
+		return "", err
 	}
 
 	progress.Installing()
 
-	replacement, err := unpack(ctx, archive, s.work, s.app)
+	replacement, err := unpack(ctx, archive, work, app)
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	s.replacement = replacement
-
-	return update.Verify(ctx, archive, replacement)
+	return replacement, update.Verify(ctx, archive, replacement)
 }
 
 // Renaming the replacement into place only works within a volume, so it stages on the app's.
@@ -106,13 +100,10 @@ func makeWork(app string) (string, error) {
 	return os.MkdirTemp(folder, ".eggy-")
 }
 
-// Discard removes the downloaded files, which leaves an app that was already swapped in place.
 func (s *Staged) Discard() {
 	os.RemoveAll(s.work)
 }
 
-// Swap quits the app, puts the release in its place, and reopens the app if it was running, even
-// when the release could not take its place. Canceling the context has no effect once it started.
 func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	if err := ctx.Err(); err != nil {
 		return bundle.Bundle{}, err
@@ -128,10 +119,7 @@ func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	// eggy can't quit between both moves while they hold the main thread.
 	err = errors.New("eggy is quitting.")
 	mygo.RunOnMain(func() {
-		// Moving a whole bundle avoids the app management access needed to delete files inside.
-		if err = mygo.Shell.TrashItem(s.app.Path); err == nil {
-			err = os.Rename(s.replacement, s.app.Path)
-		}
+		err = s.replace()
 	})
 
 	if wasRunning {
@@ -144,4 +132,24 @@ func (s *Staged) Swap(ctx context.Context) (bundle.Bundle, error) {
 	}
 
 	return bundle.Read(s.app.Path)
+}
+
+// Deleting files inside an app takes app management access, which moving the whole bundle doesn't.
+func (s *Staged) replace() error {
+	// macOS can clean up the temporary folder, so the release leaves there before the app goes.
+	beside := filepath.Join(filepath.Dir(s.app.Path), filepath.Base(s.work)+"-release")
+	if err := os.Rename(s.replacement, beside); err != nil {
+		return err
+	}
+
+	err := mygo.Shell.TrashItem(s.app.Path)
+	if err == nil {
+		err = os.Rename(beside, s.app.Path)
+	}
+
+	if err != nil {
+		_ = os.Rename(beside, s.replacement)
+	}
+
+	return err
 }
