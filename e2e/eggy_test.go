@@ -1,6 +1,5 @@
 //go:build e2e
 
-// Package e2e drives the real app on a scratch volume.
 package e2e
 
 import (
@@ -47,7 +46,8 @@ func run(m *testing.M) int {
 }
 
 // The profile hides the real applications, and keeps a mistake here from reaching the real Trash.
-// Preferences are written by a daemon that ignores the home folder of the app. A sandbox refuses setuid programs such as ps by default.
+// Preferences are written by a daemon that ignores the home folder of the app. A sandbox refuses
+// setuid programs such as ps by default.
 const profile = `(version 1)
 (allow default)
 (deny file-read* (subpath "/Applications"))
@@ -63,22 +63,21 @@ type page struct {
 	answers *bufio.Reader
 }
 
-// openEggy starts the app with the volume as its home folder.
 func openEggy(t *testing.T, volume appstest.Volume) *page {
 	t.Helper()
 
 	home, err := os.UserHomeDir()
-	must(t, err)
+	appstest.Must(t, err)
 
 	frontend, err := filepath.Abs("../out")
-	must(t, err)
+	appstest.Must(t, err)
 
 	// eggy asks the login shell for the PATH, and this one leaves out Homebrew.
 	shell := filepath.Join(volume.Path, "shell.sh")
-	must(t, os.WriteFile(shell, []byte("#!/bin/sh\nprintf %s /usr/bin:/bin:/usr/sbin:/sbin\n"), 0o755))
+	appstest.Must(t, os.WriteFile(shell, []byte("#!/bin/sh\nprintf %s /usr/bin:/bin:/usr/sbin:/sbin\n"), 0o755))
 
 	sockets, err := os.MkdirTemp(scratch, "")
-	must(t, err)
+	appstest.Must(t, err)
 	socket := filepath.Join(sockets, "s")
 
 	app := exec.CommandContext(t.Context(), "/usr/bin/sandbox-exec", "-p", fmt.Sprintf(profile, home), filepath.Join(scratch, "eggy"))
@@ -96,7 +95,7 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	app.Cancel = func() error { return app.Process.Signal(syscall.SIGTERM) }
 	app.WaitDelay = 5 * time.Second
 
-	must(t, app.Start())
+	appstest.Must(t, app.Start())
 	t.Cleanup(func() { app.Wait() })
 
 	var conn net.Conn
@@ -109,7 +108,6 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	return &page{conn: conn, answers: bufio.NewReader(conn)}
 }
 
-// eval evaluates a JavaScript expression, in which `page` is the object of page.js.
 func (p *page) eval(expression string, value any) error {
 	request, err := json.Marshal(map[string]any{
 		"id":     1,
@@ -148,7 +146,6 @@ func (p *page) eval(expression string, value any) error {
 	return json.Unmarshal(answer.Result.Value, value)
 }
 
-// until waits for a call of page.js to return true.
 func (p *page) until(t *testing.T, method, role, text string) {
 	t.Helper()
 
@@ -191,13 +188,5 @@ func poll(t *testing.T, attempt func() error) {
 		} else if time.Now().After(deadline) {
 			t.Fatal(err)
 		}
-	}
-}
-
-func must(t *testing.T, err error) {
-	t.Helper()
-
-	if err != nil {
-		t.Fatal(err)
 	}
 }

@@ -14,9 +14,7 @@ func makeArchive(t *testing.T, content string) string {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "archive.zip")
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	appstest.Must(t, os.WriteFile(path, []byte(content), 0o644))
 
 	return path
 }
@@ -35,9 +33,7 @@ func TestEdSignatureAcceptsOnlyWhatTheAppKeySigned(t *testing.T) {
 	signer := appstest.MakeSigner(t)
 	archive := makeArchive(t, "release")
 
-	if err := verify.EdSignature(archive, signer.Sign([]byte("release")), signer.Key); err != nil {
-		t.Fatal(err)
-	}
+	appstest.Must(t, verify.EdSignature(archive, signer.Sign([]byte("release")), signer.Key))
 
 	expect(t, verify.EdSignature(archive, signer.Sign([]byte("other")), signer.Key), mismatch)
 	expect(t, verify.EdSignature(archive, appstest.MakeSigner(t).Sign([]byte("release")), signer.Key), mismatch)
@@ -48,9 +44,7 @@ func TestEdSignatureAcceptsOnlyWhatTheAppKeySigned(t *testing.T) {
 func TestChecksumAcceptsOnlyThePublishedDigest(t *testing.T) {
 	published := sha512.Sum512([]byte("release"))
 
-	if err := verify.Checksum(makeArchive(t, "release"), sha512.New(), published[:]); err != nil {
-		t.Fatal(err)
-	}
+	appstest.Must(t, verify.Checksum(makeArchive(t, "release"), sha512.New(), published[:]))
 
 	expect(t, verify.Checksum(makeArchive(t, "release!"), sha512.New(), published[:]), "The download doesn't match the update's checksum.")
 }
@@ -65,15 +59,11 @@ func TestSignerAcceptsOnlyAnIntactAppThatMeetsTheRequirement(t *testing.T) {
 	appstest.App{ID: "com.example.sample", Version: "2.0"}.Make(t, release)
 	appstest.App{ID: "com.example.impostor", Version: "2.0"}.Make(t, impostor)
 
-	if err := verify.Signer(t.Context(), installed, release); err != nil {
-		t.Fatal(err)
-	}
+	appstest.Must(t, verify.Signer(t.Context(), installed, release))
 
 	expect(t, verify.Signer(t.Context(), installed, impostor), refusal)
 
-	if err := os.WriteFile(filepath.Join(release, "Contents/Info.plist"), []byte("altered"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	appstest.Must(t, os.WriteFile(filepath.Join(release, "Contents/Info.plist"), []byte("altered"), 0o644))
 
 	expect(t, verify.Signer(t.Context(), installed, release), refusal)
 }

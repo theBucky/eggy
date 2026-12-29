@@ -1,4 +1,3 @@
-// Package appstest makes the sample apps, archives, and keys that tests upgrade with.
 package appstest
 
 import (
@@ -17,18 +16,14 @@ import (
 )
 
 type App struct {
-	ID      string
-	Version string
-	// Info adds to the strings of Info.plist.
-	Info map[string]string
-	// Executable is the program that the app runs, /usr/bin/true when empty.
+	ID         string
+	Version    string
+	Info       map[string]string
 	Executable string
-	// Requirement is what the signature asks of every release, the same ID when empty. An ad hoc
-	// signature would otherwise tie the app to one exact build.
+	// An ad hoc signature without a requirement ties the app to one exact build.
 	Requirement string
 }
 
-// Make writes a signed app.
 func (a App) Make(t testing.TB, path string) {
 	t.Helper()
 
@@ -46,17 +41,21 @@ func (a App) Make(t testing.TB, path string) {
 	}
 
 	encoded, err := plist.Marshal(info, plist.XMLFormat)
-	must(t, err)
+	Must(t, err)
 
 	program, err := os.ReadFile(cmp.Or(a.Executable, "/usr/bin/true"))
-	must(t, err)
+	Must(t, err)
 
-	must(t, os.MkdirAll(filepath.Join(path, "Contents/MacOS"), 0o755))
-	must(t, os.WriteFile(filepath.Join(path, "Contents/MacOS/Sample"), program, 0o755))
-	must(t, os.WriteFile(filepath.Join(path, "Contents/Info.plist"), encoded, 0o644))
+	Must(t, os.MkdirAll(filepath.Join(path, "Contents/MacOS"), 0o755))
+	Must(t, os.WriteFile(executableOf(path), program, 0o755))
+	Must(t, os.WriteFile(filepath.Join(path, "Contents/Info.plist"), encoded, 0o644))
 
 	requirement := cmp.Or(a.Requirement, fmt.Sprintf("identifier %q", a.ID))
 	run(t, "/usr/bin/codesign", "--force", "--sign", "-", "-r=designated => "+requirement, path)
+}
+
+func executableOf(app string) string {
+	return filepath.Join(app, "Contents/MacOS/Sample")
 }
 
 func Zip(t testing.TB, folder, archive string) {
@@ -69,11 +68,10 @@ func DiskImage(t testing.TB, folder, archive string) {
 	run(t, "/usr/bin/hdiutil", "makehybrid", "-quiet", "-hfs", "-o", archive, folder)
 }
 
-// Volume is a scratch disk. macOS trashes its files in a Trash of its own, which keeps tests out of
-// the user's.
+// macOS gives each volume a Trash of its own, which keeps tests out of the user's.
 type Volume struct {
 	Path  string
-	Trash string
+	trash string
 }
 
 func MakeVolume(t testing.TB) Volume {
@@ -81,7 +79,7 @@ func MakeVolume(t testing.TB) Volume {
 
 	// Processes are listed by their real path, and the temporary folder is behind a link.
 	folder, err := filepath.EvalSymlinks(t.TempDir())
-	must(t, err)
+	Must(t, err)
 
 	image, path := filepath.Join(folder, "disk.sparseimage"), filepath.Join(folder, "volume")
 
@@ -89,11 +87,18 @@ func MakeVolume(t testing.TB) Volume {
 	run(t, "/usr/bin/hdiutil", "attach", image, "-mountpoint", path, "-nobrowse", "-owners", "on")
 	t.Cleanup(func() { run(t, "/usr/bin/hdiutil", "detach", path, "-force") })
 
-	return Volume{Path: path, Trash: filepath.Join(path, ".Trashes", strconv.Itoa(os.Getuid()))}
+	return Volume{Path: path, trash: filepath.Join(path, ".Trashes", strconv.Itoa(os.Getuid()))}
+}
+
+func (v Volume) app() string {
+	return filepath.Join(v.Path, "Applications/Sample.app")
+}
+
+func (v Volume) Trashed() string {
+	return filepath.Join(v.trash, "Sample.app")
 }
 
 type Signer struct {
-	// Key is the base64 public key that an app names in SUPublicEDKey.
 	Key     string
 	private ed25519.PrivateKey
 }
@@ -102,7 +107,7 @@ func MakeSigner(t testing.TB) Signer {
 	t.Helper()
 
 	public, private, err := ed25519.GenerateKey(rand.Reader)
-	must(t, err)
+	Must(t, err)
 
 	return Signer{Key: base64.StdEncoding.EncodeToString(public), private: private}
 }
@@ -119,7 +124,7 @@ func run(t testing.TB, path string, args ...string) {
 	}
 }
 
-func must(t testing.TB, err error) {
+func Must(t testing.TB, err error) {
 	t.Helper()
 
 	if err != nil {

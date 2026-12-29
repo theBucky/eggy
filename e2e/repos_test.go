@@ -25,7 +25,7 @@ func git(t *testing.T, dir string, args ...string) {
 
 func publish(t *testing.T, repo, content string) {
 	t.Helper()
-	must(t, os.WriteFile(filepath.Join(repo, "notes.txt"), []byte(content), 0o644))
+	appstest.Must(t, os.WriteFile(filepath.Join(repo, "notes.txt"), []byte(content), 0o644))
 	git(t, repo, "add", "--all")
 	git(t, repo, "commit", "--message", "Write "+content)
 	git(t, repo, "push", "origin", "HEAD:main")
@@ -39,7 +39,6 @@ func expectNotes(t *testing.T, repo, want string) {
 	}
 }
 
-// cloneBehind clones a repository that misses the commit "Write second".
 func cloneBehind(t *testing.T, home string) string {
 	t.Helper()
 
@@ -48,7 +47,7 @@ func cloneBehind(t *testing.T, home string) string {
 	git(t, home, "init", "--bare", "--initial-branch", "main", "origin.git")
 	git(t, home, "clone", "origin.git", "theirs")
 	publish(t, theirs, "first")
-	must(t, os.MkdirAll(filepath.Dir(mine), 0o755))
+	appstest.Must(t, os.MkdirAll(filepath.Dir(mine), 0o755))
 	git(t, home, "clone", "origin.git", mine)
 	publish(t, theirs, "second")
 
@@ -73,7 +72,7 @@ func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
 	page.click(t, "notes.txt")
 	page.see(t, "text", "second")
 
-	must(t, os.Rename(mine, mine+"-moved"))
+	appstest.Must(t, os.Rename(mine, mine+"-moved"))
 	page.click(t, "Write first")
 	page.see(t, "alert", "Couldn't read the commit")
 }
@@ -81,7 +80,7 @@ func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
 func TestPullKeepsLocalChanges(t *testing.T) {
 	volume := appstest.MakeVolume(t)
 	mine := cloneBehind(t, volume.Path)
-	must(t, os.WriteFile(filepath.Join(mine, "notes.txt"), []byte("mine"), 0o644))
+	appstest.Must(t, os.WriteFile(filepath.Join(mine, "notes.txt"), []byte("mine"), 0o644))
 
 	page := openEggy(t, volume)
 

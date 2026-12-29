@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/theBucky/eggy/internal/apps/appstest"
 	"github.com/theBucky/eggy/internal/apps/delta"
 )
 
@@ -80,37 +81,29 @@ var after = tree{
 	"Contents/Frameworks/Kit.framework/Versions/Current":     {link: "B"},
 }
 
-func must(t *testing.T, err error) {
-	t.Helper()
-
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
 func write(t *testing.T, root string, files tree) {
 	t.Helper()
 
 	for relative, file := range files {
 		path := filepath.Join(root, relative)
 
-		must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		appstest.Must(t, os.MkdirAll(filepath.Dir(path), 0o755))
 
 		switch {
 		case file.link != "":
-			must(t, os.Symlink(file.link, path))
+			appstest.Must(t, os.Symlink(file.link, path))
 			continue
 		case file.mode&syscall.S_IFDIR != 0:
-			must(t, os.Mkdir(path, 0o755))
+			appstest.Must(t, os.Mkdir(path, 0o755))
 		default:
-			must(t, os.WriteFile(path, file.content, 0o644))
+			appstest.Must(t, os.WriteFile(path, file.content, 0o644))
 		}
 
-		must(t, syscall.Chmod(path, file.mode&0o7777))
+		appstest.Must(t, syscall.Chmod(path, file.mode&0o7777))
 	}
 
 	// The deltas hash the modes of folders too, whatever the umask here.
-	must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	appstest.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || !entry.IsDir() {
 			return err
 		}
@@ -124,7 +117,7 @@ func snapshot(t *testing.T, root string) map[string]string {
 
 	entries := map[string]string{}
 
-	must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	appstest.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || path == root {
 			return err
 		}
@@ -169,7 +162,7 @@ func TestApplyMakesTheRelease(t *testing.T) {
 
 			write(t, installed, before)
 			write(t, release, after)
-			must(t, delta.Apply(t.Context(), installed, filepath.Join("testdata", name+".delta"), replacement))
+			appstest.Must(t, delta.Apply(t.Context(), installed, filepath.Join("testdata", name+".delta"), replacement))
 
 			if got, want := snapshot(t, replacement), snapshot(t, release); !maps.Equal(got, want) {
 				t.Fatalf("got %v, want %v", got, want)
@@ -183,7 +176,7 @@ func TestApplyRefusesAnotherBuild(t *testing.T) {
 	installed := filepath.Join(work, "installed.app")
 
 	write(t, installed, before)
-	must(t, os.Chmod(filepath.Join(installed, "Contents/Resources/kept.txt"), 0o600))
+	appstest.Must(t, os.Chmod(filepath.Join(installed, "Contents/Resources/kept.txt"), 0o600))
 
 	err := delta.Apply(t.Context(), installed, "testdata/v4-lzma.delta", filepath.Join(work, "replacement.app"))
 	if err == nil || err.Error() != "The delta doesn't patch the installed build." {
@@ -201,8 +194,8 @@ func TestApplyRejectsADeltaThatEndsEarly(t *testing.T) {
 			original := snapshot(t, installed)
 
 			content, err := os.ReadFile(filepath.Join("testdata", name+".delta"))
-			must(t, err)
-			must(t, os.WriteFile(cut, content[:len(content)*5/9], 0o644))
+			appstest.Must(t, err)
+			appstest.Must(t, os.WriteFile(cut, content[:len(content)*5/9], 0o644))
 
 			err = delta.Apply(t.Context(), installed, cut, filepath.Join(work, "replacement.app"))
 			if err == nil || err.Error() != "The delta is corrupt." {
@@ -223,7 +216,7 @@ func compress(t *testing.T, operation string, content []byte) []byte {
 	command.Stdin = bytes.NewReader(content)
 
 	output, err := command.Output()
-	must(t, err)
+	appstest.Must(t, err)
 
 	return output
 }
@@ -233,7 +226,7 @@ func TestApplyStaysInsideTheApp(t *testing.T) {
 	const extract = 2
 
 	content, err := os.ReadFile("testdata/v4-zlib.delta")
-	must(t, err)
+	appstest.Must(t, err)
 
 	// The version, both hashes, and the date.
 	header := compress(t, "-decode", content[6:])[:52]
@@ -269,8 +262,8 @@ func TestApplyStaysInsideTheApp(t *testing.T) {
 			installed, forged, outside := filepath.Join(work, "installed.app"), filepath.Join(work, "forged.delta"), filepath.Join(work, "outside")
 
 			write(t, installed, before)
-			must(t, os.Mkdir(outside, 0o755))
-			must(t, os.WriteFile(forged, forge(outside, test.paths...), 0o644))
+			appstest.Must(t, os.Mkdir(outside, 0o755))
+			appstest.Must(t, os.WriteFile(forged, forge(outside, test.paths...), 0o644))
 
 			err := delta.Apply(t.Context(), installed, forged, filepath.Join(work, "replacement.app"))
 			if err == nil || err.Error() != test.message {
