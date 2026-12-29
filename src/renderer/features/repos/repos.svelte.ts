@@ -1,7 +1,7 @@
 import type { Failure } from '$client/failure'
 import { home } from '$client/launch'
 import { RepoService } from '$client/mygo'
-import type { PullCommand, Repo, Sync } from '$client/mygo'
+import type { FetchResult, PullCommand, Repo, Sync } from '$client/mygo'
 import { dirOf, tilde } from '$client/paths'
 import { clauses } from '$primitives/format'
 import { Source } from '$source/source.svelte'
@@ -105,17 +105,12 @@ export class Repos extends Source<Entry> {
 
     await Promise.all(
       entries.map((entry) =>
-        this.#git.run(entry.repo.commonDir, async () => {
-          entry.task = { command, status: 'running' }
-
-          const { tracking, added, failure } = await RepoService.pull(entry.repo.path, command)
-
-          entry.repo.tracking = tracking
-          entry.task =
-            failure === undefined
-              ? { command, status: 'pulled', added }
-              : { command, status: 'failed', message: failure }
-        })
+        this.#sync(
+          entry,
+          command,
+          () => RepoService.pull(entry.repo.path, command),
+          ({ added }) => ({ command, status: 'pulled', added })
+        )
       )
     )
   }
@@ -129,17 +124,12 @@ export class Repos extends Source<Entry> {
   protected async check(): Promise<void> {
     await Promise.all(
       this.entries.map((entry) =>
-        this.#git.run(entry.repo.commonDir, async () => {
-          entry.task = { command: 'fetch', status: 'running' }
-
-          const { tracking, failure } = await RepoService.fetch(entry.repo.path)
-
-          entry.repo.tracking = tracking
-          entry.task =
-            failure === undefined
-              ? { command: 'fetch', status: 'fetched' }
-              : { command: 'fetch', status: 'failed', message: failure }
-        })
+        this.#sync(
+          entry,
+          'fetch',
+          () => RepoService.fetch(entry.repo.path),
+          () => ({ command: 'fetch', status: 'fetched' })
+        )
       )
     )
   }
@@ -150,5 +140,24 @@ export class Repos extends Source<Entry> {
 
   protected clear(entry: Entry): void {
     entry.task = undefined
+  }
+
+  async #sync<Result extends FetchResult>(
+    entry: Entry,
+    command: Task['command'],
+    request: () => Promise<Result>,
+    succeed: (result: Result) => Task
+  ): Promise<void> {
+    await this.#git.run(entry.repo.commonDir, async () => {
+      entry.task = { command, status: 'running' }
+
+      const result = await request()
+
+      entry.repo.tracking = result.tracking
+      entry.task =
+        result.failure === undefined
+          ? succeed(result)
+          : { command, status: 'failed', message: result.failure }
+    })
   }
 }

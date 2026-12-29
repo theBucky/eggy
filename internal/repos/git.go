@@ -9,9 +9,8 @@ import (
 )
 
 type output struct {
-	ok     bool
-	stdout string
-	// message is everything git printed, or why git could not run.
+	ok      bool
+	stdout  string
 	message string
 }
 

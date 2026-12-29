@@ -62,7 +62,6 @@ func findRepos(dir string) []string {
 
 var trackedHead = regexp.MustCompile(`(?m)^\*(\S+) (\S+)$`)
 
-// readRepo returns nil when the current branch has no upstream.
 func readRepo(ctx context.Context, path string) *Repo {
 	// Upstream config survives a missing local ref, where `@{upstream}` fails.
 	heads := git(ctx, path, "for-each-ref", "--format=%(HEAD)%(refname:lstrip=2) %(upstream:short)", "refs/heads")

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { FileDiffMetadata } from '@pierre/diffs'
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
+  import { nameOf } from '$client/paths'
   import { Collapsible, CollapsibleTrigger } from '$primitives/ui/collapsible'
   import { cn } from '$primitives/utils'
   import { changesOf, HEADER_HEIGHT } from './diff-viewer'
@@ -11,7 +12,7 @@
     ontoggle
   }: { fileDiff: FileDiffMetadata; open: boolean; ontoggle: (open: boolean) => void } = $props()
 
-  const directory = $derived(fileDiff.name.slice(0, fileDiff.name.lastIndexOf('/') + 1))
+  const directory = $derived(fileDiff.name.slice(0, -nameOf(fileDiff.name).length))
   const { additions, deletions } = $derived(changesOf(fileDiff.hunks))
 </script>
 
@@ -33,9 +34,7 @@
       <span class="truncate" dir="rtl">
         <bdi>
           {#if fileDiff.prevName}{fileDiff.prevName} →
-          {/if}{directory}<span class="text-foreground"
-            >{fileDiff.name.slice(directory.length)}</span
-          >
+          {/if}{directory}<span class="text-foreground">{nameOf(fileDiff.name)}</span>
         </bdi>
       </span>
     </span>

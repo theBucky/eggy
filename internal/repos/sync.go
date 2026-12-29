@@ -9,7 +9,6 @@ import (
 	"sync"
 )
 
-// Fetch reports a failed fetch in its result, since the tracking still applies.
 func (s *Service) Fetch(ctx context.Context, path string) FetchResult {
 	// A killed git leaves its lock files behind, which fail every later fetch.
 	ctx = context.WithoutCancel(ctx)
@@ -26,7 +25,6 @@ func (s *Service) Fetch(ctx context.Context, path string) FetchResult {
 	return result
 }
 
-// Pull reports a failed pull in its result, since the tracking still applies.
 func (s *Service) Pull(ctx context.Context, path string, command PullCommand) PullResult {
 	ctx = context.WithoutCancel(ctx)
 

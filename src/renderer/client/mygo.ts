@@ -78,7 +78,6 @@ export interface Package {
 }
 
 export interface Patch {
-  /** Body is the commit message below its subject. */
   body: string;
   diff: string;
 }
@@ -92,8 +91,8 @@ export type PullCommand = "pull" | "rebase";
 
 export interface PullResult {
   tracking: Tracking;
-  added: number;
   failure?: string;
+  added: number;
 }
 
 export interface Release {
@@ -112,7 +111,6 @@ export interface Remote {
 
 export interface Repo {
   path: string;
-  /** CommonDir is shared by the linked worktrees of one repository. */
   commonDir: string;
   branch: string;
   upstream: string;
@@ -142,7 +140,6 @@ export type Theme = "system" | "light" | "dark";
 
 export interface Tracking {
   remote: Remote;
-  /** Sync is nil when the upstream branch is gone. */
   sync: Sync | null;
   history: History;
 }
@@ -178,11 +175,8 @@ export const PackageService = {
 } as const;
 
 export const RepoService = {
-  /** ChooseRoot returns an empty path when the user cancels. */
   chooseRoot: bind<[string], string>("RepoService.ChooseRoot", (current: string) => [current]),
-  /** Fetch reports a failed fetch in its result, since the tracking still applies. */
   fetch: bind<[string], FetchResult>("RepoService.Fetch", (path: string) => [path]),
-  /** Pull reports a failed pull in its result, since the tracking still applies. */
   pull: bind<[string, PullCommand], PullResult>("RepoService.Pull", (path: string, command: PullCommand) => [path, command]),
   scan: bind<[string], Repo[]>("RepoService.Scan", (root: string) => [root]),
   show: bind<[string, string], Patch>("RepoService.Show", (path: string, hash: string) => [path, hash]),

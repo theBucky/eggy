@@ -8,8 +8,6 @@ import (
 
 var scpRemote = regexp.MustCompile(`^(?:[^@/]+@)?([^/:]+):(.+)$`)
 
-// pagesOf returns the web page of a remote and the prefix of its commits' pages, or empty strings
-// when the remote is not on the web.
 func pagesOf(remote string) (repo, commits string) {
 	if scp := scpRemote.FindStringSubmatch(remote); scp != nil && !strings.HasPrefix(scp[2], "//") {
 		remote = "ssh://" + scp[1] + "/" + scp[2]

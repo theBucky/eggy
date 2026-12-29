@@ -10,7 +10,7 @@
   import { failure } from '$client/failure'
   import type { Failure } from '$client/failure'
   import { RepoService } from '$client/mygo'
-  import type { Commit, Patch } from '$client/mygo'
+  import type { Commit } from '$client/mygo'
   import { plural } from '$primitives/english'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago } from '$primitives/format'
@@ -20,9 +20,10 @@
   import { changesOf, createViewer } from './diff-viewer'
   import FileHeader from './file-header.svelte'
 
-  type Reply = ({ status: 'shown' } & Patch) | Failure
-
-  type Detail = { commit: Commit; reply: Reply; items: Array<CodeViewDiffItem> }
+  type Detail = { commit: Commit } & (
+    | { status: 'shown'; body: string; items: Array<CodeViewDiffItem> }
+    | Failure
+  )
 
   let {
     path,
@@ -47,7 +48,7 @@
   const headers = new Map<string, { host: HTMLElement; header: ReturnType<typeof mount> }>()
 
   const shown = $derived(detail?.commit ?? commit)
-  const items = $derived(detail?.items ?? [])
+  const items = $derived(detail?.status === 'shown' ? detail.items : [])
   const visible = $derived(revealed && detail !== undefined)
   const allCollapsed = $derived(expanded.size === 0)
 
@@ -129,7 +130,11 @@
 
     async function show(): Promise<void> {
       const reply = await RepoService.show(path, current.hash).then(
-        (patch) => ({ status: 'shown' as const, ...patch }),
+        ({ body, diff }) => ({
+          status: 'shown' as const,
+          body,
+          items: itemsOf(current.hash, diff)
+        }),
         failure
       )
 
@@ -139,11 +144,7 @@
 
       unmountHeaders()
       expanded.clear()
-      detail = {
-        commit: current,
-        reply,
-        items: reply.status === 'shown' ? itemsOf(current.hash, reply.diff) : []
-      }
+      detail = { commit: current, ...reply }
       viewer.scrollTo({ type: 'position', position: 0 })
     }
 
@@ -185,7 +186,7 @@
   >
     <div class="flex min-w-0 items-center gap-3">
       <span class="font-mono text-sm select-text">{shown.hash}</span>
-      {#if detail?.reply.status === 'shown'}
+      {#if detail?.status === 'shown'}
         {@const { additions, deletions } = changesOf(
           items.flatMap(({ fileDiff }) => fileDiff.hunks)
         )}
@@ -227,16 +228,16 @@
   >
     <div bind:this={summary} class="flex flex-col gap-2 py-4 pr-2 pl-5 wrap-anywhere">
       <h2 class="text-lg font-medium">{shown.subject}</h2>
-      {#if detail?.reply.status === 'shown' && detail.reply.body}
-        <p class="whitespace-pre-wrap text-foreground-secondary">{detail.reply.body}</p>
+      {#if detail?.status === 'shown' && detail.body}
+        <p class="whitespace-pre-wrap text-foreground-secondary">{detail.body}</p>
       {/if}
       <p class="flex gap-2 text-sm">
         <span class="text-foreground-secondary">{shown.author}</span>
         <span class="text-muted-foreground">committed {ago(shown.date)}</span>
       </p>
-      {#if detail?.reply.status === 'failed'}
+      {#if detail?.status === 'failed'}
         <div class="mt-2">
-          <FailureAlert title="Couldn't read the commit" message={detail.reply.message} />
+          <FailureAlert title="Couldn't read the commit" message={detail.message} />
         </div>
       {/if}
     </div>

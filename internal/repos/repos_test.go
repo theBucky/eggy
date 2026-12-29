@@ -62,9 +62,9 @@ func commit(t *testing.T, repo, file, content string) {
 	git(t, repo, "commit", "--message", file+": "+content)
 }
 
-func publish(t *testing.T, repo, file, content string) {
+func publish(t *testing.T, repo, content string) {
 	t.Helper()
-	commit(t, repo, file, content)
+	commit(t, repo, "shared", content)
 	git(t, repo, "push")
 }
 
@@ -145,7 +145,7 @@ func TestScanListsBranchesWithUpstream(t *testing.T) {
 
 func TestFetchLeavesWorkingTree(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 
 	result := fetch(t, mine)
 
@@ -173,8 +173,8 @@ func TestFetchReportsDeletedUpstream(t *testing.T) {
 
 func TestPullFastForwards(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "one")
-	publish(t, theirs, "shared", "two")
+	publish(t, theirs, "one")
+	publish(t, theirs, "two")
 
 	result := pull(t, mine, repos.Pull)
 
@@ -192,7 +192,7 @@ func TestPullFastForwards(t *testing.T) {
 
 func TestPullLeavesDivergedBranch(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 	commit(t, mine, "mine", "local")
 	head := git(t, mine, "rev-parse", "HEAD")
 
@@ -211,7 +211,7 @@ func TestPullLeavesDivergedBranch(t *testing.T) {
 
 func TestRebaseKeepsLocalWork(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 	commit(t, mine, "mine", "local")
 	write(t, mine, "mine", "uncommitted")
 
@@ -229,7 +229,7 @@ func TestRebaseKeepsLocalWork(t *testing.T) {
 func TestConflictedRebaseIsAbortedAfterPageIsGone(t *testing.T) {
 	_, mine, theirs := setup(t)
 	commit(t, mine, "mine", "local")
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 	commit(t, mine, "shared", "ours")
 	write(t, mine, "mine", "uncommitted")
 	head := git(t, mine, "rev-parse", "HEAD")
@@ -258,7 +258,7 @@ func TestConflictedRebaseIsAbortedAfterPageIsGone(t *testing.T) {
 
 func TestPausedRebaseIsNeverAborted(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 	commit(t, mine, "shared", "ours")
 
 	if output, err := tryGit(mine, "pull", "--rebase"); err == nil {
@@ -276,7 +276,7 @@ func TestPausedRebaseIsNeverAborted(t *testing.T) {
 
 func TestAutostashConflictIsFailure(t *testing.T) {
 	_, mine, theirs := setup(t)
-	publish(t, theirs, "shared", "theirs")
+	publish(t, theirs, "theirs")
 	write(t, mine, "shared", "uncommitted")
 
 	if result := pull(t, mine, repos.Rebase); result.Failure == "" {

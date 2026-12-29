@@ -1,4 +1,3 @@
-// Package repos finds local git repositories and keeps them in step with their upstreams.
 package repos
 
 import (
@@ -32,15 +31,13 @@ type Remote struct {
 }
 
 type Tracking struct {
-	Remote Remote `json:"remote"`
-	// Sync is nil when the upstream branch is gone.
+	Remote  Remote  `json:"remote"`
 	Sync    *Sync   `json:"sync"`
 	History History `json:"history"`
 }
 
 type Repo struct {
-	Path string `json:"path"`
-	// CommonDir is shared by the linked worktrees of one repository.
+	Path      string   `json:"path"`
 	CommonDir string   `json:"commonDir"`
 	Branch    string   `json:"branch"`
 	Upstream  string   `json:"upstream"`
@@ -60,20 +57,17 @@ const (
 )
 
 type PullResult struct {
-	Tracking Tracking `json:"tracking"`
-	Added    int      `json:"added"`
-	Failure  string   `json:"failure,omitzero"`
+	FetchResult
+	Added int `json:"added"`
 }
 
 type Patch struct {
-	// Body is the commit message below its subject.
 	Body string `json:"body"`
 	Diff string `json:"diff"`
 }
 
 type Service struct{}
 
-// ChooseRoot returns an empty path when the user cancels.
 func (s *Service) ChooseRoot(ctx context.Context, current string) (string, error) {
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:      mygo.CallerWindow(ctx),
