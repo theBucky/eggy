@@ -219,10 +219,10 @@ func write(path string, content []byte, mode uint16) error {
 
 // Sparkle uses POSIX mode bits, not the fs.FileMode layout.
 func modeOf(path string) (uint16, error) {
-	var stat syscall.Stat_t
-	if err := syscall.Lstat(path, &stat); err != nil {
-		return 0, &fs.PathError{Op: "lstat", Path: path, Err: err}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return 0, err
 	}
 
-	return stat.Mode, nil
+	return info.Sys().(*syscall.Stat_t).Mode, nil
 }
