@@ -11,7 +11,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/theBucky/eggy/internal/command"
+	"github.com/theBucky/eggy/internal/apps/bundle"
 )
 
 const (
@@ -28,22 +28,13 @@ type item struct {
 	path     string
 	commands uint64
 	mode     uint16
-	length   uint64
 	source   string
+	content  []byte
 }
 
 func readItems(r *reader) ([]item, error) {
-	length, err := r.uint(8)
-	if err != nil {
-		return nil, err
-	}
-
-	list, err := r.take(length)
-	if err != nil {
-		return nil, err
-	}
-
-	paths := strings.Split(string(list), "\x00")
+	list := string(r.take(r.uint(8)))
+	paths := strings.Split(list, "\x00")
 	paths = paths[:len(paths)-1]
 
 	for _, path := range paths {
@@ -53,19 +44,18 @@ func readItems(r *reader) ([]item, error) {
 	}
 
 	if len(paths) == 0 {
-		return nil, nil
+		return nil, r.err
 	}
 
-	var items []item
+	var (
+		items   []item
+		lengths []uint64
+	)
 
 	for {
-		commands, err := r.uint(1)
-		if err != nil {
-			return nil, err
-		}
-
+		commands := r.uint(1)
 		if commands == 0 {
-			return items, nil
+			break
 		}
 
 		if len(items) == len(paths) {
@@ -77,20 +67,11 @@ func readItems(r *reader) ([]item, error) {
 		writes := commands & (clones | diffs)
 
 		if commands&setsPermissions != 0 || writes == 0 && commands&extracts != 0 {
-			mode, err := r.uint(2)
-			if err != nil {
-				return nil, err
-			}
-
-			next.mode = uint16(mode)
+			next.mode = uint16(r.uint(2))
 		}
 
 		if commands&clones != 0 {
-			index, err := r.uint(4)
-			if err != nil {
-				return nil, err
-			}
-
+			index := r.uint(4)
 			if index >= uint64(len(paths)) {
 				return nil, errCorrupt
 			}
@@ -110,30 +91,17 @@ func readItems(r *reader) ([]item, error) {
 			lengthSize = 2
 		}
 
-		if next.length, err = r.uint(lengthSize); err != nil {
-			return nil, err
-		}
-
-		items = append(items, next)
+		items, lengths = append(items, next), append(lengths, r.uint(lengthSize))
 	}
+
+	for index, length := range lengths {
+		items[index].content = r.take(length)
+	}
+
+	return items, r.err
 }
 
-func applyItems(ctx context.Context, r *reader, installed, destination string) error {
-	items, err := readItems(r)
-	if err != nil {
-		return err
-	}
-
-	for _, item := range items {
-		if err := item.apply(ctx, r, installed, destination); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func (i item) apply(ctx context.Context, r *reader, installed, destination string) error {
+func (i item) apply(ctx context.Context, installed, destination string) error {
 	if err := i.refuseLinks(destination); err != nil {
 		return err
 	}
@@ -149,15 +117,15 @@ func (i item) apply(ctx context.Context, r *reader, installed, destination strin
 
 	switch {
 	case i.commands&diffs != 0:
-		if err := i.patch(r, source, path); err != nil {
+		if err := i.patch(source, path); err != nil {
 			return err
 		}
 	case i.commands&clones != 0:
-		if _, err := (command.Command{Path: "/usr/bin/ditto", Args: []string{source, path}}).Output(ctx); err != nil {
+		if err := bundle.Copy(ctx, source, path); err != nil {
 			return err
 		}
 	case i.commands&extracts != 0:
-		if err := i.extract(r, path); err != nil {
+		if err := i.extract(path); err != nil {
 			return err
 		}
 	}
@@ -197,18 +165,13 @@ func (i item) refuseLinks(destination string) error {
 	return nil
 }
 
-func (i item) patch(r *reader, source, path string) error {
-	patch, err := r.take(i.length)
-	if err != nil {
-		return err
-	}
-
+func (i item) patch(source, path string) error {
 	old, err := os.ReadFile(source)
 	if err != nil {
 		return err
 	}
 
-	patched, err := bspatch(old, patch)
+	patched, err := bspatch(old, i.content)
 	if err != nil {
 		return err
 	}
@@ -221,19 +184,14 @@ func (i item) patch(r *reader, source, path string) error {
 	return write(path, patched, mode)
 }
 
-func (i item) extract(r *reader, path string) error {
-	content, err := r.take(i.length)
-	if err != nil {
-		return err
-	}
-
+func (i item) extract(path string) error {
 	switch i.mode & syscall.S_IFMT {
 	case syscall.S_IFLNK:
 		if err := os.RemoveAll(path); err != nil {
 			return err
 		}
 
-		return os.Symlink(string(content), path)
+		return os.Symlink(string(i.content), path)
 	case syscall.S_IFDIR:
 		if err := os.Mkdir(path, 0o755); err != nil {
 			return err
@@ -245,7 +203,7 @@ func (i item) extract(r *reader, path string) error {
 			return err
 		}
 
-		return write(path, content, i.mode)
+		return write(path, i.content, i.mode)
 	}
 
 	return nil

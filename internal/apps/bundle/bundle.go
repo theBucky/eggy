@@ -1,13 +1,14 @@
-// Package bundle reads what an application bundle says about itself.
 package bundle
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"github.com/theBucky/eggy/internal/command"
 	"howett.net/plist"
 )
 
@@ -18,8 +19,7 @@ type Bundle struct {
 	Version    string
 	Build      string
 	Executable string
-	// Info holds the entries of Info.plist whose values are strings.
-	Info map[string]string
+	Info       map[string]string
 }
 
 func Read(path string) (Bundle, error) {
@@ -54,4 +54,11 @@ func Read(path string) (Bundle, error) {
 		Executable: filepath.Join(path, "Contents/MacOS", executable),
 		Info:       info,
 	}, nil
+}
+
+// ditto keeps the symlinks, extended attributes, and code signatures that bundles rely on.
+func Copy(ctx context.Context, from, to string) error {
+	_, err := command.Command{Path: "/usr/bin/ditto", Args: []string{from, to}}.Output(ctx)
+
+	return err
 }

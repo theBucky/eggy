@@ -6,30 +6,27 @@ var errCorrupt = errors.New("The delta is corrupt.")
 
 type reader struct {
 	rest []byte
+	err  error
 }
 
-func (r *reader) take(length uint64) ([]byte, error) {
+func (r *reader) take(length uint64) []byte {
 	if length > uint64(len(r.rest)) {
-		return nil, errCorrupt
+		r.rest, r.err = nil, errCorrupt
+
+		return nil
 	}
 
 	taken := r.rest[:length]
 	r.rest = r.rest[length:]
 
-	return taken, nil
+	return taken
 }
 
-// uint reads a little-endian integer.
-func (r *reader) uint(size uint64) (uint64, error) {
-	content, err := r.take(size)
-	if err != nil {
-		return 0, err
-	}
-
+func (r *reader) uint(size uint64) uint64 {
 	var value uint64
-	for index, part := range content {
+	for index, part := range r.take(size) {
 		value |= uint64(part) << (8 * index)
 	}
 
-	return value, nil
+	return value
 }

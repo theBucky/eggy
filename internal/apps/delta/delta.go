@@ -1,19 +1,19 @@
-// Package delta applies the binary deltas that Sparkle publishes between two builds of an app.
 package delta
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha1"
 	"errors"
 	"fmt"
 	"os"
 
+	"github.com/theBucky/eggy/internal/apps/bundle"
 	"github.com/theBucky/eggy/internal/command"
 )
 
 var algorithms = map[byte]string{2: "lzma", 3: "lzfse", 4: "lz4", 5: "zlib"}
 
-// Apply writes the release that the delta makes out of the installed app to the destination.
 func Apply(ctx context.Context, installed, delta, destination string) error {
 	decoded, err := decode(ctx, delta)
 	if err != nil {
@@ -21,39 +21,31 @@ func Apply(ctx context.Context, installed, delta, destination string) error {
 	}
 
 	r := &reader{rest: decoded}
-
-	version, err := r.uint(2)
-	if err != nil {
-		return err
-	}
-
+	version := r.uint(2)
 	// Minor versions only change how a delta is made.
-	if _, err := r.uint(2); err != nil {
-		return err
+	r.take(2)
+	before, after := r.take(sha1.Size), r.take(sha1.Size)
+
+	if r.err != nil {
+		return r.err
 	}
 
-	before, err := r.take(20)
-	if err != nil {
-		return err
-	}
-
-	after, err := r.take(20)
-	if err != nil {
-		return err
-	}
-
-	if version != 3 && version != 4 {
+	format, ok := formats[version]
+	if !ok {
 		return fmt.Errorf("Sparkle deltas of version %d aren't supported.", version)
 	}
 
-	// Version 4 adds the app's creation date, which only Finder shows.
-	if version == 4 {
-		if _, err := r.take(8); err != nil {
-			return err
-		}
+	// Only Finder shows the creation date of an app.
+	if format.namesDate {
+		r.take(8)
 	}
 
-	hash, err := hashTree(installed, version)
+	items, err := readItems(r)
+	if err != nil {
+		return err
+	}
+
+	hash, err := format.hashTree(installed)
 	if err != nil {
 		return err
 	}
@@ -62,15 +54,17 @@ func Apply(ctx context.Context, installed, delta, destination string) error {
 		return errors.New("The delta doesn't patch the installed build.")
 	}
 
-	if _, err := (command.Command{Path: "/usr/bin/ditto", Args: []string{installed, destination}}).Output(ctx); err != nil {
+	if err := bundle.Copy(ctx, installed, destination); err != nil {
 		return err
 	}
 
-	if err := applyItems(ctx, r, installed, destination); err != nil {
-		return err
+	for _, item := range items {
+		if err := item.apply(ctx, installed, destination); err != nil {
+			return err
+		}
 	}
 
-	hash, err = hashTree(destination, version)
+	hash, err = format.hashTree(destination)
 	if err != nil {
 		return err
 	}

@@ -17,13 +17,12 @@ import (
 
 const hdiutil = "/usr/bin/hdiutil"
 
-// unpack returns the path of the app that it takes out of the archive.
 func unpack(ctx context.Context, archive, work string, app bundle.Bundle) (string, error) {
 	contents := filepath.Join(work, "contents")
 
 	switch extension := strings.ToLower(filepath.Ext(archive)); extension {
 	case ".zip":
-		if err := ditto(ctx, "-x", "-k", archive, contents); err != nil {
+		if _, err := (command.Command{Path: "/usr/bin/ditto", Args: []string{"-x", "-k", archive, contents}}).Output(ctx); err != nil {
 			return "", err
 		}
 
@@ -39,13 +38,6 @@ func unpack(ctx context.Context, archive, work string, app bundle.Bundle) (strin
 	default:
 		return "", fmt.Errorf("Upgrades packaged as %s aren't supported.", cmp.Or(extension, "files without an extension"))
 	}
-}
-
-// ditto keeps the symlinks, extended attributes, and code signatures that an app bundle relies on.
-func ditto(ctx context.Context, args ...string) error {
-	_, err := command.Command{Path: "/usr/bin/ditto", Args: args}.Output(ctx)
-
-	return err
 }
 
 func findBundle(folder, id string) (string, error) {
@@ -108,7 +100,7 @@ func copyBundle(ctx context.Context, from, to, id string) (string, error) {
 
 	destination := filepath.Join(to, filepath.Base(source))
 
-	return destination, ditto(ctx, source, destination)
+	return destination, bundle.Copy(ctx, source, destination)
 }
 
 // expand rewrites large images whose compression makes copying off the mounted image slow.
