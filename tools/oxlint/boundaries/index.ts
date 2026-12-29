@@ -1,6 +1,6 @@
 import { builtinModules } from 'node:module'
 import { posix, relative, resolve } from 'node:path'
-import { defineRule, eslintCompatPlugin } from '@oxlint/plugins'
+import { definePlugin, defineRule } from '@oxlint/plugins'
 import type { ESTree } from '@oxlint/plugins'
 
 type Layer = {
@@ -182,4 +182,4 @@ export const imports = defineRule({
   }
 })
 
-export default eslintCompatPlugin({ meta: { name: 'boundaries' }, rules: { imports } })
+export default definePlugin({ meta: { name: 'boundaries' }, rules: { imports } })

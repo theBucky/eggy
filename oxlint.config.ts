@@ -19,15 +19,5 @@ export default defineConfig({
     'typescript/no-unnecessary-condition': 'error',
     'unicorn/prefer-top-level-await': 'error'
   },
-  overrides: [
-    {
-      files: ['**/*.svelte'],
-      globals: {
-        $derived: 'readonly',
-        $effect: 'readonly',
-        $props: 'readonly',
-        $state: 'readonly'
-      }
-    }
-  ]
+  overrides: [{ files: ['**/*.svelte'], env: { svelte: true } }]
 })

@@ -1,5 +1,6 @@
 {
   "name": "eggy",
+  "private": true,
   "version": "1.0.0",
   "description": "Keeps installed applications, Homebrew packages, and local git repositories up to date.",
   "type": "module",
