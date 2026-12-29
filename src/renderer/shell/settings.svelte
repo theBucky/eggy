@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Theme } from '$client/mygo'
+  import type { ThemeSource } from '$client/mygo'
   import type { Repos } from '$features/repos/repos.svelte'
   import RootField from '$features/repos/root-field.svelte'
   import Page from '$primitives/page.svelte'
@@ -21,7 +21,7 @@
   import { Switch } from '$primitives/ui/switch'
   import type { Preferences } from './preferences.svelte'
 
-  const items: Array<{ value: Theme; label: string }> = [
+  const items: Array<{ value: ThemeSource; label: string }> = [
     { value: 'system', label: 'System' },
     { value: 'light', label: 'Light' },
     { value: 'dark', label: 'Dark' }

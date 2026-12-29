@@ -16,8 +16,8 @@ const (
 var MenuCommands = mygo.NewEvent[MenuCommand]("menuCommand")
 
 type Launch struct {
-	Home  string `json:"home"`
-	Theme Theme  `json:"theme"`
+	Home  string           `json:"home"`
+	Theme mygo.ThemeSource `json:"theme"`
 }
 
 type Service struct {
@@ -27,7 +27,7 @@ type Service struct {
 func (s *Service) Launch() (Launch, error) {
 	home, err := os.UserHomeDir()
 
-	return Launch{Home: home, Theme: Theme(mygo.Theme.Source())}, err
+	return Launch{Home: home, Theme: mygo.Theme.Source()}, err
 }
 
 func (s *Service) PlanExpansion(width int) (change int) {

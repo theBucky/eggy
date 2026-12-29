@@ -44,7 +44,7 @@ export type Kind = "formula" | "cask";
 
 export interface Launch {
   home: string;
-  theme: Theme;
+  theme: ThemeSource;
 }
 
 export interface Machine {
@@ -144,7 +144,8 @@ export interface Task {
   privileged: boolean;
 }
 
-export type Theme = "system" | "light" | "dark";
+/** ThemeSource selects the appearance of the app. */
+export type ThemeSource = "system" | "light" | "dark";
 
 export interface Tracking {
   remote: Remote;
@@ -197,7 +198,7 @@ export const ShellService = {
   move: bind<[number], void>("ShellService.Move", (share: number) => [share]),
   planCollapse: bind<[], number>("ShellService.PlanCollapse", () => []),
   planExpansion: bind<[number], number>("ShellService.PlanExpansion", (width: number) => [width]),
-  setTheme: bind<[Theme], void>("ShellService.SetTheme", (theme: Theme) => [theme]),
+  setTheme: bind<[ThemeSource], void>("ShellService.SetTheme", (theme: ThemeSource) => [theme]),
 } as const;
 
 // ---- Events ----
