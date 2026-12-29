@@ -90,7 +90,6 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
     fade.play()
   })
 
-  // How far into the thumb the pointer holds on.
   let grip = 0
 
   function drag(event: PointerEvent): void {

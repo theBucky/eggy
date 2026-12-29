@@ -1,4 +1,3 @@
-// Package verify refuses archives and bundles that do not come from the installed app's developer.
 package verify
 
 import (
@@ -15,7 +14,6 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-// EdSignature checks a base64 Ed25519 signature of the archive against a base64 public key.
 func EdSignature(archive, signature, key string) error {
 	if signature == "" {
 		return errors.New("The update is unsigned, but the app expects a signature.")
@@ -57,7 +55,6 @@ func Checksum(archive string, digest hash.Hash, expected []byte) error {
 	return nil
 }
 
-// Signer checks that the replacement meets the installed bundle's designated requirement.
 func Signer(ctx context.Context, installed, replacement string) error {
 	designated, err := command.Command{
 		Path: "/usr/bin/codesign",

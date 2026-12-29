@@ -132,7 +132,6 @@ func compare(a, b string) int {
 	}
 }
 
-// beyond ranks a version above the one it extends, unless the extension is a word such as "beta".
 func beyond(extra part) int {
 	if extra.kind == text {
 		return -1
