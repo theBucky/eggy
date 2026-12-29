@@ -72,9 +72,9 @@ func openEggy(t *testing.T, volume appstest.Volume) *page {
 	frontend, err := filepath.Abs("../out")
 	appstest.Must(t, err)
 
-	// eggy asks the login shell for the PATH, and this one leaves out Homebrew.
+	// eggy asks the login shell for the PATH, and this one leaves out the real Homebrew.
 	shell := filepath.Join(volume.Path, "shell.sh")
-	appstest.Must(t, os.WriteFile(shell, []byte("#!/bin/sh\nprintf %s /usr/bin:/bin:/usr/sbin:/sbin\n"), 0o755))
+	appstest.Must(t, os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s/bin:/usr/bin:/bin:/usr/sbin:/sbin'\n", volume.Path), 0o755))
 
 	sockets, err := os.MkdirTemp(scratch, "")
 	appstest.Must(t, err)
