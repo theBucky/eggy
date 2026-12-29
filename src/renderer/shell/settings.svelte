@@ -3,7 +3,7 @@
   import type { Repos } from '$features/repos/repos.svelte'
   import RootField from '$features/repos/root-field.svelte'
   import Page from '$primitives/page.svelte'
-  import { Card } from '$primitives/ui/card'
+  import Section from '$primitives/section.svelte'
   import {
     Field,
     FieldContent,
@@ -39,38 +39,38 @@
 </script>
 
 <Page title="Settings">
-  <div class="shrink-0">
-    <Card>
-      <FieldGroup>
-        <RootField {repos} />
-        <Field>
-          <FieldContent>
-            <FieldLabel for="check-on-launch">Check for upgrades on launch</FieldLabel>
-            <FieldDescription>
-              Check every application and package and fetch every repository as soon as the app
-              opens.
-            </FieldDescription>
-          </FieldContent>
-          <Switch id="check-on-launch" bind:checked={preferences.checkOnLaunch} />
-        </Field>
-        <Field>
-          <FieldContent>
-            <FieldLabel for="theme">Theme</FieldLabel>
-            <FieldDescription>Follow the system appearance, or stay light or dark.</FieldDescription
-            >
-          </FieldContent>
-          <Select type="single" {items} value={preferences.theme} onValueChange={chooseTheme}>
-            <SelectTrigger id="theme">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {#each items as { value, label } (value)}
-                <SelectItem {value} {label} />
-              {/each}
-            </SelectContent>
-          </Select>
-        </Field>
-      </FieldGroup>
-    </Card>
-  </div>
+  <Section title="App">
+    <FieldGroup>
+      <RootField {repos} />
+      <Field>
+        <FieldContent>
+          <FieldLabel for="check-on-launch">Check for upgrades on launch</FieldLabel>
+          <FieldDescription>
+            Check every application and package and fetch every repository as soon as the app opens.
+          </FieldDescription>
+        </FieldContent>
+        <Switch id="check-on-launch" bind:checked={preferences.checkOnLaunch} />
+      </Field>
+    </FieldGroup>
+  </Section>
+  <Section title="Appearance">
+    <FieldGroup>
+      <Field>
+        <FieldContent>
+          <FieldLabel for="theme">Theme</FieldLabel>
+          <FieldDescription>Follow the system appearance, or stay light or dark.</FieldDescription>
+        </FieldContent>
+        <Select type="single" {items} value={preferences.theme} onValueChange={chooseTheme}>
+          <SelectTrigger id="theme">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent align="end">
+            {#each items as { value, label } (value)}
+              <SelectItem {value} {label} />
+            {/each}
+          </SelectContent>
+        </Select>
+      </Field>
+    </FieldGroup>
+  </Section>
 </Page>
