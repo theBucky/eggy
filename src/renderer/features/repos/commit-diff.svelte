@@ -226,7 +226,7 @@
     class="mb-2 flex-1 overflow-y-auto pr-scrollbar select-text"
     {@attach verticalScrollbar}
   >
-    <div bind:this={summary} class="flex flex-col gap-2 py-4 pr-2 pl-5 wrap-anywhere">
+    <div bind:this={summary} class="flex flex-col gap-2 py-4 pr-3 pl-5 wrap-anywhere">
       <h2 class="text-lg font-medium">{shown.subject}</h2>
       {#if detail?.status === 'shown' && detail.body}
         <p class="whitespace-pre-wrap text-foreground-secondary">{detail.body}</p>

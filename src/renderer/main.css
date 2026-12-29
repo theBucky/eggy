@@ -141,7 +141,7 @@
   --container-dialog: 440px;
   --container-settings: 680px;
 
-  --spacing-scrollbar: 12px;
+  --spacing-scrollbar: 8px;
 
   --ease-sharp: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-heavy: cubic-bezier(0.645, 0.045, 0.355, 1);

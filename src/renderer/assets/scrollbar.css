@@ -20,7 +20,7 @@
     right: 0;
     bottom: 0;
     container-type: size;
-    border: 3px solid transparent;
+    border: 1px solid transparent;
     opacity: 0;
     visibility: hidden;
     pointer-events: auto;
