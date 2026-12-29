@@ -1,10 +1,8 @@
-// Package apps finds the installed applications that name an update feed and upgrades them.
 package apps
 
 import (
 	"context"
 	"fmt"
-	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/theBucky/eggy/internal/apps/bundle"
@@ -12,13 +10,20 @@ import (
 	"github.com/theBucky/eggy/internal/apps/install"
 )
 
-type App struct {
-	Path    string `json:"path"`
-	Name    string `json:"name"`
+type Installed struct {
 	Version string `json:"version"`
 	Build   string `json:"build"`
-	Feed    string `json:"feed"`
-	// Icon is a data URL.
+}
+
+func installedOf(app bundle.Bundle) Installed {
+	return Installed{Version: app.Version, Build: app.Build}
+}
+
+type App struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Installed
+	Feed string `json:"feed"`
 	Icon string `json:"icon"`
 }
 
@@ -27,40 +32,19 @@ type Stage string
 const (
 	Downloading Stage = "download"
 	Installing  Stage = "install"
-	// Waiting lasts until AnswerQuit says whether the running app may be quit.
-	Waiting Stage = "waiting"
+	Waiting     Stage = "waiting"
 )
 
 type Progress struct {
-	Stage Stage `json:"stage"`
-	// Percent is set while downloading an archive of a known size.
-	Percent *int `json:"percent,omitzero"`
-}
-
-type Installed struct {
-	Version string `json:"version"`
-	Build   string `json:"build"`
+	Stage   Stage `json:"stage"`
+	Percent *int  `json:"percent,omitzero"`
 }
 
 type Service struct {
-	mu sync.Mutex
-	// waiting holds the upgrades that wait for AnswerQuit, by the path of their app.
-	waiting map[string]pending
-
-	drawing sync.Mutex
-	icons   map[iconKey]string
+	waiting waitlist
+	icons   icons
 }
 
-type iconKey struct {
-	path, version, build string
-}
-
-type pending struct {
-	staged *install.Staged
-	answer chan bool
-}
-
-// Upgrade returns nil when the user chose to keep the app running.
 func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Channel[Progress]) (*Installed, error) {
 	app, err := bundle.Read(path)
 	if err != nil {
@@ -90,7 +74,7 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 	}
 
 	if running {
-		answer := s.wait(path, staged)
+		answer := s.waiting.add(path, staged)
 		report(Waiting, nil)
 
 		select {
@@ -99,7 +83,7 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 				return nil, nil
 			}
 		case <-ctx.Done():
-			s.settle(path, func(upgrade pending) { upgrade.staged.Discard() })
+			s.waiting.settle(path, func(upgrade pending) { upgrade.staged.Discard() })
 
 			return nil, ctx.Err()
 		}
@@ -107,12 +91,12 @@ func (s *Service) Upgrade(ctx context.Context, path string, progress *mygo.Chann
 		report(Installing, nil)
 	}
 
-	installed, err := staged.Swap(ctx)
+	replaced, err := staged.Swap(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Installed{Version: installed.Version, Build: installed.Build}, nil
+	return new(installedOf(replaced)), nil
 }
 
 func fetchUpdates(ctx context.Context, app bundle.Bundle) ([]feeds.Update, error) {
@@ -128,43 +112,10 @@ func fetchUpdates(ctx context.Context, app bundle.Bundle) ([]feeds.Update, error
 	return feed.Check(ctx)
 }
 
-func (s *Service) wait(path string, staged *install.Staged) <-chan bool {
-	answer := make(chan bool, 1)
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.waiting == nil {
-		s.waiting = map[string]pending{}
-	}
-
-	s.waiting[path] = pending{staged: staged, answer: answer}
-
-	return answer
-}
-
 func (s *Service) AnswerQuit(path string, quit bool) {
-	s.settle(path, func(upgrade pending) { upgrade.answer <- quit })
+	s.waiting.settle(path, func(upgrade pending) { upgrade.answer <- quit })
 }
 
-// settle ends a wait under the lock, so that DiscardWaiting returns only once a discarded release
-// is gone.
-func (s *Service) settle(path string, end func(pending)) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if upgrade, ok := s.waiting[path]; ok {
-		end(upgrade)
-		delete(s.waiting, path)
-	}
-}
-
-// DiscardWaiting removes the staged replacements of upgrades that still wait for an answer.
 func DiscardWaiting(s *Service) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	for _, upgrade := range s.waiting {
-		upgrade.staged.Discard()
-	}
+	s.waiting.discard()
 }

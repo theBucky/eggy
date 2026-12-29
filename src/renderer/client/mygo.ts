@@ -10,7 +10,6 @@ export interface App {
   version: string;
   build: string;
   feed: string;
-  /** Icon is a data URL. */
   icon: string;
 }
 
@@ -86,7 +85,6 @@ export interface Patch {
 
 export interface Progress {
   stage: Stage;
-  /** Percent is set while downloading an archive of a known size. */
   percent?: number;
 }
 
@@ -166,11 +164,8 @@ export interface Usage {
 
 export const AppService = {
   answerQuit: bind<[string, boolean], void>("AppService.AnswerQuit", (path: string, quit: boolean) => [path, quit]),
-  /** Check returns the release that upgrades the app, or nil when the app is up to date. */
   check: bind<[string], Release | null>("AppService.Check", (path: string) => [path]),
-  /** List leaves out the apps that it can't read or that name no feed. */
   list: bind<[], App[]>("AppService.List", () => []),
-  /** Upgrade returns nil when the user chose to keep the app running. */
   upgrade: bind<[string, Channel<Progress>], Installed | null>("AppService.Upgrade", (path: string, progress: Channel<Progress>) => [path, progress]),
 } as const;
 
