@@ -2,7 +2,7 @@ import { Channel } from 'mygo-runtime'
 import { failure } from '$client/failure'
 import type { Failure } from '$client/failure'
 import { AppService } from '$client/mygo'
-import type { App, Progress, Release } from '$client/mygo'
+import type { App, Installed, Progress, Release } from '$client/mygo'
 import { Source } from '$source/source.svelte'
 import type { Status } from '$source/status'
 import { QuitPrompt } from './quit-prompt.svelte'
@@ -44,7 +44,7 @@ export function failureOf(entry: Entry): Failure | undefined {
   return entry.standing?.status === 'failed' ? entry.standing : undefined
 }
 
-export function labelOf({ version, build }: App | Release): string {
+export function labelOf({ version, build }: Installed): string {
   return version === build ? version : `${version} (${build})`
 }
 

@@ -2,7 +2,7 @@
   import type XIcon from '@lucide/svelte/icons/x'
   import { getTether } from './tether'
   import { Button } from './ui/button'
-  import type { ButtonProps, ButtonSize } from './ui/button'
+  import type { ButtonProps } from './ui/button'
   import { Spinner } from './ui/spinner'
   import { TooltipTrigger } from './ui/tooltip'
 
@@ -16,11 +16,9 @@
   }: {
     label: string
     icon: typeof XIcon
-    size?: ButtonSize
     busy?: boolean
-    disabled?: boolean
     onclick: ButtonProps['onclick']
-  } = $props()
+  } & Pick<ButtonProps, 'size' | 'disabled'> = $props()
 
   const tether = getTether()
 </script>

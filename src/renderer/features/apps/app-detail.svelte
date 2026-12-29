@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { nameOf, tilde } from '$client/paths'
+  import { fileNameOf, tilde } from '$client/paths'
   import FailureAlert from '$primitives/failure-alert.svelte'
   import { ago, megabytes } from '$primitives/format'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
+  import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
   import { Badge } from '$primitives/ui/badge'
   import type { StatusBadge } from '$source/status'
@@ -41,33 +42,24 @@
   {/snippet}
 
   <MetaList>
-    <dt>Installed</dt>
-    <dd class="flex min-w-0 items-center gap-2">
-      <span class="truncate select-text">{labelOf(app)}</span>
+    <MetaText term="Installed" value={labelOf(app)}>
       {#if badge}
         <Badge variant={badge.variant}>{badge.label}</Badge>
       {/if}
-    </dd>
+    </MetaText>
     {#if release}
-      <dt>Latest</dt>
-      <dd class="flex min-w-0 items-center gap-2">
-        <span class="truncate select-text">{labelOf(release)}</span>
+      <MetaText term="Latest" value={labelOf(release)}>
         {#if release.date !== undefined}
           <span class="shrink-0 text-muted-foreground">{ago(release.date)}</span>
         {/if}
-      </dd>
-      <dt>Download</dt>
-      <dd class="flex min-w-0 gap-2">
-        <span class="truncate select-text"
-          >{decodeURIComponent(nameOf(new URL(release.url).pathname))}</span
-        >
+      </MetaText>
+      <MetaText term="Download" value={fileNameOf(release.url)}>
         {#if release.size !== undefined}
           <span class="shrink-0 text-muted-foreground">{megabytes(release.size)}</span>
         {/if}
-      </dd>
+      </MetaText>
     {/if}
-    <dt>Feed</dt>
-    <MetaLink href={app.feed}>{feedLabel}</MetaLink>
+    <MetaLink term="Feed" href={app.feed}>{feedLabel}</MetaLink>
   </MetaList>
 
   {#if failed}

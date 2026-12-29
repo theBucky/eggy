@@ -13,8 +13,8 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   #listed = false
   #upgrading = $derived(this.entries.some((entry) => this.pending(entry)))
   scanning = $derived(this.#phase === 'scanning')
-  checking = $derived(this.#phase === 'scanning' || this.#phase === 'checking')
-  busy = $derived(this.#phase !== 'idle' || this.#upgrading)
+  checking = $derived(this.#phase !== 'idle')
+  busy = $derived(this.checking || this.#upgrading)
   upgradable = $derived.by(() => this.outdated.filter((entry) => this.canUpgrade(entry)))
   bulk = $derived.by((): Bulk => {
     if (this.upgradable.length > 0) {
@@ -37,7 +37,7 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   }
 
   canUpgrade(entry: Entry): boolean {
-    return this.#phase === 'idle' && !this.pending(entry)
+    return !this.checking && !this.pending(entry)
   }
 
   async scan(): Promise<void> {

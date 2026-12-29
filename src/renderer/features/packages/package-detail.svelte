@@ -3,6 +3,7 @@
   import FailureAlert from '$primitives/failure-alert.svelte'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
+  import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
@@ -65,24 +66,19 @@
   actions={pkg.state === 'outdated' ? upgrade : undefined}
 >
   <MetaList>
-    <dt>Installed</dt>
-    <dd class="flex min-w-0 items-center gap-2">
-      <span class="truncate select-text">{pkg.version}</span>
+    <MetaText term="Installed" value={pkg.version}>
       {#if badge}
         <Badge variant={badge.variant}>{badge.label}</Badge>
       {/if}
-    </dd>
+    </MetaText>
     {#if pkg.latest !== pkg.version}
-      <dt>Latest</dt>
-      <dd class="truncate select-text">{pkg.latest}</dd>
+      <MetaText term="Latest" value={pkg.latest} />
     {/if}
     {#if pkg.tap}
-      <dt>Tap</dt>
-      <dd class="truncate select-text">{pkg.tap}</dd>
+      <MetaText term="Tap" value={pkg.tap} />
     {/if}
     {#if pkg.homepage}
-      <dt>Homepage</dt>
-      <MetaLink href={pkg.homepage}>{pkg.homepage}</MetaLink>
+      <MetaLink term="Homepage" href={pkg.homepage}>{pkg.homepage}</MetaLink>
     {/if}
   </MetaList>
 

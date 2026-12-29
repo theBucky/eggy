@@ -2,7 +2,7 @@
   import type { Progress } from '$client/mygo'
   import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
-  import type { ButtonSize, ButtonVariant } from '$primitives/ui/button'
+  import type { ButtonProps } from '$primitives/ui/button'
   import { progressOf } from './apps.svelte'
   import type { Apps, Entry } from './apps.svelte'
   import './upgrade-button.css'
@@ -11,14 +11,14 @@
     download: 'Downloading',
     install: 'Installing',
     waiting: 'Installing'
-  } satisfies Record<Progress['stage'], string>
+  } as const satisfies Record<Progress['stage'], string>
 
   let {
     apps,
     entry,
     variant = 'secondary',
     size
-  }: { apps: Apps; entry: Entry; variant?: ButtonVariant; size?: ButtonSize } = $props()
+  }: { apps: Apps; entry: Entry } & Pick<ButtonProps, 'variant' | 'size'> = $props()
 
   const progress = $derived(progressOf(entry))
   const percent = $derived(progress?.stage === 'download' ? progress.percent : undefined)

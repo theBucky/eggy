@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '$primitives/ui/sidebar'
+  import { SidebarMenu } from '$primitives/ui/sidebar'
+  import SidebarEntry from '$source/sidebar-entry.svelte'
   import SidebarSection from '$source/sidebar-section.svelte'
-  import StatusDot from '$source/status-dot.svelte'
   import type { Apps } from './apps.svelte'
 
   let {
@@ -19,14 +19,13 @@
 >
   <SidebarMenu>
     {#each apps.entries as entry (entry.id)}
-      {@const { app } = entry}
-      <SidebarMenuItem>
-        <SidebarMenuButton isActive={entry.id === selected} onclick={() => onselect(entry.id)}>
-          <StatusDot status={apps.statusOf(entry)} />
-          <img src={app.icon} alt="" class="size-5 shrink-0" />
-          <span class="flex-1 truncate-fade">{app.name}</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
+      <SidebarEntry
+        name={entry.app.name}
+        icon={entry.app.icon}
+        status={apps.statusOf(entry)}
+        selected={entry.id === selected}
+        onselect={() => onselect(entry.id)}
+      />
     {/each}
   </SidebarMenu>
 </SidebarSection>

@@ -2,14 +2,14 @@
   import type { PullCommand } from '$client/mygo'
   import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
-  import type { ButtonSize, ButtonVariant } from '$primitives/ui/button'
+  import type { ButtonProps } from '$primitives/ui/button'
   import { pendingPull } from './repos.svelte'
   import type { Entry, Repos } from './repos.svelte'
 
   const labels = {
     pull: { idle: 'Pull', running: 'Pulling' },
     rebase: { idle: 'Rebase and pull', running: 'Rebasing' }
-  } satisfies Record<PullCommand, { idle: string; running: string }>
+  } as const satisfies Record<PullCommand, { idle: string; running: string }>
 
   let {
     repos,
@@ -21,9 +21,7 @@
     repos: Repos
     entry: Entry
     command: PullCommand
-    variant?: ButtonVariant
-    size?: ButtonSize
-  } = $props()
+  } & Pick<ButtonProps, 'variant' | 'size'> = $props()
 
   const { idle, running } = $derived(labels[command])
 

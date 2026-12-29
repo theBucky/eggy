@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
 
-  let { href, children }: { href: string; children: Snippet } = $props()
+  let { term, href, children }: { term: string; href: string; children: Snippet } = $props()
 </script>
 
+<dt>{term}</dt>
 <dd class="flex min-w-0">
   <a
     {href}

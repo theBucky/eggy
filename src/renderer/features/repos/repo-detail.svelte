@@ -7,6 +7,7 @@
   import { ago } from '$primitives/format'
   import MetaLink from '$primitives/meta-link.svelte'
   import MetaList from '$primitives/meta-list.svelte'
+  import MetaText from '$primitives/meta-text.svelte'
   import Page from '$primitives/page.svelte'
   import Section from '$primitives/section.svelte'
   import { Badge } from '$primitives/ui/badge'
@@ -78,18 +79,14 @@
     {/snippet}
 
     <MetaList>
-      <dt>Branch</dt>
-      <dd class="truncate select-text">{repo.branch}</dd>
-      <dt>Upstream</dt>
-      <dd class="flex min-w-0 items-center gap-2">
-        <span class="truncate select-text">{repo.upstream}</span>
+      <MetaText term="Branch" value={repo.branch} />
+      <MetaText term="Upstream" value={repo.upstream}>
         <Badge variant={badge.variant}>{badge.label}</Badge>
-      </dd>
-      <dt>Remote</dt>
+      </MetaText>
       {#if remote.page === undefined}
-        <dd class="truncate select-text">{remote.url}</dd>
+        <MetaText term="Remote" value={remote.url} />
       {:else}
-        <MetaLink href={remote.page}>{remote.url}</MetaLink>
+        <MetaLink term="Remote" href={remote.page}>{remote.url}</MetaLink>
       {/if}
     </MetaList>
 

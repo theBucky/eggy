@@ -10,8 +10,8 @@
     SidebarMenuButton,
     SidebarMenuItem
   } from '$primitives/ui/sidebar'
+  import SidebarEntry from '$source/sidebar-entry.svelte'
   import SidebarSection from '$source/sidebar-section.svelte'
-  import StatusDot from '$source/status-dot.svelte'
   import { behind } from './repos.svelte'
   import type { Repos } from './repos.svelte'
 
@@ -62,16 +62,16 @@
               {/snippet}
             </CollapsibleTrigger>
             <CollapsibleContent hiddenUntilFound>
-              <SidebarMenu class="pt-0.5 pb-2">
-                {#each entries as entry (entry.id)}
-                  {@const status = repos.statusOf(entry)}
-                  <SidebarMenuItem>
-                    <SidebarMenuButton
-                      isActive={entry.id === selected}
-                      onclick={() => onselect(entry.id)}
+              <div class="pt-0.5 pb-2">
+                <SidebarMenu>
+                  {#each entries as entry (entry.id)}
+                    {@const status = repos.statusOf(entry)}
+                    <SidebarEntry
+                      name={nameOf(entry.repo.path)}
+                      {status}
+                      selected={entry.id === selected}
+                      onselect={() => onselect(entry.id)}
                     >
-                      <StatusDot {status} />
-                      <span class="flex-1 truncate-fade">{nameOf(entry.repo.path)}</span>
                       {#if status === 'failed'}
                         <SidebarMenuBadge variant="destructive">failed</SidebarMenuBadge>
                       {:else if status === 'outdated'}
@@ -81,10 +81,10 @@
                       {:else if entry.task?.status === 'pulled' && entry.task.added > 0}
                         <SidebarMenuBadge variant="success">+{entry.task.added}</SidebarMenuBadge>
                       {/if}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                {/each}
-              </SidebarMenu>
+                    </SidebarEntry>
+                  {/each}
+                </SidebarMenu>
+              </div>
             </CollapsibleContent>
           </SidebarMenuItem>
         {/snippet}
