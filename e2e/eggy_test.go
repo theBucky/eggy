@@ -174,6 +174,11 @@ func (p *page) click(t *testing.T, button string) {
 	p.until(t, "click", "button", button)
 }
 
+func (p *page) navigate(t *testing.T, button string) {
+	t.Helper()
+	p.until(t, "navigate", "button", button)
+}
+
 func (p *page) see(t *testing.T, role, text string) {
 	t.Helper()
 	p.until(t, "find", role, text)

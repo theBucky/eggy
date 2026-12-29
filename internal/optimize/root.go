@@ -17,16 +17,18 @@ type exit struct {
 	printed string
 }
 
-// A plan is what a task runs as root once it found that it needs to.
+func (e exit) failure(fallback string) error {
+	return errors.New(cmp.Or(e.printed, fallback))
+}
+
 type plan struct {
 	script    string
-	interpret func(exit) (Update, error)
+	interpret func(exit) (Outcome, error)
 }
 
 type guard struct {
-	// check exits with 0 when the task is safe, 1 when it is not, and anything else when it cannot tell.
 	check   string
-	stopped Update
+	stopped Outcome
 }
 
 const (
@@ -37,36 +39,37 @@ const (
 
 const unsure = "A safety check failed."
 
-// guarded checks before the task looks around and again right before its script runs.
-func guarded(ctx context.Context, g guard, prepare func() (*plan, Update, error)) (*plan, Update, error) {
+func guarded(ctx context.Context, g guard, prepare func() (step, error)) (step, error) {
 	result, err := command.Command{Path: "/bin/sh", Args: []string{"-c", g.check}, Timeout: 10 * time.Second}.Run(ctx)
 
 	if err == nil && result.ExitCode == 1 {
-		return nil, g.stopped, nil
+		return g.stopped, nil
 	}
 
 	if err != nil || result.ExitCode != 0 {
-		return nil, Update{}, errors.New(cmp.Or(strings.TrimSpace(result.Stdout+result.Stderr), unsure))
+		return nil, errors.New(cmp.Or(strings.TrimSpace(result.Stdout+result.Stderr), unsure))
 	}
 
-	planned, update, err := prepare()
-	if planned == nil {
-		return nil, update, err
+	prepared, err := prepare()
+
+	planned, ok := prepared.(plan)
+	if !ok {
+		return prepared, err
 	}
 
-	return &plan{
+	return plan{
 		script: fmt.Sprintf("(%s) || case $? in 1) exit %d ;; *) exit %d ;; esac\n%s", g.check, exitStopped, exitUnsure, planned.script),
-		interpret: func(e exit) (Update, error) {
+		interpret: func(e exit) (Outcome, error) {
 			switch e.code {
 			case exitStopped:
 				return g.stopped, nil
 			case exitUnsure:
-				return Update{}, errors.New(cmp.Or(e.printed, unsure))
+				return Outcome{}, e.failure(unsure)
 			default:
 				return planned.interpret(e)
 			}
 		},
-	}, Update{}, nil
+	}, nil
 }
 
 func quote(argument string) string {
@@ -87,8 +90,7 @@ const (
 	endMark  = "\x1e"
 )
 
-// batchSource is AppleScript that runs every script in its own subshell and prints how each one ended.
-func batchSource(plans []*plan, clauses string) string {
+func batchSource(plans []plan, clauses string) string {
 	var script strings.Builder
 
 	for _, p := range plans {
@@ -130,7 +132,7 @@ func appleScriptString(text string) string {
 
 var errDeclined = errors.New("Administrator access was not granted.")
 
-func runAsRoot(ctx context.Context, plans []*plan) ([]exit, error) {
+func runAsRoot(ctx context.Context, plans []plan) ([]exit, error) {
 	names := "an optimization"
 	if len(plans) > 1 {
 		names = fmt.Sprintf("%d optimizations", len(plans))
@@ -149,7 +151,7 @@ func runAsRoot(ctx context.Context, plans []*plan) ([]exit, error) {
 			return nil, errDeclined
 		}
 
-		return nil, failure(result, fmt.Sprintf("/usr/bin/osascript exited with %d.", result.ExitCode))
+		return nil, result.Failure(fmt.Sprintf("/usr/bin/osascript exited with %d.", result.ExitCode))
 	}
 
 	return readBatch(result.Stdout, len(plans))

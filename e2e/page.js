@@ -14,8 +14,7 @@ globalThis.page = {
     }
   },
 
-  // Finds the element of the role around a visible element that holds exactly the text.
-  find(role, text) {
+  find(role, text, root = this.scope()) {
     const roles = {
       alert: '[role=alert]',
       button: 'button',
@@ -23,7 +22,7 @@ globalThis.page = {
       text: '*'
     }
 
-    for (const element of this.elements(this.scope())) {
+    for (const element of this.elements(root)) {
       if (
         element.textContent.trim() === text &&
         element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
@@ -37,9 +36,8 @@ globalThis.page = {
     }
   },
 
-  // Reports whether the element could be clicked, which takes one that nothing covers.
-  click(role, text) {
-    const element = this.find(role, text)
+  click(role, text, root) {
+    const element = this.find(role, text, root)
 
     if (!element || element.disabled) {
       return false
@@ -57,13 +55,16 @@ globalThis.page = {
     return true
   },
 
+  navigate(role, text) {
+    return this.click(role, text, document.body)
+  },
+
   frame() {
     return new Promise(requestAnimationFrame)
   },
 
-  // Scrolls the code of the release notes, which shows its scrollbar, and presses the track away from
-  // the middle of the thumb. Automation sends no pointer input to pages, and WebKit lets no event of
-  // the page's own capture the pointer, which leaves dragging out of reach.
+  // Automation sends no pointer input to pages, and WebKit lets no event of the page's own capture
+  // the pointer, which leaves dragging out of reach.
   async pressTrack(distance) {
     const code = document.querySelector('main pre')
     const bar = document.querySelector('[data-axis="x"] > .scrollbar')

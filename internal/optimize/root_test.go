@@ -13,7 +13,7 @@ import (
 )
 
 // Everything but the administrator prompt, which needs a person.
-func runBatch(t *testing.T, plans ...*plan) []exit {
+func runBatch(t *testing.T, plans ...plan) []exit {
 	t.Helper()
 
 	printed, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", batchSource(plans, "")}}.Output(context.Background())
@@ -31,10 +31,10 @@ func runBatch(t *testing.T, plans ...*plan) []exit {
 
 func TestBatchReportsEachScriptInOrder(t *testing.T) {
 	got := runBatch(t,
-		&plan{script: "echo one"},
-		&plan{script: "echo two >&2; exit 3"},
-		&plan{script: "false"},
-		&plan{script: `printf '"quoted" \\ %s' "$((1 + 1))"`},
+		plan{script: "echo one"},
+		plan{script: "echo two >&2; exit 3"},
+		plan{script: "false"},
+		plan{script: `printf '"quoted" \\ %s' "$((1 + 1))"`},
 	)
 	want := []exit{{0, "one"}, {3, "two"}, {1, ""}, {0, `"quoted" \ 2`}}
 
@@ -60,41 +60,43 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 	folder := t.TempDir()
 	unsafe := filepath.Join(folder, "unsafe")
 	ran := filepath.Join(folder, "ran")
-	applied := Update{Status: Applied, Message: "Done."}
-	stopped := Update{Status: Skipped, Message: "Unsafe."}
+	applied := Outcome{Status: Applied, Message: "Done."}
+	stopped := Outcome{Status: Skipped, Message: "Unsafe."}
 	g := guard{check: "[ ! -e " + shellCommand(unsafe) + " ]", stopped: stopped}
-	prepare := func() (*plan, Update, error) {
-		return &plan{
+	prepare := func() (step, error) {
+		return plan{
 			script:    shellCommand("/usr/bin/touch", ran),
-			interpret: func(exit) (Update, error) { return applied, nil },
-		}, Update{}, nil
+			interpret: func(exit) (Outcome, error) { return applied, nil },
+		}, nil
 	}
 
-	prepared, _, err := guarded(context.Background(), g, prepare)
-	if err != nil || prepared == nil {
+	first, err := guarded(context.Background(), g, prepare)
+
+	prepared, ok := first.(plan)
+	if !ok || err != nil {
 		t.Fatalf("the guard stopped a safe task: %v", err)
 	}
 
 	write(t, unsafe, "", 0o644)
 
-	if update, err := prepared.interpret(runBatch(t, prepared)[0]); err != nil || update != stopped {
-		t.Fatalf("got %+v, %v", update, err)
+	if outcome, err := prepared.interpret(runBatch(t, prepared)[0]); err != nil || outcome != stopped {
+		t.Fatalf("got %+v, %v", outcome, err)
 	}
 
 	if _, err := os.Stat(ran); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("the script ran: %v", err)
 	}
 
-	if p, update, err := guarded(context.Background(), g, prepare); p != nil || err != nil || update != stopped {
-		t.Fatalf("got %v, %+v, %v", p, update, err)
+	if second, err := guarded(context.Background(), g, prepare); err != nil || second != stopped {
+		t.Fatalf("got %+v, %v", second, err)
 	}
 
 	if err := os.Remove(unsafe); err != nil {
 		t.Fatal(err)
 	}
 
-	if update, err := prepared.interpret(runBatch(t, prepared)[0]); err != nil || update != applied {
-		t.Fatalf("got %+v, %v", update, err)
+	if outcome, err := prepared.interpret(runBatch(t, prepared)[0]); err != nil || outcome != applied {
+		t.Fatalf("got %+v, %v", outcome, err)
 	}
 
 	if _, err := os.Stat(ran); err != nil {
@@ -103,9 +105,9 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 }
 
 func TestGuardThatCannotTellKeepsTaskFromRunning(t *testing.T) {
-	_, _, err := guarded(context.Background(), guard{check: "echo broken; exit 2"}, func() (*plan, Update, error) {
+	_, err := guarded(context.Background(), guard{check: "echo broken; exit 2"}, func() (step, error) {
 		t.Fatal("the task ran")
-		return nil, Update{}, nil
+		return nil, nil
 	})
 
 	if err == nil || err.Error() != "broken" {

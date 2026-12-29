@@ -1,17 +1,9 @@
 package optimize
 
 import (
-	"cmp"
-	"errors"
 	"fmt"
 	"strings"
-
-	"github.com/theBucky/eggy/internal/command"
 )
-
-func failure(result command.Result, fallback string) error {
-	return errors.New(cmp.Or(strings.TrimSpace(result.Stderr), fallback))
-}
 
 func plural(n int, one, many string) string {
 	if n == 1 {

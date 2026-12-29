@@ -1,8 +1,8 @@
-// Package command runs other programs and collects what they print.
 package command
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -22,8 +22,7 @@ type Command struct {
 	Env     []string
 	Input   string
 	Timeout time.Duration
-	// Report receives stdout and stderr as they are printed, one call at a time.
-	Report func(text string)
+	Report  func(text string)
 }
 
 type Result struct {
@@ -32,7 +31,10 @@ type Result struct {
 	Stderr   string
 }
 
-// Run returns an error when the program could not run to its end. A nonzero exit code is a result.
+func (r Result) Failure(fallback string) error {
+	return errors.New(cmp.Or(strings.TrimSpace(r.Stderr), fallback))
+}
+
 func (c Command) Run(ctx context.Context) (Result, error) {
 	if c.Timeout > 0 {
 		var cancel context.CancelFunc
@@ -75,7 +77,6 @@ func (c Command) Run(ctx context.Context) (Result, error) {
 	return result, err
 }
 
-// Output returns what the program printed, or fails with its stderr when it exits with an error.
 func (c Command) Output(ctx context.Context) (string, error) {
 	result, err := c.Run(ctx)
 	if err != nil {
@@ -83,11 +84,7 @@ func (c Command) Output(ctx context.Context) (string, error) {
 	}
 
 	if result.ExitCode != 0 {
-		if message := strings.TrimSpace(result.Stderr); message != "" {
-			return "", errors.New(message)
-		}
-
-		return "", fmt.Errorf("%s exited with %d.", c.Path, result.ExitCode)
+		return "", result.Failure(fmt.Sprintf("%s exited with %d.", c.Path, result.ExitCode))
 	}
 
 	return result.Stdout, nil
@@ -119,7 +116,6 @@ func (s *stream) Write(chunk []byte) (int, error) {
 	return len(chunk), nil
 }
 
-// splitRune counts the bytes at the end of a chunk that belong to a rune the next chunk completes.
 func splitRune(chunk []byte) int {
 	for size := 1; size < utf8.UTFMax && size <= len(chunk); size++ {
 		tail := chunk[len(chunk)-size:]
@@ -136,8 +132,7 @@ func splitRune(chunk []byte) int {
 	return 0
 }
 
-// Login runs a program from the PATH of a login shell, with extra environment variables. It goes
-// through env, since os/exec looks programs up in the app's own PATH.
+// os/exec looks programs up in the app's own PATH, whereas env uses the one that it is given.
 func Login(variables []string, program string, args ...string) Command {
 	return Command{
 		Path: "/usr/bin/env",
@@ -149,13 +144,9 @@ func Login(variables []string, program string, args ...string) Command {
 // Finder starts the app with launchd's minimal PATH, which hides Homebrew and the tools that git
 // runs by name, such as git-lfs and credential helpers.
 var loginEnv = sync.OnceValue(func() []string {
-	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/zsh"
-	}
+	shell := cmp.Or(os.Getenv("SHELL"), "/bin/zsh")
 
 	result, err := Command{Path: shell, Args: []string{"-lc", `printf %s "$PATH"`}}.Run(context.Background())
-
 	if err != nil || result.Stdout == "" {
 		return os.Environ()
 	}

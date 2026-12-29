@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import LockIcon from '@lucide/svelte/icons/lock'
   import { OptimizeService } from '$client/mygo'
-  import type { Task, Update } from '$client/mygo'
+  import type { Outcome, Task } from '$client/mygo'
   import { plural } from '$primitives/english'
   import { clauses, duration } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
@@ -11,10 +11,10 @@
   import SteadyLabel from '$primitives/steady-label.svelte'
   import { Button } from '$primitives/ui/button'
   import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
-  import { CATALOG, GROUPS, TASKS } from './catalog'
   import type { Optimizer } from './optimizer.svelte'
+  import { GROUPS, TASKS } from './tasks'
 
-  const tones: Partial<Record<Update['status'], string>> = {
+  const tones: Partial<Record<Outcome['status'], string>> = {
     attention: 'text-warning',
     failed: 'text-destructive'
   }
@@ -28,7 +28,7 @@
 
   const tally = $derived(Map.groupBy(optimizer.outcomes, ({ status }) => status))
 
-  function count(status: Update['status']): number {
+  function count(status: Outcome['status']): number {
     return tally.get(status)?.length ?? 0
   }
 
@@ -127,8 +127,7 @@
   {/each}
 </Page>
 
-{#snippet row({ optimization, privileged }: Task)}
-  {@const { name, description } = CATALOG[optimization]}
+{#snippet row({ optimization, name, description, privileged }: Task)}
   {@const outcome = optimizer.outcomeOf(optimization)}
   <Item role="listitem">
     <ItemContent>

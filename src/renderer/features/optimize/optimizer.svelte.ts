@@ -1,7 +1,7 @@
 import { Channel } from 'mygo-runtime'
 import { OptimizeService } from '$client/mygo'
-import type { Machine, Optimization, Update } from '$client/mygo'
-import { TASKS } from './catalog'
+import type { Machine, Optimization, Outcome, Update } from '$client/mygo'
+import { TASKS } from './tasks'
 
 export class Optimizer {
   machine = $state.raw<Machine>()
@@ -13,14 +13,14 @@ export class Optimizer {
   )
   running = $derived(this.done < this.batch.length)
 
-  outcomeOf(optimization: Optimization): Update | undefined {
-    const update = this.#updates[optimization]
-
-    return update?.status === 'running' ? undefined : update
+  outcomeOf(optimization: Optimization): Outcome | undefined {
+    return this.#updates[optimization]?.outcome
   }
 
   isRunning(optimization: Optimization): boolean {
-    return this.#updates[optimization]?.status === 'running'
+    const update = this.#updates[optimization]
+
+    return update !== undefined && update.outcome === undefined
   }
 
   async inspect(): Promise<void> {

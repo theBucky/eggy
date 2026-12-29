@@ -66,12 +66,12 @@ func TestQuarantineClearsTheHistory(t *testing.T) {
 	write(t, database, "", 0o644)
 	query(t, database, "CREATE TABLE LSQuarantineEvent (id);", "INSERT INTO LSQuarantineEvent VALUES (1), (2);")
 
-	for _, want := range []Update{
+	for _, want := range []Outcome{
 		{Status: Applied, Message: "Cleared 2 download records."},
 		{Status: Unchanged, Message: "No download history."},
 	} {
-		if update, err := quarantine(context.Background()); err != nil || update != want {
-			t.Fatalf("got %+v, %v", update, err)
+		if outcome, err := quarantine(context.Background()); err != nil || outcome != want {
+			t.Fatalf("got %+v, %v", outcome, err)
 		}
 	}
 }

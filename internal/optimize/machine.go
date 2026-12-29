@@ -11,6 +11,17 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+type Usage struct {
+	Used  int64 `json:"used"`
+	Total int64 `json:"total"`
+}
+
+type Machine struct {
+	Memory   Usage     `json:"memory"`
+	Disk     Usage     `json:"disk"`
+	BootedAt time.Time `json:"bootedAt"`
+}
+
 func memoryUsed(ctx context.Context) (int64, error) {
 	stats, err := command.Command{Path: "/usr/bin/vm_stat", Timeout: 5 * time.Second}.Output(ctx)
 	if err != nil {
@@ -44,7 +55,7 @@ func memoryUsed(ctx context.Context) (int64, error) {
 	return used * read(`page size of (\d+) bytes`, "its page size"), unread
 }
 
-func inspect(ctx context.Context) (Machine, error) {
+func (s *Service) Inspect(ctx context.Context) (Machine, error) {
 	used, err := memoryUsed(ctx)
 	if err != nil {
 		return Machine{}, err

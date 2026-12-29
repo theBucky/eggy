@@ -29,11 +29,10 @@ func parses(ctx context.Context, paths ...string) (bool, error) {
 	case 1:
 		return false, nil
 	default:
-		return false, failure(result, fmt.Sprintf("/usr/bin/plutil exited with %d.", result.ExitCode))
+		return false, result.Failure(fmt.Sprintf("/usr/bin/plutil exited with %d.", result.ExitCode))
 	}
 }
 
-// broken finds the readable files that are no longer property lists.
 func broken(ctx context.Context, paths []string) ([]string, error) {
 	var found []string
 
@@ -45,7 +44,7 @@ func broken(ctx context.Context, paths []string) ([]string, error) {
 		}
 
 		for _, path := range batch {
-			err := readable(path)
+			_, err := readable(path)
 			if errors.Is(err, fs.ErrNotExist) || errors.Is(err, fs.ErrPermission) {
 				continue
 			}

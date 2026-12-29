@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -14,13 +13,13 @@ import (
 	"github.com/theBucky/eggy/internal/command"
 )
 
-func savedStates(context.Context) (Update, error) {
+func savedStates(context.Context) (Outcome, error) {
 	folder := library("Saved Application State")
 	cutoff := time.Now().Add(-30 * 24 * time.Hour)
 
 	states, err := entries(folder)
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	var old []string
@@ -32,7 +31,7 @@ func savedStates(context.Context) (Update, error) {
 
 		info, err := state.Info()
 		if err != nil {
-			return Update{}, err
+			return Outcome{}, err
 		}
 
 		if info.IsDir() && info.ModTime().Before(cutoff) {
@@ -40,18 +39,8 @@ func savedStates(context.Context) (Update, error) {
 		}
 	}
 
-	if len(old) == 0 {
-		return Update{Status: Unchanged, Message: "No saved states older than 30 days."}, nil
-	}
-
-	if err := trash(old); err != nil {
-		return Update{}, err
-	}
-
-	return Update{
-		Status:  Applied,
-		Message: fmt.Sprintf("Moved %s to the Trash.", plural(len(old), "saved state", "saved states")),
-	}, nil
+	return trash(old, "No saved states older than 30 days.",
+		fmt.Sprintf("Moved %s to the Trash.", plural(len(old), "saved state", "saved states")))
 }
 
 // Apple's own preferences belong to the system, which repairs or rewrites them itself.
@@ -62,7 +51,7 @@ func owned(name string) bool {
 		name != "loginwindow.plist"
 }
 
-func preferences(ctx context.Context) (Update, error) {
+func preferences(ctx context.Context) (Outcome, error) {
 	folder := library("Preferences")
 
 	var paths []string
@@ -70,7 +59,7 @@ func preferences(ctx context.Context) (Update, error) {
 	for _, folder := range []string{folder, filepath.Join(folder, "ByHost")} {
 		files, err := entries(folder)
 		if err != nil {
-			return Update{}, err
+			return Outcome{}, err
 		}
 
 		for _, file := range files {
@@ -82,28 +71,18 @@ func preferences(ctx context.Context) (Update, error) {
 
 	found, err := broken(ctx, paths)
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
-	if len(found) == 0 {
-		return Update{Status: Unchanged, Message: "Every preference file parses."}, nil
-	}
-
-	if err := trash(found); err != nil {
-		return Update{}, err
-	}
-
-	return Update{
-		Status:  Applied,
-		Message: fmt.Sprintf("Moved %s to the Trash.", plural(len(found), "broken preference file", "broken preference files")),
-	}, nil
+	return trash(found, "Every preference file parses.",
+		fmt.Sprintf("Moved %s to the Trash.", plural(len(found), "broken preference file", "broken preference files")))
 }
 
 func running(ctx context.Context, app string) (bool, error) {
 	result, err := command.Command{Path: "/usr/bin/pgrep", Args: []string{"-x", app}, Timeout: 5 * time.Second}.Run(ctx)
 
 	if err != nil || result.ExitCode > 1 {
-		return false, failure(result, "Couldn't list running apps.")
+		return false, result.Failure("Couldn't list running apps.")
 	}
 
 	return result.ExitCode == 0, nil
@@ -117,22 +96,12 @@ const (
 	large
 	inUse
 	denied
-	missing
 )
 
 const sparse = "SELECT freelist_count * 20 >= page_count FROM pragma_freelist_count, pragma_page_count;"
 
 func compactDatabase(ctx context.Context, path string) (compaction, error) {
-	switch err := readable(path); {
-	case errors.Is(err, fs.ErrNotExist):
-		return missing, nil
-	case errors.Is(err, syscall.EPERM):
-		return denied, nil
-	case err != nil:
-		return 0, err
-	}
-
-	info, err := os.Stat(path)
+	info, err := readable(path)
 	if err != nil {
 		return 0, err
 	}
@@ -142,10 +111,6 @@ func compactDatabase(ctx context.Context, path string) (compaction, error) {
 	}
 
 	worthwhile, err := sqlite(ctx, path, 10*time.Second, sparse)
-	if errors.Is(err, errBusy) {
-		return inUse, nil
-	}
-
 	if err != nil {
 		return 0, err
 	}
@@ -155,10 +120,6 @@ func compactDatabase(ctx context.Context, path string) (compaction, error) {
 	}
 
 	integrity, err := sqlite(ctx, path, 20*time.Second, "PRAGMA integrity_check;")
-	if errors.Is(err, errBusy) {
-		return inUse, nil
-	}
-
 	if err != nil {
 		return 0, err
 	}
@@ -168,20 +129,17 @@ func compactDatabase(ctx context.Context, path string) (compaction, error) {
 	}
 
 	_, err = sqlite(ctx, path, time.Minute, "VACUUM;")
-	if errors.Is(err, errBusy) {
-		return inUse, nil
-	}
 
 	return compacted, err
 }
 
-func appDatabases(ctx context.Context) (Update, error) {
+func appDatabases(ctx context.Context) (Outcome, error) {
 	var open []string
 
 	for _, app := range []string{"Safari", "Messages"} {
 		found, err := running(ctx, app)
 		if err != nil {
-			return Update{}, err
+			return Outcome{}, err
 		}
 
 		if found {
@@ -195,7 +153,7 @@ func appDatabases(ctx context.Context) (Update, error) {
 			verb = "is"
 		}
 
-		return Update{Status: Skipped, Message: fmt.Sprintf("Skipped while %s %s open.", list(open), verb)}, nil
+		return Outcome{Status: Skipped, Message: fmt.Sprintf("Skipped while %s %s open.", list(open), verb)}, nil
 	}
 
 	ctx = context.WithoutCancel(ctx)
@@ -203,8 +161,16 @@ func appDatabases(ctx context.Context) (Update, error) {
 
 	for _, path := range []string{"Safari/History.db", "Safari/TopSites.db", "Messages/chat.db"} {
 		result, err := compactDatabase(ctx, library(path))
-		if err != nil {
-			return Update{}, err
+
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			continue
+		case errors.Is(err, syscall.EPERM):
+			result = denied
+		case errors.Is(err, errBusy):
+			result = inUse
+		case err != nil:
+			return Outcome{}, err
 		}
 
 		tally[result]++
@@ -212,22 +178,22 @@ func appDatabases(ctx context.Context) (Update, error) {
 
 	switch {
 	case tally[compacted] > 0:
-		return Update{Status: Applied, Message: fmt.Sprintf("Compacted %s.", plural(tally[compacted], "database", "databases"))}, nil
+		return Outcome{Status: Applied, Message: fmt.Sprintf("Compacted %s.", plural(tally[compacted], "database", "databases"))}, nil
 	case tally[denied] > 0:
 		return needsFullDiskAccess, nil
 	case tally[inUse] > 0:
-		return Update{
+		return Outcome{
 			Status:  Skipped,
 			Message: plural(tally[inUse], "database is", "databases are") + " in use by a background process.",
 		}, nil
 	case tally[large] > 0:
-		return Update{
+		return Outcome{
 			Status:  Skipped,
 			Message: plural(tally[large], "database is", "databases are") + " over 100 MB, too large to compact safely.",
 		}, nil
 	case tally[compact] > 0:
-		return Update{Status: Unchanged, Message: "Every database is already compact."}, nil
+		return Outcome{Status: Unchanged, Message: "Every database is already compact."}, nil
 	default:
-		return Update{Status: Unchanged, Message: "No databases to compact."}, nil
+		return Outcome{Status: Unchanged, Message: "No databases to compact."}, nil
 	}
 }

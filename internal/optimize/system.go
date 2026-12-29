@@ -1,7 +1,6 @@
 package optimize
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -26,7 +25,7 @@ func slow(ctx context.Context) (bool, error) {
 	}
 
 	if err != nil || result.ExitCode != 0 {
-		return false, failure(result, "Spotlight couldn't search.")
+		return false, result.Failure("Spotlight couldn't search.")
 	}
 
 	return time.Since(started) > 3*time.Second, nil
@@ -34,69 +33,66 @@ func slow(ctx context.Context) (bool, error) {
 
 var acPower = guard{
 	check:   `/usr/bin/pmset -g batt | /usr/bin/grep -q "'AC Power'"`,
-	stopped: Update{Status: Skipped, Message: "Skipped on battery power."},
+	stopped: Outcome{Status: Skipped, Message: "Skipped on battery power."},
 }
 
-func spotlight(ctx context.Context) (*plan, Update, error) {
+func spotlight(ctx context.Context) (step, error) {
 	status, err := command.Command{Path: "/usr/bin/mdutil", Args: []string{"-s", "/"}, Timeout: 3 * time.Second}.Output(ctx)
 	if err != nil {
-		return nil, Update{}, err
+		return nil, err
 	}
 
 	if !strings.Contains(status, "Indexing enabled") {
-		return nil, Update{Status: Skipped, Message: "Spotlight indexing is off."}, nil
+		return Outcome{Status: Skipped, Message: "Spotlight indexing is off."}, nil
 	}
 
-	return guarded(ctx, acPower, func() (*plan, Update, error) {
+	return guarded(ctx, acPower, func() (step, error) {
 		for attempt := range 2 {
 			if attempt > 0 {
 				time.Sleep(time.Second)
 			}
 
 			if stalled, err := slow(ctx); err != nil {
-				return nil, Update{}, err
+				return nil, err
 			} else if !stalled {
-				return nil, Update{Status: Unchanged, Message: "Search responds normally."}, nil
+				return Outcome{Status: Unchanged, Message: "Search responds normally."}, nil
 			}
 		}
 
-		return &plan{
+		return plan{
 			script: shellCommand("/usr/bin/mdutil", "-E", "/"),
-			interpret: func(e exit) (Update, error) {
+			interpret: func(e exit) (Outcome, error) {
 				if e.code != 0 {
-					return Update{}, errors.New(cmp.Or(e.printed, "Couldn't rebuild the Spotlight index."))
+					return Outcome{}, e.failure("Couldn't rebuild the Spotlight index.")
 				}
 
-				return Update{Status: Applied, Message: "Rebuilding the index, which takes a few hours."}, nil
+				return Outcome{Status: Applied, Message: "Rebuilding the index, which takes a few hours."}, nil
 			},
-		}, Update{}, nil
+		}, nil
 	})
 }
 
 // Delivery dates count seconds from 2001, not 1970.
 const deleteOldRecords = "DELETE FROM record WHERE delivered_date < strftime('%s', 'now', '-30 days') - 978307200;"
 
-func notifications(ctx context.Context) (Update, error) {
+func notifications(ctx context.Context) (Outcome, error) {
 	database := library("Group Containers/group.com.apple.usernoted/db2/db")
 
-	switch err := readable(database); {
-	case errors.Is(err, fs.ErrNotExist):
-		return Update{Status: Unavailable, Message: "Notification Center keeps no database."}, nil
-	case err != nil:
-		return Update{}, err
+	info, err := readable(database)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Outcome{Status: Unavailable, Message: "Notification Center keeps no database."}, nil
 	}
 
-	info, err := os.Stat(database)
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	if info.Size() < 50<<20 {
-		return Update{Status: Unchanged, Message: "The database is under 50 MB."}, nil
+		return Outcome{Status: Unchanged, Message: "The database is under 50 MB."}, nil
 	}
 
 	ctx = context.WithoutCancel(ctx)
-	inUse := Update{Status: Skipped, Message: "Notification Center is using its database."}
+	inUse := Outcome{Status: Skipped, Message: "Notification Center is using its database."}
 
 	deleted, err := sqlite(ctx, database, 30*time.Second, deleteOldRecords, "SELECT changes();")
 	if errors.Is(err, errBusy) {
@@ -104,12 +100,12 @@ func notifications(ctx context.Context) (Update, error) {
 	}
 
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	removed, err := strconv.Atoi(deleted)
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	if _, err := sqlite(ctx, database, time.Minute, "VACUUM;"); errors.Is(err, errBusy) {
@@ -117,7 +113,7 @@ func notifications(ctx context.Context) (Update, error) {
 			return inUse, nil
 		}
 	} else if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	// The agent reloads the trimmed database when launchd restarts it. A missing or stopped agent
@@ -129,24 +125,23 @@ func notifications(ctx context.Context) (Update, error) {
 	}.Run(ctx)
 
 	if removed == 0 {
-		return Update{Status: Applied, Message: "Compacted the notification database."}, nil
+		return Outcome{Status: Applied, Message: "Compacted the notification database."}, nil
 	}
 
-	return Update{
+	return Outcome{
 		Status:  Applied,
 		Message: fmt.Sprintf("Removed %s.", plural(removed, "old notification", "old notifications")),
 	}, nil
 }
 
-func quarantine(ctx context.Context) (Update, error) {
+func quarantine(ctx context.Context) (Outcome, error) {
 	database := library("Preferences/com.apple.LaunchServices.QuarantineEventsV2")
-	empty := Update{Status: Unchanged, Message: "No download history."}
+	empty := Outcome{Status: Unchanged, Message: "No download history."}
 
-	switch err := readable(database); {
-	case errors.Is(err, fs.ErrNotExist):
+	if _, err := readable(database); errors.Is(err, fs.ErrNotExist) {
 		return empty, nil
-	case err != nil:
-		return Update{}, err
+	} else if err != nil {
+		return Outcome{}, err
 	}
 
 	// secure_delete zeroes the records instead of leaving them readable in free pages, and prints its
@@ -155,25 +150,25 @@ func quarantine(ctx context.Context) (Update, error) {
 		"PRAGMA secure_delete = ON;", "DELETE FROM LSQuarantineEvent;", "SELECT changes();")
 
 	if errors.Is(err, errBusy) {
-		return Update{Status: Skipped, Message: "macOS is writing to the download history."}, nil
+		return Outcome{Status: Skipped, Message: "macOS is writing to the download history."}, nil
 	}
 
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	_, changes, _ := strings.CutLast(cleared, "\n")
 
 	count, err := strconv.Atoi(changes)
 	if err != nil {
-		return Update{}, err
+		return Outcome{}, err
 	}
 
 	if count == 0 {
 		return empty, nil
 	}
 
-	return Update{
+	return Outcome{
 		Status:  Applied,
 		Message: fmt.Sprintf("Cleared %s.", plural(count, "download record", "download records")),
 	}, nil

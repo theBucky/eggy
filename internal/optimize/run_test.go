@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"testing"
 	"time"
@@ -56,14 +57,14 @@ func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
 	}
 
 	if want := []Update{
-		{Optimization: SavedStates, Status: Running},
-		{Optimization: SavedStates, Status: Applied, Message: "Moved 1 saved state to the Trash."},
-		{Optimization: Preferences, Status: Running},
-		{Optimization: Preferences, Status: Applied, Message: "Moved 2 broken preference files to the Trash."},
-		{Optimization: SharedFileLists, Status: Running},
-		{Optimization: SharedFileLists, Status: Applied, Message: "Moved 1 broken list to the Trash. macOS rebuilds them."},
-	}; !slices.Equal(updates, want) {
-		t.Errorf("reported %+v", updates)
+		{Optimization: SavedStates},
+		{Optimization: SavedStates, Outcome: &Outcome{Status: Applied, Message: "Moved 1 saved state to the Trash."}},
+		{Optimization: Preferences},
+		{Optimization: Preferences, Outcome: &Outcome{Status: Applied, Message: "Moved 2 broken preference files to the Trash."}},
+		{Optimization: SharedFileLists},
+		{Optimization: SharedFileLists, Outcome: &Outcome{Status: Applied, Message: "Moved 1 broken list to the Trash. macOS rebuilds them."}},
+	}; !reflect.DeepEqual(updates, want) {
+		t.Errorf("reported %v", updates)
 	}
 
 	if want := []string{
@@ -91,9 +92,9 @@ func TestLaunchAgentsReportsMissingPrograms(t *testing.T) {
 		write(t, filepath.Join(home, "Library/LaunchAgents", name+".plist"), `<plist version="1.0"><dict>`+keys+`</dict></plist>`, 0o644)
 	}
 
-	update, err := launchAgents(context.Background())
+	outcome, err := launchAgents(context.Background())
 
-	if want := (Update{Status: Attention, Message: "gone runs a program that is gone.", Review: ReviewLaunchAgents}); err != nil || update != want {
-		t.Fatalf("got %+v, %v", update, err)
+	if want := (Outcome{Status: Attention, Message: "gone runs a program that is gone.", Review: ReviewLaunchAgents}); err != nil || outcome != want {
+		t.Fatalf("got %+v, %v", outcome, err)
 	}
 }

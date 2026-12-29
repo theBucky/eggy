@@ -1,7 +1,6 @@
 package optimize
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -26,23 +25,23 @@ printf '%s\n' "$interfaces" | /usr/bin/awk '
   /^[^ \t]/ { tunnel = $1 ~ /^(utun|ipsec|ppp)[0-9]+:$/ }
   tunnel && ($1 == "inet" || ($1 == "inet6" && $2 !~ /^fe80:/)) { exit 1 }
 '`,
-	stopped: Update{Status: Skipped, Message: "Skipped while a VPN is connected."},
+	stopped: Outcome{Status: Skipped, Message: "Skipped while a VPN is connected."},
 }
 
-func dnsCache(ctx context.Context) (*plan, Update, error) {
-	return guarded(ctx, noVPN, func() (*plan, Update, error) {
+func dnsCache(ctx context.Context) (step, error) {
+	return guarded(ctx, noVPN, func() (step, error) {
 		data, err := os.ReadFile("/System/Library/LaunchDaemons/com.apple.mDNSResponder.plist")
 		if err != nil {
-			return nil, Update{}, err
+			return nil, err
 		}
 
 		var daemon struct{ Label string }
 		if _, err := plist.Unmarshal(data, &daemon); err != nil {
-			return nil, Update{}, err
+			return nil, err
 		}
 
 		if daemon.Label != "com.apple.mDNSResponder" && daemon.Label != "com.apple.mDNSResponder.reloaded" {
-			return nil, Update{}, fmt.Errorf("mDNSResponder runs under an unexpected label, %s.", daemon.Label)
+			return nil, fmt.Errorf("mDNSResponder runs under an unexpected label, %s.", daemon.Label)
 		}
 
 		// macOS 27 refuses `launchctl kill` on mDNSResponder even for root. Its own service account may
@@ -61,16 +60,16 @@ esac`,
 			exitRefused,
 		)
 
-		return &plan{script: script, interpret: func(e exit) (Update, error) {
+		return plan{script: script, interpret: func(e exit) (Outcome, error) {
 			switch e.code {
 			case 0:
-				return Update{Status: Applied, Message: "Refreshed the DNS cache."}, nil
+				return Outcome{Status: Applied, Message: "Refreshed the DNS cache."}, nil
 			case exitRefused:
-				return Update{Status: Skipped, Message: "macOS doesn't allow refreshing mDNSResponder."}, nil
+				return Outcome{Status: Skipped, Message: "macOS doesn't allow refreshing mDNSResponder."}, nil
 			default:
-				return Update{}, errors.New(cmp.Or(e.printed, "Couldn't refresh the DNS cache."))
+				return Outcome{}, e.failure("Couldn't refresh the DNS cache.")
 			}
-		}}, Update{}, nil
+		}}, nil
 	})
 }
 
@@ -108,26 +107,26 @@ func healthy(ctx context.Context) (bool, error) {
 	return routed.MatchString(results[0].Stdout+results[1].Stdout) && resolved.MatchString(results[2].Stdout), nil
 }
 
-func networkStack(ctx context.Context) (*plan, Update, error) {
-	return guarded(ctx, noVPN, func() (*plan, Update, error) {
+func networkStack(ctx context.Context) (step, error) {
+	return guarded(ctx, noVPN, func() (step, error) {
 		ok, err := healthy(ctx)
 		if err != nil {
-			return nil, Update{}, err
+			return nil, err
 		}
 
 		if ok {
-			return nil, Update{Status: Unchanged, Message: "The network is healthy."}, nil
+			return Outcome{Status: Unchanged, Message: "The network is healthy."}, nil
 		}
 
 		script := shellCommand("/sbin/route", "-n", "flush") + " >/dev/null && " +
 			shellCommand("/usr/sbin/arp", "-a", "-d") + " >/dev/null"
 
-		return &plan{script: script, interpret: func(e exit) (Update, error) {
+		return plan{script: script, interpret: func(e exit) (Outcome, error) {
 			if e.code != 0 {
-				return Update{}, errors.New(cmp.Or(e.printed, "Couldn't flush the routing table."))
+				return Outcome{}, e.failure("Couldn't flush the routing table.")
 			}
 
-			return Update{Status: Applied, Message: "Flushed the routing table and ARP cache."}, nil
-		}}, Update{}, nil
+			return Outcome{Status: Applied, Message: "Flushed the routing table and ARP cache."}, nil
+		}}, nil
 	})
 }

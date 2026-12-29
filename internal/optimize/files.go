@@ -14,13 +14,14 @@ func library(path string) string {
 	return filepath.Join(os.Getenv("HOME"), "Library", path)
 }
 
-func readable(path string) error {
+func readable(path string) (fs.FileInfo, error) {
 	file, err := os.Open(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	defer file.Close()
 
-	return file.Close()
+	return file.Stat()
 }
 
 func entries(folder string) ([]fs.DirEntry, error) {
@@ -41,12 +42,16 @@ func exists(path string) (bool, error) {
 	return err == nil, err
 }
 
-func trash(paths []string) error {
+func trash(paths []string, none, moved string) (Outcome, error) {
+	if len(paths) == 0 {
+		return Outcome{Status: Unchanged, Message: none}, nil
+	}
+
 	for _, path := range paths {
 		if err := mygo.Shell.TrashItem(path); err != nil {
-			return err
+			return Outcome{}, err
 		}
 	}
 
-	return nil
+	return Outcome{Status: Applied, Message: moved}, nil
 }

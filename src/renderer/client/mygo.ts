@@ -64,6 +64,12 @@ export type NotesFormat = "html" | "markdown" | "plain-text" | "link";
 
 export type Optimization = "savedStates" | "preferences" | "appDatabases" | "loginItems" | "launchAgents" | "quickLook" | "sharedFileLists" | "networkVolumes" | "dnsCache" | "networkStack" | "spotlight" | "notifications" | "quarantine";
 
+export interface Outcome {
+  status: Status;
+  message: string;
+  review?: Review;
+}
+
 export interface Package {
   kind: Kind;
   name: string;
@@ -123,7 +129,7 @@ export type Stage = "download" | "install" | "waiting";
 
 export type State = "pinned" | "outdated" | "current";
 
-export type Status = "running" | "applied" | "unchanged" | "skipped" | "unavailable" | "attention" | "failed";
+export type Status = "applied" | "unchanged" | "skipped" | "unavailable" | "attention" | "failed";
 
 export interface Sync {
   ahead: number;
@@ -132,7 +138,9 @@ export interface Sync {
 
 export interface Task {
   optimization: Optimization;
-  /** Privileged tasks ask for an administrator's password. */
+  group: string;
+  name: string;
+  description: string;
   privileged: boolean;
 }
 
@@ -146,10 +154,7 @@ export interface Tracking {
 
 export interface Update {
   optimization: Optimization;
-  status: Status;
-  message: string;
-  /** Review names what the user should look at when Status is Attention. */
-  review?: Review;
+  outcome?: Outcome;
 }
 
 export interface Usage {
@@ -186,7 +191,6 @@ export const OptimizeService = {
   inspect: bind<[], Machine>("OptimizeService.Inspect", () => []),
   review: bind<[Review], void>("OptimizeService.Review", (target: Review) => [target]),
   run: bind<[Optimization[], Channel<Update>], void>("OptimizeService.Run", (optimizations: Optimization[], updates: Channel<Update>) => [optimizations, updates]),
-  /** Tasks returns every task in the order they are shown. */
   tasks: bind<[], Task[]>("OptimizeService.Tasks", () => []),
 } as const;
 
