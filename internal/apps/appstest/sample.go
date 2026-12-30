@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 var (
@@ -30,15 +31,36 @@ func Release(t testing.TB, executable string, unsigned ...string) []byte {
 	App{ID: Sample.ID, Version: released, Executable: executable}.Make(t, app)
 
 	for _, name := range unsigned {
-		Must(t, os.WriteFile(filepath.Join(app, "Contents", name), []byte("added after signing"), 0o644))
+		testutil.Must(t, os.WriteFile(filepath.Join(app, "Contents", name), []byte("added after signing"), 0o644))
 	}
 
 	Zip(t, folder, archive)
 
 	content, err := os.ReadFile(archive)
-	Must(t, err)
+	testutil.Must(t, err)
 
 	return content
+}
+
+func ScratchHome(t testing.TB) string {
+	t.Helper()
+
+	home := testutil.Home(t)
+	t.Setenv("HOME", home)
+	t.Setenv("TMPDIR", t.TempDir())
+	t.Cleanup(func() { testutil.Must(t, NothingStaged()) })
+	return home
+}
+
+func NothingStaged() error {
+	entries, err := os.ReadDir(os.TempDir())
+	if err != nil {
+		return err
+	}
+	if len(entries) != 0 {
+		return fmt.Errorf("staged work left behind: %v", entries)
+	}
+	return nil
 }
 
 func installedIn(home string) string {
@@ -50,6 +72,10 @@ type Sparkle struct {
 	Archive http.Handler
 	Signed  []byte
 	Notes   string
+}
+
+func (a App) Sparkle(zip []byte, notes string) Sparkle {
+	return Sparkle{App: a, Archive: content(zip), Signed: zip, Notes: notes}
 }
 
 func (s Sparkle) Install(t testing.TB, home string) string {
@@ -68,9 +94,9 @@ func (s Sparkle) Install(t testing.TB, home string) string {
 </item></channel></rss>`, released, s.Notes, signature))
 
 	app, path := s.App, installedIn(home)
-	app.Info = map[string]string{"SUFeedURL": origin + "/appcast.xml", "SUPublicEDKey": signer.Key}
+	app.info = map[string]string{"SUFeedURL": origin + "/appcast.xml", "SUPublicEDKey": signer.Key}
 	app.Make(t, path)
-	Must(t, os.MkdirAll(filepath.Join(path, "Contents/Frameworks/Sparkle.framework"), 0o755))
+	testutil.Must(t, os.MkdirAll(filepath.Join(path, "Contents/Frameworks/Sparkle.framework"), 0o755))
 
 	return path
 }
@@ -85,20 +111,20 @@ func (e Electron) Install(t testing.TB, home string) string {
 	t.Helper()
 
 	digest := sha512.Sum512(e.Summed)
-	origin := serve(t, Content(e.Zip), "latest-mac.yml", fmt.Appendf(nil,
+	origin := serve(t, content(e.Zip), "latest-mac.yml", fmt.Appendf(nil,
 		"version: %s\nfiles:\n  - url: Sample.zip\n    sha512: %s\n", released, base64.StdEncoding.EncodeToString(digest[:])))
 
 	path := installedIn(home)
 	e.App.Make(t, path)
-	Must(t, os.Mkdir(filepath.Join(path, "Contents/Resources"), 0o755))
-	Must(t, os.WriteFile(filepath.Join(path, "Contents/Resources/app-update.yml"),
+	testutil.Must(t, os.Mkdir(filepath.Join(path, "Contents/Resources"), 0o755))
+	testutil.Must(t, os.WriteFile(filepath.Join(path, "Contents/Resources/app-update.yml"),
 		fmt.Appendf(nil, "provider: generic\nurl: %s\n", origin), 0o644))
 
 	return path
 }
 
-func Content(content []byte) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(content) })
+func content(data []byte) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(data) })
 }
 
 func serve(t testing.TB, archive http.Handler, feedName string, feed []byte) string {
@@ -106,7 +132,7 @@ func serve(t testing.TB, archive http.Handler, feedName string, feed []byte) str
 
 	mux := http.NewServeMux()
 	mux.Handle("/Sample.zip", archive)
-	mux.Handle("/"+feedName, Content(feed))
+	mux.Handle("/"+feedName, content(feed))
 
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
@@ -118,7 +144,7 @@ func Launch(t testing.TB, app string) (*exec.Cmd, <-chan struct{}) {
 	t.Helper()
 
 	running, exited := exec.Command(executableOf(app), "300"), make(chan struct{})
-	Must(t, running.Start())
+	testutil.Must(t, running.Start())
 
 	go func() {
 		defer close(exited)
@@ -150,35 +176,43 @@ func MakeRecorder(t testing.TB) Recorder {
 
 	folder := t.TempDir()
 	recorder := Recorder{Executable: filepath.Join(folder, "script"), record: filepath.Join(folder, "launched")}
-	Must(t, os.WriteFile(recorder.Executable, fmt.Appendf(nil, "#!/bin/sh\necho \"$0\" > '%s'\n", recorder.record), 0o755))
+	testutil.Must(t, os.WriteFile(recorder.Executable, fmt.Appendf(nil, "#!/bin/sh\necho \"$0\" > '%s'\n", recorder.record), 0o755))
 
 	return recorder
 }
 
-func (r Recorder) Launched(app string) error {
-	if path, err := os.ReadFile(r.record); err != nil || string(path) != executableOf(app)+"\n" {
-		return fmt.Errorf("the app was not launched: %q, %v", path, err)
-	}
+func (r Recorder) ExpectLaunch(t testing.TB, app string) {
+	t.Helper()
 
-	return nil
+	testutil.Poll(t, func() error {
+		path, err := os.ReadFile(r.record)
+		if err != nil {
+			return err
+		}
+		if string(path) != executableOf(app)+"\n" {
+			return fmt.Errorf("expected %s to launch, got %q", app, path)
+		}
+		return nil
+	})
 }
 
 func ExpectVersion(t testing.TB, app, want string) {
 	t.Helper()
 
 	read, err := bundle.Read(app)
-	Must(t, err)
+	testutil.Must(t, err)
 
 	if read.Version != want {
 		t.Fatalf("%s has version %s, want %s", app, read.Version, want)
 	}
 }
 
-func ExpectAlone(t testing.TB, app string) {
+func ExpectInstalled(t testing.TB, app, want string) {
 	t.Helper()
+	ExpectVersion(t, app, want)
 
 	entries, err := os.ReadDir(filepath.Dir(app))
-	Must(t, err)
+	testutil.Must(t, err)
 
 	if len(entries) != 1 {
 		t.Fatalf("%s holds %v, want only the app", filepath.Dir(app), entries)

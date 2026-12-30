@@ -1,67 +1,92 @@
 package packages
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
-const ffmpeg = `{
-	"name": "ffmpeg", "full_name": "ffmpeg", "tap": "homebrew/core", "desc": "Play audio",
-	"homepage": "https://ffmpeg.org/", "versions": {"stable": "8.0", "head": "HEAD"}, "revision": %d,
-	"installed": [
-		{"version": "6.0", "installed_on_request": true},
-		{"version": "7.1", "installed_on_request": false}
-	],
-	"linked_keg": %s, "pinned": %t, "outdated": true
-}`
-
-const orbstack = `{
-	"token": "orbstack", "full_token": "orbstack", "tap": "homebrew/cask", "desc": null,
-	"homepage": null, "version": "2.0", "installed": "1.9", "outdated": true
-}`
-
-func TestInventory(t *testing.T) {
-	formula := Package{
-		Kind: Formula, Name: "ffmpeg", FullName: "ffmpeg", Description: "Play audio",
-		Homepage: "https://ffmpeg.org/", Tap: "homebrew/core", Version: "7.1", Latest: "8.0",
-		Requested: true, State: Outdated,
-	}
-	linked, revised, pinned := formula, formula, formula
-	linked.Version = "6.0"
-	revised.Latest = "8.0_2"
-	pinned.State = Pinned
-
-	cask := Package{
-		Kind: Cask, Name: "orbstack", FullName: "orbstack", Tap: "homebrew/cask",
-		Version: "1.9", Latest: "2.0", Requested: true, State: Outdated,
+func TestInventoryCombinesAndSortsKegsAndCasks(t *testing.T) {
+	const info = `{
+		"formulae": [
+			{"name": "shell", "full_name": "team/tools/shell", "versions": {"head": "HEAD"},
+			 "installed": [{"version": "HEAD-abc"}], "pinned": false, "outdated": false},
+			{"name": "ffmpeg", "full_name": "ffmpeg", "tap": "homebrew/core", "desc": "Play audio",
+			 "homepage": "https://ffmpeg.org/", "versions": {"stable": "8.0", "head": "HEAD"},
+			 "installed": [{"version": "6.0", "installed_on_request": true}, {"version": "7.1", "installed_on_request": false}],
+			 "linked_keg": null, "pinned": false, "outdated": true}
+		],
+		"casks": [
+			{"token": "orbstack", "full_token": "orbstack", "tap": "homebrew/cask", "desc": null,
+			 "homepage": null, "version": "2.0", "installed": "1.9", "outdated": true},
+			{"token": "app", "full_token": "team/tools/app", "version": "2", "installed": "1", "pinned": true, "outdated": true}
+		]
+	}`
+	want := []Package{
+		{Kind: Cask, Name: "app", FullName: "team/tools/app", Version: "1", Latest: "2", Requested: true, State: Pinned},
+		{
+			Kind: Formula, Name: "ffmpeg", FullName: "ffmpeg", Description: "Play audio",
+			Homepage: "https://ffmpeg.org/", Tap: "homebrew/core", Version: "7.1", Latest: "8.0", Requested: true, State: Outdated,
+		},
+		{
+			Kind: Cask, Name: "orbstack", FullName: "orbstack", Tap: "homebrew/cask",
+			Version: "1.9", Latest: "2.0", Requested: true, State: Outdated,
+		},
+		{Kind: Formula, Name: "shell", FullName: "team/tools/shell", Version: "HEAD-abc", Latest: "HEAD-abc", State: Current},
 	}
 
-	for name, test := range map[string]struct {
-		formula string
-		want    Package
-	}{
-		"newest keg when none is linked": {fmt.Sprintf(ffmpeg, 0, "null", false), formula},
-		"linked keg":                     {fmt.Sprintf(ffmpeg, 0, `"6.0"`, false), linked},
-		"revision":                       {fmt.Sprintf(ffmpeg, 2, "null", false), revised},
-		"pinned is never outdated":       {fmt.Sprintf(ffmpeg, 0, "null", true), pinned},
-	} {
-		t.Run(name, func(t *testing.T) {
-			got, err := parseInventory(fmt.Sprintf(`{"casks": [%s], "formulae": [%s]}`, orbstack, test.formula))
-
-			if want := []Package{test.want, cask}; err != nil || !slices.Equal(got, want) {
-				t.Fatalf("got %+v, %v\nwant %+v", got, err, want)
-			}
-		})
+	if got, err := parseInventory(info); err != nil || !slices.Equal(got, want) {
+		t.Fatalf("inventory: %+v, %v\nwant %+v", got, err, want)
 	}
 }
 
-func TestInventoryRejectsUnknownShape(t *testing.T) {
-	for _, info := range []string{`{"formulae": [{}], "casks": []}`, `{}`, `brew`} {
-		_, err := parseInventory(info)
+func TestLinkedKegAndPinOverrideNewerVersions(t *testing.T) {
+	check := func(minor, revision uint8, linked, pinned bool) bool {
+		older := fmt.Sprintf("6.%d", minor)
+		want := Package{
+			Kind: Formula, Name: "ffmpeg", FullName: "ffmpeg", Requested: true,
+			Version: "7.1", Latest: "8.0", State: Outdated,
+		}
 
-		if err == nil || err.Error() != "brew described its packages in an unexpected shape." {
-			t.Fatalf("%s: got %v", info, err)
+		link := "null"
+		if linked {
+			link = fmt.Sprintf("%q", older)
+			want.Version = older
+		}
+		if pinned {
+			want.State = Pinned
+		}
+		if revision != 0 {
+			want.Latest = fmt.Sprintf("8.0_%d", revision)
+		}
+
+		info := fmt.Sprintf(`{"formulae": [{
+			"name": "ffmpeg", "full_name": "ffmpeg", "versions": {"stable": "8.0"},
+			"installed": [{"version": %q, "installed_on_request": true}, {"version": "7.1"}],
+			"linked_keg": %s, "revision": %d, "pinned": %t, "outdated": true
+		}], "casks": []}`, older, link, revision, pinned)
+
+		got, err := parseInventory(info)
+		if err != nil || len(got) != 1 || got[0] != want {
+			t.Logf("%s: got %+v, %v; want %+v", info, got, err, want)
+			return false
+		}
+		return true
+	}
+
+	testutil.Check(t, 400, check)
+}
+
+func TestInventoryRejectsPartialResults(t *testing.T) {
+	for _, info := range []string{
+		`brew`, `{}`, `{"formulae":[]}`, `{"casks":[]}`, `{"formulae":[{}],"casks":[]}`,
+		`{"formulae":[],"casks":[{"token":"app","full_token":"app","version":"2","installed":"1","outdated":true},{}]}`,
+	} {
+		if got, err := parseInventory(info); got != nil || !errors.Is(err, errShape) {
+			t.Errorf("%s: got %+v, %v; want no packages and %v", info, got, err, errShape)
 		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/apptest"
@@ -16,6 +17,7 @@ import (
 	"github.com/theBucky/eggy/internal/apps/feeds"
 	"github.com/theBucky/eggy/internal/apps/install"
 	"github.com/theBucky/eggy/internal/apps/verify"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -32,56 +34,77 @@ func makeRelease(t *testing.T) string {
 	return folder
 }
 
-func stage(t *testing.T, folder string, archives ...string) (string, *install.Staged, error) {
+func installedApp(t *testing.T) bundle.Bundle {
 	t.Helper()
-	t.Setenv("TMPDIR", t.TempDir())
-
-	path := filepath.Join(t.TempDir(), "Installed.app")
+	path := filepath.Join(appstest.ScratchHome(t), "Installed.app")
 	appstest.Sample.Make(t, path)
 
 	installed, err := bundle.Read(path)
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 
-	server := httptest.NewServer(http.FileServer(http.Dir(folder)))
-	defer server.Close()
+	return installed
+}
+
+func stage(t *testing.T, app bundle.Bundle, folder string, archives ...string) (*install.Staged, error) {
+	t.Helper()
+
+	files := http.FileServer(http.Dir(folder))
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests = append(requests, r.URL.Path[1:])
+		files.ServeHTTP(w, r)
+	}))
 
 	var updates []feeds.Update
 	for _, archive := range archives {
 		updates = append(updates, feeds.Update{
 			Release: feeds.Release{URL: server.URL + "/" + archive},
 			Verify: func(ctx context.Context, _, replacement string) error {
-				return verify.Signer(ctx, path, replacement)
+				return verify.Signer(ctx, app.Path, replacement)
 			},
 		})
 	}
 
-	staged, err := install.Stage(t.Context(), installed, updates, install.Progress{Downloading: func(*int) {}, Installing: func() {}})
-
-	t.Cleanup(func() {
-		if staged != nil {
-			staged.Discard()
-		}
-
-		left, err := os.ReadDir(os.TempDir())
-		appstest.Must(t, err)
-
-		if len(left) > 0 {
-			t.Fatalf("left %v behind", left)
-		}
+	var percents []int
+	var attempts int
+	staged, err := install.Stage(t.Context(), app, updates, install.Progress{
+		Downloading: func(percent *int) {
+			if percent == nil {
+				t.Error("archive of known size has no progress")
+				return
+			}
+			percents = append(percents, *percent)
+		},
+		Installing: func() {
+			attempts++
+			if len(percents) < 2 || percents[0] != 0 || percents[len(percents)-1] != 100 || !slices.IsSorted(percents) {
+				t.Errorf("download %d: progress %v, want 0 through 100", attempts, percents)
+			}
+			percents = nil
+		},
 	})
+	server.Close()
+	if !slices.Equal(requests, archives) || attempts != len(archives) {
+		t.Errorf("requested %q, unpacked %d; want %q in order", requests, attempts, archives)
+	}
+	if staged != nil {
+		t.Cleanup(staged.Discard)
+	}
+	if (err == nil) != (staged != nil) {
+		t.Fatalf("stage returned %+v, %v", staged, err)
+	}
+	appstest.ExpectInstalled(t, app.Path, app.Version)
 
-	return path, staged, err
+	return staged, err
 }
 
 func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
-	release := makeRelease(t)
-	folder := t.TempDir()
-	elsewhere := filepath.Join(t.TempDir(), "Renamed.app")
-	appstest.Must(t, os.Rename(filepath.Join(release, "Renamed.app"), elsewhere))
-	appstest.Must(t, os.Symlink(elsewhere, filepath.Join(release, "Renamed.app")))
+	app := installedApp(t)
+	release, folder := t.TempDir(), t.TempDir()
+	testutil.Must(t, os.Symlink(app.Path, filepath.Join(release, "Renamed.app")))
 	appstest.Zip(t, release, filepath.Join(folder, "release.zip"))
 
-	_, _, err := stage(t, folder, "release.zip")
+	_, err := stage(t, app, folder, "release.zip")
 	if err == nil || err.Error() != "The download holds no app with the identifier com.example.sample." {
 		t.Fatalf("got %v", err)
 	}
@@ -89,28 +112,33 @@ func TestStageRefusesALinkToTheInstalledApp(t *testing.T) {
 
 func TestStageFallsBackToTheNextUpdate(t *testing.T) {
 	folder := t.TempDir()
-	appstest.Must(t, os.WriteFile(filepath.Join(folder, "corrupt.delta"), []byte("spk!\x05\x00corrupt"), 0o644))
+	testutil.Must(t, os.WriteFile(filepath.Join(folder, "corrupt.delta"), []byte("spk!\x05\x00corrupt"), 0o644))
 	appstest.Zip(t, makeRelease(t), filepath.Join(folder, "release.zip"))
 
-	_, _, err := stage(t, folder, "corrupt.delta", "release.zip")
-	appstest.Must(t, err)
+	_, err := stage(t, installedApp(t), folder, "corrupt.delta", "release.zip")
+	testutil.Must(t, err)
+	left, err := os.ReadDir(os.TempDir())
+	testutil.Must(t, err)
+	if len(left) != 1 {
+		t.Fatalf("staged %v, want only the full release", left)
+	}
 }
 
 func TestSwapKeepsTheAppWhenTheReleaseIsGone(t *testing.T) {
 	folder := t.TempDir()
 	appstest.Zip(t, makeRelease(t), filepath.Join(folder, "release.zip"))
 
-	app, staged, err := stage(t, folder, "release.zip")
-	appstest.Must(t, err)
-	appstest.Must(t, os.RemoveAll(os.TempDir()))
-	appstest.Must(t, os.Mkdir(os.TempDir(), 0o700))
+	apptest.Reset()
+	app := installedApp(t)
+	staged, err := stage(t, app, folder, "release.zip")
+	testutil.Must(t, err)
+	staged.Discard()
 
 	if _, err := staged.Swap(t.Context()); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("got %v", err)
 	}
 
-	appstest.ExpectVersion(t, app, "1.0.0")
-	appstest.ExpectAlone(t, app)
+	appstest.ExpectInstalled(t, app.Path, app.Version)
 
 	if trashed := apptest.Trashed(); len(trashed) > 0 {
 		t.Fatalf("trashed %q", trashed)

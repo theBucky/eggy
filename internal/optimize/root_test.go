@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/theBucky/eggy/internal/command"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func runBatch(t *testing.T, plans ...plan) []exit {
@@ -19,19 +20,16 @@ func runBatch(t *testing.T, plans ...plan) []exit {
 end run`
 
 	printed, err := command.Command{Path: "/usr/bin/osascript", Args: []string{"-e", unprivileged, batchScript(plans)}}.Output(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	exits, err := readBatch(printed, len(plans))
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	return exits
 }
 
 func TestBatchReportsEachScriptInOrder(t *testing.T) {
+	t.Parallel()
 	got := runBatch(t,
 		plan{script: "echo one"},
 		plan{script: "echo two >&2; exit 3"},
@@ -42,6 +40,14 @@ func TestBatchReportsEachScriptInOrder(t *testing.T) {
 
 	if !slices.Equal(got, want) {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestBatchRejectsMissingOrUnreadableExitCodes(t *testing.T) {
+	for _, text := range []string{"one\x1f0\x1e", "one\x1f0\x1etwo\x1f1", "one\x1f0\x1etwo\x1f?\x1e"} {
+		if got, err := readBatch(text, 2); got != nil || !errors.Is(err, errUnreported) {
+			t.Fatalf("incomplete batch %q returned %+v, %v", text, got, err)
+		}
 	}
 }
 
@@ -59,6 +65,7 @@ func TestShellCommandPassesArgumentsUnchanged(t *testing.T) {
 }
 
 func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
+	t.Parallel()
 	folder := t.TempDir()
 	unsafe := filepath.Join(folder, "unsafe")
 	ran := filepath.Join(folder, "ran")
@@ -93,9 +100,7 @@ func TestGuardStopsTaskThatTurnsUnsafe(t *testing.T) {
 		t.Fatalf("got %+v, %v", second, err)
 	}
 
-	if err := os.Remove(unsafe); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, os.Remove(unsafe))
 
 	if outcome, err := prepared.interpret(runBatch(t, prepared)[0]); err != nil || outcome != applied {
 		t.Fatalf("got %+v, %v", outcome, err)

@@ -2,25 +2,25 @@ package optimize
 
 import (
 	"bytes"
-	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func query(t *testing.T, database string, statements ...string) string {
 	t.Helper()
 
 	printed, err := sqlite(t.Context(), database, 10*time.Second, statements...)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	return printed
 }
 
 func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
+	t.Parallel()
 	database := filepath.Join(t.TempDir(), "History.db")
 	query(t, database, "CREATE TABLE visits (id INTEGER PRIMARY KEY, page BLOB);",
 		"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) INSERT INTO visits SELECT i, zeroblob(4000) FROM n;")
@@ -35,7 +35,7 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 		t.Fatalf("sparse: got %v, %v", result, err)
 	}
 
-	if got := query(t, database, "SELECT count(*) FROM visits;", "PRAGMA freelist_count;"); got != "20\n0" {
+	if got := query(t, database, "SELECT count(*), sum(id), sum(length(page)) FROM visits;", "PRAGMA freelist_count;"); got != "20|210|80000\n0" {
 		t.Fatalf("after compacting: %q", got)
 	}
 
@@ -44,9 +44,7 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 		"UPDATE sqlite_schema SET sql = 'CREATE INDEX visited ON visits (page)' WHERE name = 'visited';")
 
 	corrupt, err := os.ReadFile(database)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	_, err = compactDatabase(t.Context(), database)
 	if err == nil || err.Error() != "History.db failed its integrity check, so it was left as is." {
@@ -59,20 +57,15 @@ func TestCompactDatabaseVacuumsOnlySparseSoundDatabases(t *testing.T) {
 }
 
 func TestOnlyNotificationsOlderThan30DaysAreDeleted(t *testing.T) {
+	t.Parallel()
 	database := filepath.Join(t.TempDir(), "db")
-	delivered := func(age time.Duration) string {
-		since := time.Now().Add(-age).Sub(time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC))
+	query(t, database, `CREATE TABLE record (name TEXT, delivered_date REAL);
+		INSERT INTO record VALUES
+		('old',unixepoch('now','-30 days','-1 hour')-unixepoch('2001-01-01')),
+		('recent',unixepoch('now','-30 days','+1 hour')-unixepoch('2001-01-01')),
+		('undelivered',NULL);`)
 
-		return fmt.Sprintf("%f", since.Seconds())
-	}
-
-	const month = 30 * 24 * time.Hour
-
-	query(t, database, "CREATE TABLE record (name TEXT, delivered_date REAL);",
-		fmt.Sprintf("INSERT INTO record VALUES ('old', %s), ('recent', %s), ('undelivered', NULL);",
-			delivered(month+time.Hour), delivered(month-time.Hour)))
-
-	if left := query(t, database, deleteOldRecords, "SELECT name FROM record;"); left != "recent\nundelivered" {
+	if left := query(t, database, deleteOldRecords, "SELECT name FROM record ORDER BY name;"); left != "recent\nundelivered" {
 		t.Fatalf("kept %q", left)
 	}
 }
@@ -90,7 +83,10 @@ func TestQuarantineClearsTheHistory(t *testing.T) {
 		{Status: Unchanged, Message: "No download history."},
 	} {
 		if outcome, err := quarantine(t.Context()); err != nil || outcome != want {
-			t.Fatalf("got %+v, %v", outcome, err)
+			t.Fatalf("got %+v, %v; want %+v", outcome, err, want)
+		}
+		if left := query(t, database, "SELECT count(*) FROM LSQuarantineEvent;"); left != "0" {
+			t.Fatalf("kept %s quarantine records", left)
 		}
 	}
 }

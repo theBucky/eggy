@@ -2,53 +2,26 @@ package packages
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/egoist/mygo"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
-var bin string
-
 func TestMain(m *testing.M) {
-	home, err := os.MkdirTemp("", "eggy-packages-")
-	if err != nil {
-		log.Panic(err)
-	}
-	defer os.RemoveAll(home)
-
-	bin = filepath.Join(home, "bin")
-	shell := filepath.Join(home, "shell.sh")
-
-	if err := errors.Join(
-		os.Mkdir(bin, 0o755),
-		os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s:/usr/bin:/bin'\n", bin), 0o755),
-		os.Setenv("HOME", home),
-		os.Setenv("SHELL", shell),
-	); err != nil {
-		log.Panic(err)
-	}
-
-	m.Run()
+	testutil.RunWithLogin(m)
 }
 
 func installBrew(t *testing.T, script string) {
 	t.Helper()
 
-	brew := filepath.Join(bin, "brew")
-	if err := os.WriteFile(brew, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { os.Remove(brew) })
-}
-
-func upgrade(ctx context.Context) error {
-	return (&Service{}).Upgrade(ctx, Formula, "ffmpeg", &mygo.Channel[string]{})
+	bin := filepath.Join(os.Getenv("HOME"), "bin")
+	testutil.Must(t, os.Mkdir(bin, 0o755))
+	t.Cleanup(func() { os.RemoveAll(bin) })
+	testutil.Must(t, os.WriteFile(filepath.Join(bin, "brew"), []byte("#!/bin/sh\n"+script), 0o755))
 }
 
 func TestCheckWithoutHomebrewFindsNoInventory(t *testing.T) {
@@ -60,23 +33,22 @@ func TestCheckWithoutHomebrewFindsNoInventory(t *testing.T) {
 func TestUpgradeFailsWithTheErrorThatBrewPrints(t *testing.T) {
 	installBrew(t, `echo "==> Fetching ffmpeg" >&2; echo "Error: ffmpeg is broken" >&2; exit 1`)
 
-	if err := upgrade(t.Context()); err == nil || err.Error() != "ffmpeg is broken" {
+	if err := (&Service{}).Upgrade(t.Context(), Formula, "ffmpeg", &mygo.Channel[string]{}); err == nil || err.Error() != "ffmpeg is broken" {
 		t.Fatalf("got %v", err)
 	}
 }
 
 func TestUpgradeFinishesWhenItsPageIsGone(t *testing.T) {
 	record := filepath.Join(t.TempDir(), "upgraded")
-	installBrew(t, fmt.Sprintf(`echo "$*" > '%s'`, record))
+	installBrew(t, fmt.Sprintf(`test -x "$SUDO_ASKPASS" || exit 1
+printf '%%s\n' "$@" >> '%s'`, record))
 
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-
-	if err := upgrade(ctx); err != nil {
-		t.Fatal(err)
+	var service Service
+	for _, pkg := range []Package{{Kind: Formula, FullName: "ffmpeg"}, {Kind: Cask, FullName: "team/tools/app"}} {
+		testutil.Must(t, service.Upgrade(ctx, pkg.Kind, pkg.FullName, &mygo.Channel[string]{}))
 	}
-
-	if ran, err := os.ReadFile(record); err != nil || string(ran) != "upgrade --formula ffmpeg\n" {
-		t.Fatalf("brew ran with %q, %v", ran, err)
-	}
+	const want = "upgrade\n--formula\nffmpeg\nupgrade\n--cask\nteam/tools/app\n"
+	testutil.ExpectFile(t, record, want)
 }

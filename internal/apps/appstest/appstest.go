@@ -10,15 +10,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
-	"time"
 
+	"github.com/theBucky/eggy/internal/testutil"
 	"howett.net/plist"
 )
 
 type App struct {
 	ID         string
 	Version    string
-	Info       map[string]string
+	info       map[string]string
 	Executable string
 	// Without an explicit requirement, ad hoc signatures identify a single build.
 	Requirement string
@@ -36,19 +36,19 @@ func (a App) Make(t testing.TB, path string) {
 		"CFBundleVersion":            a.Version,
 		"LSUIElement":                true,
 	}
-	for key, value := range a.Info {
+	for key, value := range a.info {
 		info[key] = value
 	}
 
 	encoded, err := plist.Marshal(info, plist.XMLFormat)
-	Must(t, err)
+	testutil.Must(t, err)
 
 	program, err := os.ReadFile(cmp.Or(a.Executable, "/usr/bin/true"))
-	Must(t, err)
+	testutil.Must(t, err)
 
-	Must(t, os.MkdirAll(filepath.Join(path, "Contents/MacOS"), 0o755))
-	Must(t, os.WriteFile(executableOf(path), program, 0o755))
-	Must(t, os.WriteFile(filepath.Join(path, "Contents/Info.plist"), encoded, 0o644))
+	testutil.Must(t, os.MkdirAll(filepath.Join(path, "Contents/MacOS"), 0o755))
+	testutil.Must(t, os.WriteFile(executableOf(path), program, 0o755))
+	testutil.Must(t, os.WriteFile(filepath.Join(path, "Contents/Info.plist"), encoded, 0o644))
 
 	requirement := cmp.Or(a.Requirement, fmt.Sprintf("identifier %q", a.ID))
 	run(t, "/usr/bin/codesign", "--force", "--sign", "-", "-r=designated => "+requirement, path)
@@ -63,21 +63,6 @@ func Zip(t testing.TB, folder, archive string) {
 	run(t, "/usr/bin/ditto", "-c", "-k", folder, archive)
 }
 
-// ps reports resolved paths, but the temporary directory can be a symlink.
-func MakeHome(t testing.TB) string {
-	t.Helper()
-	t.Setenv("TMPDIR", t.TempDir())
-
-	home, err := filepath.EvalSymlinks(t.TempDir())
-	Must(t, err)
-
-	return home
-}
-
-func Trashed(home, name string) string {
-	return filepath.Join(home, ".Trash", name)
-}
-
 type Signer struct {
 	Key     string
 	private ed25519.PrivateKey
@@ -87,7 +72,7 @@ func MakeSigner(t testing.TB) Signer {
 	t.Helper()
 
 	public, private, err := ed25519.GenerateKey(rand.Reader)
-	Must(t, err)
+	testutil.Must(t, err)
 
 	return Signer{Key: base64.StdEncoding.EncodeToString(public), private: private}
 }
@@ -101,25 +86,5 @@ func run(t testing.TB, path string, args ...string) {
 
 	if output, err := exec.Command(path, args...).CombinedOutput(); err != nil {
 		t.Fatalf("%s %q: %v\n%s", path, args, err, output)
-	}
-}
-
-func Must(t testing.TB, err error) {
-	t.Helper()
-
-	if err != nil {
-		t.Fatal(err)
-	}
-}
-
-func Poll(t testing.TB, attempt func() error) {
-	t.Helper()
-
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(50 * time.Millisecond) {
-		if err := attempt(); err == nil {
-			return
-		} else if time.Now().After(deadline) {
-			t.Fatal(err)
-		}
 	}
 }

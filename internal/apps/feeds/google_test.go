@@ -16,19 +16,25 @@ func TestReadGoogleOffersOnlySecureDownloadsWithAChecksum(t *testing.T) {
 		]}]}}`, checksum, address)
 	}
 
-	for _, test := range []struct{ app, expected string }{
-		{offer("ab", "https://example.com/a.crx3"), "https://example.com/a.crx3"},
-		{offer("ab", "http://example.org/a.crx3"), "The update offers no secure download."},
-		{offer("", "https://example.com/a.crx3"), malformed},
-		{`{"status": "ok", "updatecheck": {"status": "noupdate"}}`, ""},
-		{`{"status": "ok", "updatecheck": {"status": "error-internal"}}`, "The update server answered error-internal."},
-		{`{"status": "error-unknownApplication"}`, "The update server answered error-unknownApplication."},
-		{`{"status": "ok"}`, malformed},
+	const secure = "https://example.com/a.crx3"
+	for _, test := range []struct {
+		name, app string
+		want      *Release
+		failure   string
+	}{
+		{"secure mirror", offer("ab", secure), &Release{URL: secure, Version: "2.0", Build: "2.0", Size: 9}, ""},
+		{"insecure mirrors", offer("ab", "http://example.org/a.crx3"), nil, "The update offers no secure download."},
+		{"missing digest", offer("", secure), nil, malformed},
+		{"invalid digest", offer("zz", secure), nil, malformed},
+		{"current", `{"status": "ok", "updatecheck": {"status": "noupdate"}}`, nil, ""},
+		{"check failed", `{"status": "ok", "updatecheck": {"status": "error-internal"}}`, nil, "The update server answered error-internal."},
+		{"unknown app", `{"status": "error-unknownApplication"}`, nil, "The update server answered error-unknownApplication."},
+		{"missing check", `{"status": "ok"}`, nil, malformed},
 	} {
-		reply := `)]}'{"response": {"apps": [` + test.app + `]}}`
-
-		if got := answerOf(readGoogle(bundle.Bundle{}, []byte(reply))); got != test.expected {
-			t.Errorf("%s gives %q, want %q", test.app, got, test.expected)
-		}
+		t.Run(test.name, func(t *testing.T) {
+			reply := `)]}'{"response": {"apps": [` + test.app + `]}}`
+			updates, err := readGoogle(bundle.Bundle{}, []byte(reply))
+			expectRelease(t, updates, err, test.want, test.failure)
+		})
 	}
 }

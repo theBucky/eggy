@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/theBucky/eggy/internal/apps/appstest"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 // macOS limits Unix socket paths to 104 bytes.
@@ -37,14 +37,6 @@ func TestMain(m *testing.M) {
 	m.Run()
 }
 
-// The preferences daemon ignores the app's HOME.
-// The sandbox blocks setuid programs such as ps by default.
-const profile = `(version 1)
-(allow default)
-(deny file-read* (subpath "/Applications"))
-(deny user-preference-write)
-(allow process-exec* (with no-sandbox) (literal "/bin/ps"))`
-
 //go:embed page.js
 var script string
 
@@ -56,36 +48,40 @@ type page struct {
 func openEggy(t *testing.T, home string) *page {
 	t.Helper()
 
-	frontend, err := filepath.Abs("../out")
-	appstest.Must(t, err)
+	root, err := filepath.Abs("..")
+	testutil.Must(t, err)
 
-	shell := filepath.Join(home, "shell.sh")
-	appstest.Must(t, os.WriteFile(shell, fmt.Appendf(nil, "#!/bin/sh\nprintf %%s '%s/bin:/usr/bin:/bin:/usr/sbin:/sbin'\n", home), 0o755))
+	shell, err := testutil.LoginShell(home)
+	testutil.Must(t, err)
 
 	sockets, err := os.MkdirTemp(scratch, "")
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 	socket := filepath.Join(sockets, "s")
 
-	app := exec.CommandContext(t.Context(), "/usr/bin/sandbox-exec", "-p", profile, filepath.Join(scratch, "eggy"))
+	app := exec.CommandContext(t.Context(), "/usr/bin/sandbox-exec",
+		"-f", filepath.Join(root, "tools/test.sb"), "-D", "APP=1", filepath.Join(scratch, "eggy"))
 	app.Dir = home
 	app.Env = []string{
 		"HOME=" + home,
 		// WebKit and AppKit consult CFFIXED_USER_HOME.
 		"CFFIXED_USER_HOME=" + home,
-		"TMPDIR=" + os.TempDir(),
+		"TMPDIR=" + t.TempDir(),
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CONFIG_SYSTEM=/dev/null",
 		"SHELL=" + shell,
 		"MYGO_AUTOMATION=" + socket,
-		"MYGO_FRONTEND_DIST=" + frontend,
+		"MYGO_DEV_BACKGROUND=1",
+		"MYGO_FRONTEND_DIST=" + filepath.Join(root, "out"),
 	}
 	app.Stdout, app.Stderr = t.Output(), t.Output()
 	app.Cancel = func() error { return app.Process.Signal(syscall.SIGTERM) }
 	app.WaitDelay = 5 * time.Second
 
-	appstest.Must(t, app.Start())
+	testutil.Must(t, app.Start())
 	t.Cleanup(func() { app.Wait() })
 
 	var conn net.Conn
-	appstest.Poll(t, func() (err error) {
+	testutil.Poll(t, func() (err error) {
 		conn, err = net.Dial("unix", socket)
 		return err
 	})
@@ -135,22 +131,15 @@ func (p *page) eval(expression string, value any) error {
 func (p *page) until(t *testing.T, method, role, text string) {
 	t.Helper()
 
-	appstest.Poll(t, func() error {
-		var done bool
-
-		if err := p.eval(fmt.Sprintf("Boolean(page.%s(%q, %q))", method, role, text), &done); err != nil {
+	action := fmt.Sprintf("page.%s(%q, %q) ? null : page.scope().innerText", method, role, text)
+	testutil.Poll(t, func() error {
+		var shown *string
+		if err := p.eval(action, &shown); err != nil {
 			return err
 		}
-
-		if !done {
-			var shown string
-			if err := p.eval("page.scope().innerText", &shown); err != nil {
-				return err
-			}
-
-			return fmt.Errorf("no %s %q to %s in:\n%s", role, text, method, shown)
+		if shown != nil {
+			return fmt.Errorf("no %s %q to %s in:\n%s", role, text, method, *shown)
 		}
-
 		return nil
 	})
 }
@@ -173,4 +162,10 @@ func (p *page) navigate(t *testing.T, button string) {
 func (p *page) see(t *testing.T, role, text string) {
 	t.Helper()
 	p.until(t, "find", role, text)
+}
+
+func (p *page) checkOneUpgrade(t *testing.T) {
+	t.Helper()
+	p.click(t, "Check")
+	p.see(t, "heading", "1 upgrade waiting")
 }

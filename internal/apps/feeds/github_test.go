@@ -47,30 +47,27 @@ func TestGitHubFeedStaysOnTheInstalledChannel(t *testing.T) {
 			"download/v2.0.0/latest-mac.yml":            infoOf("2.0.0"),
 		})
 
-	for installed, tag := range map[string]string{
-		"1.0.0":           "v2.0.0",
-		"1.0.0-alpha.1":   "v3.0.0-beta.1",
-		"1.0.0-beta.1":    "v3.0.0-beta.1",
-		"1.0.0-nightly.1": "v4.0.0-nightly.1",
-		"2.0.0":           "",
-		"2.1.0":           "",
-	} {
-		expected := ""
-		if tag != "" {
-			expected = releases.file(tag, "My-App.zip")
-		}
-
-		feed := gitHubFeed(bundle.Bundle{Version: installed}, releases, "latest")
-
-		if got := answerOf(feed.Check(t.Context())); got != expected {
-			t.Errorf("%s is offered %q, want %q", installed, got, expected)
-		}
+	offer := func(version string) *Release {
+		return &Release{Version: version, Build: version, URL: string(releases) + "/download/v" + version + "/My-App.zip"}
 	}
-
-	feed := gitHubFeed(bundle.Bundle{Version: "1.0.0-canary.1"}, releases, "latest")
-
-	if got := answerOf(feed.Check(t.Context())); got != "The repository has no release for this channel." {
-		t.Errorf("a channel without releases is offered %q", got)
+	for _, test := range []struct {
+		installed string
+		want      *Release
+		failure   string
+	}{
+		{"1.0.0", offer("2.0.0"), ""},
+		{"1.0.0-alpha.1", offer("3.0.0-beta.1"), ""},
+		{"1.0.0-beta.1", offer("3.0.0-beta.1"), ""},
+		{"1.0.0-nightly.1", offer("4.0.0-nightly.1"), ""},
+		{"2.0.0", nil, ""},
+		{"2.1.0", nil, ""},
+		{"1.0.0-canary.1", nil, "The repository has no release for this channel."},
+	} {
+		t.Run(test.installed, func(t *testing.T) {
+			feed := gitHubFeed(bundle.Bundle{Version: test.installed}, releases, "latest")
+			updates, err := feed.Check(t.Context())
+			expectRelease(t, updates, err, test.want, test.failure)
+		})
 	}
 }
 
@@ -81,9 +78,8 @@ func TestGitHubFeedFindsAStableReleaseFromACustomChannel(t *testing.T) {
 
 	feed := gitHubFeed(bundle.Bundle{Version: "1.0.0-beta.1"}, releases, "beta")
 
-	if got, want := answerOf(feed.Check(t.Context())), releases.file("v2.0.0", "My-App.zip"); got != want {
-		t.Fatalf("got %q, want %q", got, want)
-	}
+	updates, err := feed.Check(t.Context())
+	expectRelease(t, updates, err, &Release{Version: "2.0.0", Build: "2.0.0", URL: string(releases) + "/download/v2.0.0/My-App.zip"}, "")
 }
 
 func TestGitHubAssetFeedOffersTheNewestStableReleaseWithABuildForMacOS(t *testing.T) {
@@ -96,14 +92,14 @@ func TestGitHubAssetFeedOffersTheNewestStableReleaseWithABuildForMacOS(t *testin
 			"download/7.1.0/mac.dmg":        "installed",
 		})
 
-	for installed, expected := range map[string]string{
-		"7.1.0": releases.file("7.2.0", "mac.dmg"),
-		"7.2.0": "",
+	for installed, want := range map[string]*Release{
+		"7.1.0": {Version: "7.2.0", Build: "7.2.0", URL: string(releases) + "/download/7.2.0/mac.dmg", Size: 6},
+		"7.2.0": nil,
 	} {
-		feed := gitHubAssetFeed(bundle.Bundle{Version: installed}, releases, func(string) string { return "mac.dmg" })
-
-		if got := answerOf(feed.Check(t.Context())); got != expected {
-			t.Errorf("%s is offered %q, want %q", installed, got, expected)
-		}
+		t.Run(installed, func(t *testing.T) {
+			feed := gitHubAssetFeed(bundle.Bundle{Version: installed}, releases, func(string) string { return "mac.dmg" })
+			updates, err := feed.Check(t.Context())
+			expectRelease(t, updates, err, want, "")
+		})
 	}
 }

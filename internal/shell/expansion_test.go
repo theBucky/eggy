@@ -4,48 +4,34 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
-var area = mygo.Rectangle{X: -500, Y: 25, Width: 2560, Height: 1400}
-
-func eachExpansion(check func(bounds mygo.Rectangle, wanted int)) {
-	for width := minWidth; width <= area.Width; width += 47 {
-		for x := area.X; x <= area.X+area.Width-width; x += 43 {
-			for wanted := 0; wanted <= 1500; wanted += 75 {
-				check(mygo.Rectangle{X: x, Y: 100, Width: width, Height: 760}, wanted)
-			}
+func TestExpansionUsesTheRightEdgeFirstAndIsReversible(t *testing.T) {
+	testutil.Check(t, 10_000, func(x int16, width, left, right, extra uint8) bool {
+		bounds := mygo.Rectangle{X: int(x), Y: 100, Width: minWidth + int(width), Height: minHeight}
+		area := mygo.Rectangle{
+			X: bounds.X - int(left), Y: 25,
+			Width: bounds.Width + int(left) + int(right), Height: 1400,
 		}
-	}
-}
 
-func TestExpandingFitsTheDisplayAndCollapsingUndoesIt(t *testing.T) {
-	eachExpansion(func(bounds mygo.Rectangle, wanted int) {
-		e := expansionOf(bounds, area, wanted)
+		e := expansionOf(bounds, area, int(extra))
 		grown := e.expand(bounds)
-
-		if want := min(bounds.Width+wanted, area.Width); grown.Width != want {
-			t.Fatalf("%+v expanded by %d is %d wide, want %d", bounds, wanted, grown.Width, want)
-		}
-
-		if grown.X < area.X || grown.X+grown.Width > area.X+area.Width {
-			t.Fatalf("%+v expanded by %d leaves the display: %+v", bounds, wanted, grown)
-		}
-
-		if grown.X != bounds.X && grown.X+grown.Width != area.X+area.Width {
-			t.Fatalf("%+v expanded by %d moves left with room on its right: %+v", bounds, wanted, grown)
-		}
-
-		if got := e.collapse(grown); got != bounds {
-			t.Fatalf("%+v expanded by %d collapses to %+v", bounds, wanted, got)
-		}
+		want := bounds
+		want.Width = min(bounds.Width+int(extra), area.Width)
+		want.X = min(bounds.X, area.X+area.Width-want.Width)
+		return grown == want && e.collapse(grown) == bounds
 	})
 }
 
-func TestCollapsingAWindowNarrowedSinceKeepsTheMinimumWidth(t *testing.T) {
-	narrowed := mygo.Rectangle{X: 0, Y: 100, Width: 1200, Height: 760}
+func TestCollapseRespectsAResizeAtTheRightEdge(t *testing.T) {
+	display := mygo.Rectangle{Width: 1600, Height: 900}
+	original := mygo.Rectangle{X: 400, Y: 100, Width: 1200, Height: 760}
+	e := expansionOf(original, display, 400)
+	narrowed := e.expand(original)
+	narrowed.Width = 1200
 	want := mygo.Rectangle{X: 50, Y: 100, Width: 1150, Height: 760}
-
-	if got := (expansion{width: 400, shift: 400}).collapse(narrowed); got != want {
+	if got := e.collapse(narrowed); got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }

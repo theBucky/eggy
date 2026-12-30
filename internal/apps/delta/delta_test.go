@@ -3,7 +3,6 @@ package delta_test
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/binary"
 	"fmt"
 	"io/fs"
@@ -16,13 +15,13 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/theBucky/eggy/internal/apps/appstest"
 	"github.com/theBucky/eggy/internal/apps/delta"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 type entry struct {
 	content []byte
-	mode    uint32
+	mode    fs.FileMode
 	link    string
 }
 
@@ -74,7 +73,7 @@ var after = tree{
 	"Contents/Resources/script.sh":                           {content: []byte("#!/bin/sh"), mode: 0o755},
 	"Contents/Resources/becomes-link":                        {link: "kept.txt"},
 	"Contents/Resources/e\u0301.txt":                         {content: []byte("accent, changed"), mode: 0o644},
-	"Contents/Resources/added/empty":                         {mode: syscall.S_IFDIR | 0o755},
+	"Contents/Resources/added/empty":                         {mode: fs.ModeDir | 0o755},
 	"Contents/Resources/added/new.txt":                       {content: []byte("new"), mode: 0o644},
 	"Contents/Frameworks/Kit.framework/Versions/B/Kit":       {content: edited(framework), mode: 0o755},
 	"Contents/Frameworks/Kit.framework/Versions/B/moved.bin": {content: moved, mode: 0o644},
@@ -87,23 +86,23 @@ func write(t *testing.T, root string, files tree) {
 	for relative, file := range files {
 		path := filepath.Join(root, relative)
 
-		appstest.Must(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		testutil.Must(t, os.MkdirAll(filepath.Dir(path), 0o755))
 
 		switch {
 		case file.link != "":
-			appstest.Must(t, os.Symlink(file.link, path))
+			testutil.Must(t, os.Symlink(file.link, path))
 			continue
-		case file.mode&syscall.S_IFDIR != 0:
-			appstest.Must(t, os.Mkdir(path, 0o755))
+		case file.mode&fs.ModeDir != 0:
+			testutil.Must(t, os.Mkdir(path, 0o755))
 		default:
-			appstest.Must(t, os.WriteFile(path, file.content, 0o644))
+			testutil.Must(t, os.WriteFile(path, file.content, 0o644))
 		}
 
-		appstest.Must(t, syscall.Chmod(path, file.mode&0o7777))
+		testutil.Must(t, os.Chmod(path, file.mode.Perm()))
 	}
 
 	// Sparkle hashes directory modes, which depend on the local umask.
-	appstest.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	testutil.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || !entry.IsDir() {
 			return err
 		}
@@ -112,61 +111,78 @@ func write(t *testing.T, root string, files tree) {
 	}))
 }
 
-func snapshot(t *testing.T, root string) map[string]string {
+func expectTree(t *testing.T, root string, want tree) {
 	t.Helper()
+	remaining := maps.Clone(want)
+	for path := range want {
+		for dir := filepath.Dir(path); dir != "."; dir = filepath.Dir(dir) {
+			remaining[dir] = entry{mode: fs.ModeDir | 0o755}
+		}
+	}
 
-	entries := map[string]string{}
-
-	appstest.Must(t, filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || path == root {
+	files := os.DirFS(root)
+	testutil.Must(t, fs.WalkDir(files, ".", func(path string, file fs.DirEntry, err error) error {
+		if err != nil || path == "." {
 			return err
 		}
 
-		info, err := entry.Info()
+		expected, ok := remaining[path]
+		if !ok {
+			return fmt.Errorf("unexpected %s in %s", path, root)
+		}
+		delete(remaining, path)
+
+		if expected.link != "" {
+			link, err := fs.ReadLink(files, path)
+			if err == nil && link != expected.link {
+				return fmt.Errorf("%s links to %q, want %q", path, link, expected.link)
+			}
+			return err
+		}
+
+		info, err := file.Info()
 		if err != nil {
 			return err
 		}
-
-		described := info.Mode().String()
-
-		switch {
-		case info.Mode().IsRegular():
-			content, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-
-			described += " " + base64.StdEncoding.EncodeToString(content)
-		case info.Mode()&fs.ModeSymlink != 0:
-			link, err := os.Readlink(path)
-			if err != nil {
-				return err
-			}
-
-			described = "-> " + link
+		if info.Mode() != expected.mode {
+			return fmt.Errorf("%s mode %s, want %s", path, info.Mode(), expected.mode)
+		}
+		if file.IsDir() {
+			return nil
 		}
 
-		entries[strings.TrimPrefix(path, root)] = described
-
-		return nil
+		data, err := fs.ReadFile(files, path)
+		if err == nil && !bytes.Equal(data, expected.content) {
+			return fmt.Errorf("wrong contents in %s (%d bytes, expected %d)", path, len(data), len(expected.content))
+		}
+		return err
 	}))
-
-	return entries
+	if len(remaining) > 0 {
+		t.Fatalf("missing from %s: %v", root, slices.Sorted(maps.Keys(remaining)))
+	}
 }
 
-func TestApplyMakesTheRelease(t *testing.T) {
+func TestApplySparkleDeltas(t *testing.T) {
 	for _, name := range []string{"v3-lz4", "v3-lzfse", "v4-lzma", "v4-zlib"} {
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			work := t.TempDir()
-			installed, release, replacement := filepath.Join(work, "installed.app"), filepath.Join(work, "release.app"), filepath.Join(work, "replacement.app")
-
+			installed, cut := filepath.Join(work, "installed.app"), filepath.Join(work, "cut.delta")
 			write(t, installed, before)
-			write(t, release, after)
-			appstest.Must(t, delta.Apply(t.Context(), installed, filepath.Join("testdata", name+".delta"), replacement))
-
-			if got, want := snapshot(t, replacement), snapshot(t, release); !maps.Equal(got, want) {
-				t.Fatalf("got %v, want %v", got, want)
+			archive := filepath.Join("testdata", name+".delta")
+			content, err := os.ReadFile(archive)
+			testutil.Must(t, err)
+			testutil.Must(t, os.WriteFile(cut, content[:len(content)/2], 0o644))
+			err = delta.Apply(t.Context(), installed, cut, filepath.Join(work, "partial.app"))
+			if err == nil || err.Error() != "The delta is corrupt." {
+				t.Fatalf("truncated patch: %v", err)
 			}
+			expectTree(t, installed, before)
+
+			replacement := filepath.Join(work, "replacement.app")
+			testutil.Must(t, delta.Apply(t.Context(), installed, archive, replacement))
+			expectTree(t, replacement, after)
+			expectTree(t, installed, before)
 		})
 	}
 }
@@ -176,36 +192,11 @@ func TestApplyRefusesAnotherBuild(t *testing.T) {
 	installed := filepath.Join(work, "installed.app")
 
 	write(t, installed, before)
-	appstest.Must(t, os.Chmod(filepath.Join(installed, "Contents/Resources/kept.txt"), 0o600))
+	testutil.Must(t, os.Chmod(filepath.Join(installed, "Contents/Resources/kept.txt"), 0o600))
 
 	err := delta.Apply(t.Context(), installed, "testdata/v4-lzma.delta", filepath.Join(work, "replacement.app"))
 	if err == nil || err.Error() != "The delta doesn't patch the installed build." {
 		t.Fatalf("got %v", err)
-	}
-}
-
-func TestApplyRejectsADeltaThatEndsEarly(t *testing.T) {
-	for _, name := range []string{"v3-lz4", "v3-lzfse", "v4-lzma", "v4-zlib"} {
-		t.Run(name, func(t *testing.T) {
-			work := t.TempDir()
-			installed, cut := filepath.Join(work, "installed.app"), filepath.Join(work, "cut.delta")
-
-			write(t, installed, before)
-			original := snapshot(t, installed)
-
-			content, err := os.ReadFile(filepath.Join("testdata", name+".delta"))
-			appstest.Must(t, err)
-			appstest.Must(t, os.WriteFile(cut, content[:len(content)*5/9], 0o644))
-
-			err = delta.Apply(t.Context(), installed, cut, filepath.Join(work, "replacement.app"))
-			if err == nil || err.Error() != "The delta is corrupt." {
-				t.Fatalf("got %v", err)
-			}
-
-			if !maps.Equal(snapshot(t, installed), original) {
-				t.Fatal("the installed app changed")
-			}
-		})
 	}
 }
 
@@ -216,7 +207,7 @@ func compress(t *testing.T, operation string, content []byte) []byte {
 	command.Stdin = bytes.NewReader(content)
 
 	output, err := command.Output()
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 
 	return output
 }
@@ -225,7 +216,7 @@ func TestApplyStaysInsideTheApp(t *testing.T) {
 	const extract = 2
 
 	content, err := os.ReadFile("testdata/v4-zlib.delta")
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 
 	// Sparkle v4 stores 4 version bytes, two 20-byte hashes and an 8-byte creation date.
 	header := compress(t, "-decode", content[6:])[:52]
@@ -261,17 +252,16 @@ func TestApplyStaysInsideTheApp(t *testing.T) {
 			installed, forged, outside := filepath.Join(work, "installed.app"), filepath.Join(work, "forged.delta"), filepath.Join(work, "outside")
 
 			write(t, installed, before)
-			appstest.Must(t, os.Mkdir(outside, 0o755))
-			appstest.Must(t, os.WriteFile(forged, forge(outside, test.paths...), 0o644))
+			testutil.Must(t, os.Mkdir(outside, 0o755))
+			testutil.Must(t, os.WriteFile(forged, forge(outside, test.paths...), 0o644))
 
 			err := delta.Apply(t.Context(), installed, forged, filepath.Join(work, "replacement.app"))
 			if err == nil || err.Error() != test.message {
 				t.Fatalf("got %v", err)
 			}
 
-			if planted := snapshot(t, outside); len(planted) > 0 {
-				t.Fatalf("planted %v", planted)
-			}
+			expectTree(t, outside, tree{})
+			expectTree(t, installed, before)
 		})
 	}
 }

@@ -1,7 +1,6 @@
 package feeds
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +8,7 @@ import (
 	"time"
 
 	"github.com/theBucky/eggy/internal/apps/bundle"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func TestPickArchive(t *testing.T) {
@@ -37,39 +37,31 @@ func TestPickArchive(t *testing.T) {
 }
 
 func TestGenericFeedReadsTheRelease(t *testing.T) {
-	info := `version: 2.0.0
+	const info = `version: 2.0.0
 files:
   - url: App.zip
     sha512: YQ==
     size: 10
 releaseDate: 2025-07-01T10:00:00.000Z
 `
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, info) }))
+	mux := http.NewServeMux()
+	mux.HandleFunc("/updates/latest-mac.yml", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, info) })
+	mux.HandleFunc("/updates/beta-mac.yml", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, "version: 2.0.0") })
+	server := httptest.NewServer(mux)
 	defer server.Close()
 
-	feed, err := genericFeed(bundle.Bundle{Version: "1.0.0"}, server.URL+"/updates", "latest")
-	if err != nil {
-		t.Fatal(err)
-	}
-
+	app := bundle.Bundle{Version: "1.0.0"}
+	feed, err := genericFeed(app, server.URL+"/updates", "latest")
+	testutil.Must(t, err)
 	updates, err := feed.Check(t.Context())
-	if err != nil || len(updates) != 1 {
-		t.Fatalf("got %+v, %v", updates, err)
-	}
+	expectRelease(t, updates, err, &Release{
+		Version: "2.0.0", Build: "2.0.0",
+		Date: time.Date(2025, 7, 1, 10, 0, 0, 0, time.UTC),
+		URL:  server.URL + "/updates/App.zip", Size: 10,
+	}, "")
 
-	if want := (Release{
-		Version: "2.0.0",
-		Build:   "2.0.0",
-		Date:    time.Date(2025, 7, 1, 10, 0, 0, 0, time.UTC),
-		URL:     server.URL + "/updates/App.zip",
-		Size:    10,
-	}); updates[0].Release != want {
-		t.Fatalf("got %+v, want %+v", updates[0].Release, want)
-	}
-
-	info = "version: 2.0.0"
-
-	if _, err := feed.Check(t.Context()); !errors.Is(err, errMalformed) {
-		t.Fatalf("a feed without files gives %v", err)
-	}
+	beta, err := genericFeed(app, server.URL+"/updates/", "beta")
+	testutil.Must(t, err)
+	updates, err = beta.Check(t.Context())
+	expectRelease(t, updates, err, nil, "The update feed is malformed.")
 }

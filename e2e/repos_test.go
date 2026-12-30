@@ -4,83 +4,43 @@ package e2e
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
-	"github.com/theBucky/eggy/internal/apps/appstest"
+	"github.com/theBucky/eggy/internal/repos/repotest"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
-func git(t *testing.T, dir string, args ...string) {
-	t.Helper()
-
-	cmd := exec.Command("git", append([]string{"-c", "user.name=Ada", "-c", "user.email=ada@example.com"}, args...)...)
-	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null")
-
-	if output, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git %q: %v\n%s", args, err, output)
-	}
-}
-
-func publish(t *testing.T, repo, content string) {
-	t.Helper()
-	appstest.Must(t, os.WriteFile(filepath.Join(repo, "notes.txt"), []byte(content), 0o644))
-	git(t, repo, "add", "--all")
-	git(t, repo, "commit", "--message", "Write "+content)
-	git(t, repo, "push", "origin", "HEAD:main")
-}
-
-func expectNotes(t *testing.T, repo, want string) {
-	t.Helper()
-
-	if notes, err := os.ReadFile(filepath.Join(repo, "notes.txt")); err != nil || string(notes) != want {
-		t.Fatalf("the working tree holds %q, %v; want %q", notes, err, want)
-	}
-}
-
-func cloneBehind(t *testing.T, home string) string {
-	t.Helper()
-
-	theirs, mine := filepath.Join(home, "theirs"), filepath.Join(home, "repo/work/mine")
-
-	git(t, home, "init", "--bare", "--initial-branch", "main", "origin.git")
-	git(t, home, "clone", "origin.git", "theirs")
-	publish(t, theirs, "first")
-	appstest.Must(t, os.MkdirAll(filepath.Dir(mine), 0o755))
-	git(t, home, "clone", "origin.git", mine)
-	publish(t, theirs, "second")
-
-	return mine
-}
-
 func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
-	home := appstest.MakeHome(t)
-	mine := cloneBehind(t, home)
+	t.Parallel()
+	home := testutil.Home(t)
+	mine, origin := repotest.Pair(t, filepath.Join(home, "repo/work"))
+	repotest.Commit(t, origin, "notes.txt", "second")
 	page := openEggy(t, home)
 
-	page.click(t, "Check")
-	page.see(t, "heading", "1 upgrade waiting")
-	expectNotes(t, mine, "first")
+	page.checkOneUpgrade(t)
+	testutil.ExpectFile(t, filepath.Join(mine, "notes.txt"), "first")
 
 	page.clickRow(t, "1 behind")
 	page.click(t, "Pull")
 	page.see(t, "text", "Up to date")
-	expectNotes(t, mine, "second")
+	testutil.ExpectFile(t, filepath.Join(mine, "notes.txt"), "second")
 
-	page.click(t, "Write second")
+	page.click(t, "notes.txt: second")
 	page.click(t, "notes.txt")
 	page.see(t, "text", "second")
 
-	appstest.Must(t, os.Rename(mine, mine+"-moved"))
-	page.click(t, "Write first")
+	testutil.Must(t, os.Rename(mine, mine+"-moved"))
+	page.click(t, "notes.txt: first")
 	page.see(t, "alert", "Couldn't read the commit")
 }
 
 func TestPullKeepsLocalChanges(t *testing.T) {
-	home := appstest.MakeHome(t)
-	mine := cloneBehind(t, home)
-	appstest.Must(t, os.WriteFile(filepath.Join(mine, "notes.txt"), []byte("mine"), 0o644))
+	t.Parallel()
+	home := testutil.Home(t)
+	mine, origin := repotest.Pair(t, filepath.Join(home, "repo/work"))
+	repotest.Commit(t, origin, "notes.txt", "second")
+	repotest.Write(t, mine, "notes.txt", "mine")
 
 	page := openEggy(t, home)
 
@@ -89,21 +49,18 @@ func TestPullKeepsLocalChanges(t *testing.T) {
 	page.click(t, "Pull")
 	page.see(t, "alert", "Pull failed")
 	page.see(t, "text", "1 behind")
-	expectNotes(t, mine, "mine")
+	testutil.ExpectFile(t, filepath.Join(mine, "notes.txt"), "mine")
 }
 
 func TestUpgradeAllLeavesDivergedBranchesToAnExplicitRebase(t *testing.T) {
-	home := appstest.MakeHome(t)
-	behind := cloneBehind(t, home)
-	diverged := filepath.Join(home, "repo/work/diverged")
-
-	git(t, home, "clone", "origin.git", diverged)
-	git(t, diverged, "reset", "--hard", "HEAD~1")
-	appstest.Must(t, os.WriteFile(filepath.Join(diverged, "mine.txt"), []byte("mine"), 0o644))
-	git(t, diverged, "add", "--all")
-	git(t, diverged, "commit", "--message", "Write mine")
-	git(t, diverged, "config", "user.name", "Ada")
-	git(t, diverged, "config", "user.email", "ada@example.com")
+	t.Parallel()
+	home := testutil.Home(t)
+	root := filepath.Join(home, "repo/work")
+	behind, origin := repotest.Pair(t, root)
+	diverged := filepath.Join(root, "diverged")
+	repotest.Clone(t, origin, diverged)
+	repotest.Commit(t, origin, "notes.txt", "second")
+	repotest.Commit(t, diverged, "mine.txt", "mine")
 
 	page := openEggy(t, home)
 
@@ -111,10 +68,11 @@ func TestUpgradeAllLeavesDivergedBranchesToAnExplicitRebase(t *testing.T) {
 	page.see(t, "heading", "2 upgrades waiting")
 	page.click(t, "Upgrade all")
 	page.see(t, "heading", "1 item needs attention")
-	expectNotes(t, behind, "second")
-	expectNotes(t, diverged, "first")
+	testutil.ExpectFile(t, filepath.Join(behind, "notes.txt"), "second")
+	testutil.ExpectFile(t, filepath.Join(diverged, "notes.txt"), "first")
 
 	page.click(t, "Rebase")
 	page.see(t, "heading", "Everything is up to date")
-	expectNotes(t, diverged, "second")
+	testutil.ExpectFile(t, filepath.Join(diverged, "notes.txt"), "second")
+	testutil.ExpectFile(t, filepath.Join(diverged, "mine.txt"), "mine")
 }

@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
-	"testing/quick"
 	"time"
+
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 var (
@@ -27,14 +29,15 @@ func buildOf(t *testing.T, items, installed string, on mac) string {
 	t.Helper()
 
 	offers, err := findOffers(feedOf(items), source, installed, on)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	if len(offers) == 0 {
 		return ""
 	}
 
+	if len(offers) != 1 {
+		t.Fatalf("expected a single full update, got %+v", offers)
+	}
 	return offers[0].release.Build
 }
 
@@ -51,9 +54,7 @@ func TestFindOffersReadsReleaseAndDeltaForInstalledBuild(t *testing.T) {
 			<enclosure url="/100.delta" length="10" sparkle:deltaFrom="100" sparkle:edSignature="patch"/>
 		</sparkle:deltas>
 	</item>`), source, "100", thisMac)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	for index := range offers {
 		offers[index].release.Date = offers[index].release.Date.UTC()
@@ -93,22 +94,26 @@ func TestFindOffersDecodesTheDeclaredEncoding(t *testing.T) {
 	)
 
 	offers, err := findOffers(feed, source, "100", thisMac)
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
+	if len(offers) != 1 {
+		t.Fatalf("expected one offer, got %+v", offers)
+	}
 	if notes := offers[0].release.Notes; notes == nil || notes.Content != "Café" {
 		t.Fatalf("got %+v", notes)
 	}
 }
 
 func TestFindOffersTakesNewestBuildAboveInstalled(t *testing.T) {
+	if got := buildOf(t, itemOf(200, "")+itemOf(100, ""), "200", thisMac); got != "" {
+		t.Fatalf("installed build offered again: %s", got)
+	}
 	newestWins := func(first uint8, rest []uint8, installed uint8) bool {
 		builds := append(rest, first)
-		items := ""
+		var items strings.Builder
 
 		for _, build := range builds {
-			items += itemOf(build, "")
+			items.WriteString(itemOf(build, ""))
 		}
 
 		expected := ""
@@ -116,12 +121,10 @@ func TestFindOffersTakesNewestBuildAboveInstalled(t *testing.T) {
 			expected = fmt.Sprint(newest)
 		}
 
-		return buildOf(t, items, fmt.Sprint(installed), thisMac) == expected
+		return buildOf(t, items.String(), fmt.Sprint(installed), thisMac) == expected
 	}
 
-	if err := quick.Check(newestWins, nil); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Check(t, 100, newestWins)
 }
 
 func TestFindOffersPassesOverBuildsForOthers(t *testing.T) {

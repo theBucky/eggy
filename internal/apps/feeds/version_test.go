@@ -6,7 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"testing/quick"
+
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 type versionText string
@@ -35,9 +36,7 @@ func TestCompareOrdersVersionsConsistently(t *testing.T) {
 		return ab+ba == 0 && (ab > 0 || bc > 0 || ac <= 0)
 	}
 
-	if err := quick.Check(consistent, &quick.Config{MaxCount: 10_000}); err != nil {
-		t.Fatal(err)
-	}
+	testutil.Check(t, 10_000, consistent)
 }
 
 func TestCompareRanksAsSparkleDoes(t *testing.T) {

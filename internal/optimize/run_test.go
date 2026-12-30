@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/apptest"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
@@ -21,19 +22,17 @@ func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
 	states := filepath.Join(home, "Library/Saved Application State")
 	settings := filepath.Join(home, "Library/Preferences")
 	lists := filepath.Join(home, "Library/Application Support/com.apple.sharedfilelist")
-	month := 30 * 24 * time.Hour
+	cutoff := time.Now().Add(-30 * 24 * time.Hour)
 
-	for name, age := range map[string]time.Duration{
-		"old.savedState":    month + time.Hour,
-		"recent.savedState": month - time.Hour,
-		"old.other":         month + time.Hour,
+	for name, offset := range map[string]time.Duration{
+		"old.savedState":    -time.Hour,
+		"recent.savedState": time.Hour,
+		"old.other":         -time.Hour,
 	} {
 		path := filepath.Join(states, name)
 		write(t, filepath.Join(path, "data"), "", 0o644)
 
-		if err := os.Chtimes(path, time.Time{}, time.Now().Add(-age)); err != nil {
-			t.Fatal(err)
-		}
+		testutil.Must(t, os.Chtimes(path, time.Time{}, cutoff.Add(offset)))
 	}
 
 	write(t, filepath.Join(settings, "org.example.valid.plist"), valid, 0o644)
@@ -48,12 +47,10 @@ func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
 
 	var updates []Update
 
-	err := run(t.Context(), []Optimization{SavedStates, Preferences, SharedFileLists}, func(update Update) {
+	err := run(t.Context(), []Optimization{SharedFileLists, Preferences, SavedStates, Preferences}, func(update Update) {
 		updates = append(updates, update)
 	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	testutil.Must(t, err)
 
 	if want := []Update{
 		{Optimization: SavedStates},
@@ -72,7 +69,7 @@ func TestRunTrashesOnlyWhatIsOldOrBroken(t *testing.T) {
 		filepath.Join(settings, "ByHost/org.example.host.plist"),
 		filepath.Join(lists, "corrupt.sfl3"),
 	}; !slices.Equal(apptest.Trashed(), want) {
-		t.Errorf("trashed %q", apptest.Trashed())
+		t.Errorf("trashed %q, want %q", apptest.Trashed(), want)
 	}
 }
 
@@ -91,9 +88,16 @@ func TestLaunchAgentsReportsMissingPrograms(t *testing.T) {
 		write(t, filepath.Join(home, "Library/LaunchAgents", name+".plist"), `<plist version="1.0"><dict>`+keys+`</dict></plist>`, 0o644)
 	}
 
+	apptest.Reset()
 	outcome, err := launchAgents(t.Context())
 
 	if want := (Outcome{Status: Attention, Message: "gone runs a program that is gone.", Review: ReviewLaunchAgents}); err != nil || outcome != want {
 		t.Fatalf("got %+v, %v", outcome, err)
+	}
+	if trashed := apptest.Trashed(); len(trashed) != 0 {
+		t.Errorf("reported agents should be left in place, trashed %v", trashed)
+	}
+	if _, err := os.Stat(filepath.Join(home, "Library/LaunchAgents/gone.plist")); err != nil {
+		t.Fatal(err)
 	}
 }

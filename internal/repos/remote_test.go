@@ -1,8 +1,25 @@
 package repos
 
-import "testing"
+import (
+	"net/url"
+	"testing"
 
-func TestPagesOf(t *testing.T) {
+	"github.com/theBucky/eggy/internal/testutil"
+)
+
+func TestRemoteCredentialsNeverReachBrowserLinks(t *testing.T) {
+	check := func(user, password string) bool {
+		remote := url.URL{
+			Scheme: "https", Host: "example.com", User: url.UserPassword(user, password),
+			Path: "/team/project name.git", RawQuery: "key=secret", Fragment: "branch",
+		}
+		repo, commits := pagesOf(remote.String())
+		return repo == "https://example.com/team/project%20name" && commits == "https://example.com/team/project%20name/commit/"
+	}
+	testutil.Check(t, 100, check)
+}
+
+func TestRemotePagesFollowHostAndTransport(t *testing.T) {
 	for _, test := range []struct{ remote, repo, commits string }{
 		{"https://github.com/a/b.git", "https://github.com/a/b", "https://github.com/a/b/commit/"},
 		{"https://user:token@github.com/a/b", "https://github.com/a/b", "https://github.com/a/b/commit/"},

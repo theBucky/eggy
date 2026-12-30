@@ -1,47 +1,55 @@
 package web_test
 
 import (
-	"fmt"
-	"io"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
-	"github.com/theBucky/eggy/internal/apps/appstest"
 	"github.com/theBucky/eggy/internal/apps/web"
+	"github.com/theBucky/eggy/internal/testutil"
 )
 
 func send(t *testing.T, address string) (*http.Response, error) {
 	t.Helper()
 
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, address+"?key=license", nil)
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 
 	return web.Server{Name: "The server"}.Send(request)
 }
 
-func TestSendKeepsTheAddressToItself(t *testing.T) {
-	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, r.Header.Get("Referer"))
+func TestRedirectDoesNotForwardTheLicense(t *testing.T) {
+	other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if referrer := r.Referer(); referrer != "" {
+			t.Errorf("redirect exposed %q", referrer)
+		}
 	}))
 	defer other.Close()
 
 	origin := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
 	defer origin.Close()
 
-	gone := httptest.NewServer(nil)
-	gone.Close()
-
 	response, err := send(t, origin.URL)
-	appstest.Must(t, err)
+	testutil.Must(t, err)
 	defer response.Body.Close()
 
-	if referrer, err := io.ReadAll(response.Body); err != nil || len(referrer) > 0 {
-		t.Errorf("the redirect passed on %q, %v", referrer, err)
+	if got := response.Request.URL.String(); got != other.URL {
+		t.Fatalf("redirect landed at %q, want %q", got, other.URL)
 	}
+}
 
-	if _, err := send(t, gone.URL); err == nil || strings.Contains(err.Error(), "license") {
-		t.Errorf("a server that is gone gives %v", err)
+func TestFailuresNeverIncludeTheLicense(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	response, err := send(t, server.URL)
+	server.Close()
+	if response != nil || !errors.Is(err, web.StatusError{Server: "The server", Code: http.StatusNotFound}) {
+		t.Fatalf("missing update: got %v, %v; want HTTP 404", response, err)
+	}
+	response, err = send(t, server.URL)
+	if _, wrapped := errors.AsType[*url.Error](err); response != nil || err == nil || wrapped || strings.Contains(err.Error(), "license") {
+		t.Fatalf("disconnected server: got %v, %v; want a failure with no request URL", response, err)
 	}
 }

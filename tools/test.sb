@@ -1,0 +1,11 @@
+(version 1)
+(allow default)
+(deny process-exec* (literal "/usr/bin/hdiutil"))
+; The sandbox blocks setuid programs such as ps by default.
+(allow process-exec* (with no-sandbox) (literal "/bin/ps"))
+
+; The preferences daemon ignores the app's HOME.
+(if (param "APP")
+    (begin
+        (deny file-read* (subpath "/Applications"))
+        (deny user-preference-write)))
