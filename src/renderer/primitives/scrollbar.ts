@@ -21,14 +21,6 @@ const AXES = {
   }
 } as const
 
-let anchors = 0
-
-function anchorOf(element: HTMLElement): string {
-  element.style.anchorName ||= `--scroller-${++anchors}`
-
-  return element.style.anchorName
-}
-
 function div(className: string): HTMLElement {
   const element = document.createElement('div')
 
@@ -46,8 +38,6 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
   scroller.style.scrollbarWidth = 'none'
   frame.ariaHidden = 'true'
   frame.dataset.axis = axis
-  frame.style.setProperty('--port', anchorOf(port))
-  frame.style.setProperty('--scroller', anchorOf(scroller))
   bar.append(thumb)
   frame.append(bar)
   port.after(frame)
@@ -57,7 +47,19 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
     { timeline: new ScrollTimeline({ source: scroller, axis }), fill: 'both' }
   )
 
+  // Beside a scroll-driven animation, CSS anchor positioning keeps WebKit rendering while idle.
+  function place(): void {
+    const box = port.getBoundingClientRect()
+    const { left, width } = scroller.getBoundingClientRect()
+
+    frame.style.top = `${port.offsetTop}px`
+    frame.style.left = `${port.offsetLeft + left - box.left}px`
+    frame.style.width = `${width}px`
+    frame.style.setProperty('--port-height', `${box.height}px`)
+  }
+
   const resized = new ResizeObserver(() => {
+    place()
     bar.hidden = scroller[seen] >= scroller[whole]
     thumb.style.setProperty('--share', String(scroller[seen] / scroller[whole]))
   })
@@ -65,7 +67,7 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
   function observe(): void {
     resized.disconnect()
 
-    for (const element of [scroller, ...scroller.children]) {
+    for (const element of new Set([port, scroller, ...scroller.children])) {
       resized.observe(element)
     }
   }
@@ -79,6 +81,7 @@ function mountScrollbar(axis: keyof typeof AXES, scroller: HTMLElement, port: HT
 
   scroller.addEventListener('scroll', () => {
     clearTimeout(idle)
+    place()
     bar.dataset.scrolling = ''
     idle = setTimeout(() => delete bar.dataset.scrolling, 700)
   })

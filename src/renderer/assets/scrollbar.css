@@ -1,17 +1,14 @@
 @layer components {
   .scrollbar-frame {
     position: absolute;
-    top: anchor(var(--port) top);
-    right: anchor(var(--scroller) right);
-    bottom: anchor(var(--port) bottom);
-    left: anchor(var(--scroller) left);
     z-index: 10;
+    height: var(--port-height);
     container-type: size;
     overflow: clip;
     pointer-events: none;
 
     &[data-axis='x'] {
-      bottom: calc(anchor(var(--port) bottom) - var(--spacing-scrollbar));
+      height: calc(var(--port-height) + var(--spacing-scrollbar));
     }
   }
 
