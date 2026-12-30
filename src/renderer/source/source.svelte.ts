@@ -4,8 +4,7 @@ type Phase = 'idle' | 'scanning' | 'checking'
 
 export abstract class Source<Entry extends { id: string } = { id: string }> {
   entries = $state<Array<Entry>>([])
-  #phase = $state<Phase>('idle')
-  #listed = false
+  #phase = $state<Phase>('scanning')
   scanning = $derived(this.#phase === 'scanning')
   checking = $derived(this.#phase !== 'idle')
   checked = $derived(this.count('unknown') === 0)
@@ -60,18 +59,20 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
   async scan(): Promise<void> {
     this.#phase = 'scanning'
     this.entries = []
-    await this.#list()
+    await this.list()
     this.#phase = 'idle'
   }
 
   async refresh(): Promise<void> {
-    this.#phase = this.#listed ? 'checking' : 'scanning'
+    if (this.#phase === 'idle') {
+      this.#phase = 'checking'
+    }
 
     for (const entry of this.entries) {
       this.clear(entry)
     }
 
-    await this.#list()
+    await this.list()
     this.#phase = 'checking'
     await this.check()
     this.#phase = 'idle'
@@ -97,11 +98,6 @@ export abstract class Source<Entry extends { id: string } = { id: string }> {
 
   protected async check(): Promise<void> {
     await Promise.all(this.entries.map((entry) => this.recheck(entry)))
-  }
-
-  async #list(): Promise<void> {
-    await this.list()
-    this.#listed = true
   }
 
   #isListed(entry: Entry): boolean {

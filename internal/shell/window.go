@@ -4,15 +4,17 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/egoist/mygo"
 )
 
 const (
-	stateKey   = "main"
-	statesFile = "window-state.json"
-	minWidth   = 1150
-	minHeight  = 760
+	stateKey       = "main"
+	statesFile     = "window-state.json"
+	minWidth       = 1150
+	minHeight      = 760
+	revealDeadline = time.Second
 )
 
 func Open(s *Service) {
@@ -38,7 +40,6 @@ func Open(s *Service) {
 	installMenu(window)
 	installContextMenu(window)
 
-	window.OnReadyToShow(window.Show)
 	window.OnClose(func(e *mygo.CloseEvent) {
 		if !e.Quitting {
 			e.PreventDefault()
@@ -46,6 +47,11 @@ func Open(s *Service) {
 		}
 	})
 	mygo.App.OnActivate(func(bool) { window.Show() })
+
+	// WebKit paints only in windows on screen, so the page paints its first frame unseen.
+	window.SetOpacity(0)
+	window.Show()
+	time.AfterFunc(revealDeadline, s.Reveal)
 }
 
 type windowStates struct {

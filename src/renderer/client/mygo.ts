@@ -198,6 +198,7 @@ export const ShellService = {
   move: bind<[number], void>("ShellService.Move", (share: number) => [share]),
   planCollapse: bind<[], number>("ShellService.PlanCollapse", () => []),
   planExpansion: bind<[number], number>("ShellService.PlanExpansion", (width: number) => [width]),
+  reveal: bind<[], void>("ShellService.Reveal", () => []),
   setTheme: bind<[ThemeSource], void>("ShellService.SetTheme", (theme: ThemeSource) => [theme]),
 } as const;
 

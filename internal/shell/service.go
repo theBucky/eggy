@@ -30,6 +30,8 @@ func (s *Service) Launch() (Launch, error) {
 	return Launch{Home: home, Theme: mygo.Theme.Source()}, err
 }
 
+func (s *Service) Reveal() { s.pane.window.SetOpacity(1) }
+
 func (s *Service) PlanExpansion(width int) (change int) {
 	mygo.RunOnMain(func() { change = s.pane.planExpansion(width) })
 
