@@ -16,6 +16,10 @@ function importing(filename: string, code: string): RuleTester.ValidTestCase {
 const feature = 'src/renderer/features/apps/apps.svelte.ts'
 
 const allowed = [
+  importing(feature, "import './detail.svelte'"),
+  importing(feature, "import '$source/status'"),
+  importing(feature, "import 'svelte/events'"),
+  importing('src/renderer/shell/view.ts', "import '$features/repos/pool'"),
   importing('src/renderer/source/status.ts', "import '$client/failure'"),
   importing('src/renderer/primitives/page.svelte', "import '$primitives/utils'")
 ]
@@ -33,6 +37,9 @@ const crossing = [
   importing(feature, "await import('../repos/pool')"),
   importing(feature, "import.meta.glob('../repos/*.ts')"),
   importing(feature, "require('node:fs')"),
+  importing(feature, "import '$client/../shell/view'"),
+  importing(feature, 'await import(`../repos/pool`)'),
+  importing(feature, "import.meta.glob(['./*.ts', '../repos/*.ts'])"),
   importing('src/renderer/source/status.ts', "import '$features/apps/apps.svelte'"),
   importing('src/renderer/client/paths.ts', "import '$primitives/format'"),
   importing('src/renderer/primitives/format.ts', "import '$client/mygo'")
