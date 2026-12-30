@@ -160,6 +160,11 @@ func (p *page) click(t *testing.T, button string) {
 	p.until(t, "click", "button", button)
 }
 
+func (p *page) clickRow(t *testing.T, text string) {
+	t.Helper()
+	p.until(t, "clickRow", "text", text)
+}
+
 func (p *page) navigate(t *testing.T, button string) {
 	t.Helper()
 	p.until(t, "navigate", "button", button)

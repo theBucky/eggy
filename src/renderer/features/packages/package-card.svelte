@@ -3,12 +3,17 @@
   import { clauses } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
   import ListNote from '$primitives/list-note.svelte'
-  import { Item, ItemContent, ItemDescription, ItemTitle } from '$primitives/ui/item'
+  import { Item, ItemContent, ItemDescription } from '$primitives/ui/item'
   import RowStep from '$source/row-step.svelte'
+  import RowTitle from '$source/row-title.svelte'
   import StandingNote from '$source/standing-note.svelte'
   import type { Entry, Packages } from './packages.svelte'
 
-  let { packages, locked }: { packages: Packages; locked: boolean } = $props()
+  let {
+    packages,
+    locked,
+    onselect
+  }: { packages: Packages; locked: boolean; onselect: (id: string) => void } = $props()
 </script>
 
 <ListCard title="Packages">
@@ -26,7 +31,7 @@
   {@const { package: pkg, task } = entry}
   <Item role="listitem">
     <ItemContent>
-      <ItemTitle><span class="truncate-fade">{pkg.name}</span></ItemTitle>
+      <RowTitle name={pkg.name} onselect={() => onselect(entry.id)} />
       <ItemDescription>
         {#if task?.status === 'failed'}
           <FailureText message={task.message} />

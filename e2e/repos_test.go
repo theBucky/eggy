@@ -60,10 +60,10 @@ func TestPullBringsNewCommitsIntoTheWorkingTree(t *testing.T) {
 	page := openEggy(t, home)
 
 	page.click(t, "Check")
-	page.see(t, "text", "1 behind")
+	page.see(t, "heading", "1 upgrade waiting")
 	expectNotes(t, mine, "first")
 
-	page.click(t, "mine")
+	page.clickRow(t, "1 behind")
 	page.click(t, "Pull")
 	page.see(t, "text", "Up to date")
 	expectNotes(t, mine, "second")

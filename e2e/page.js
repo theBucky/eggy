@@ -38,14 +38,21 @@ globalThis.page = {
   click(role, text, root) {
     const element = this.find(role, text, root)
 
-    if (!element || element.disabled) {
-      return false
-    }
+    return Boolean(element) && !element.disabled && this.press(element, element)
+  },
 
+  clickRow(role, text) {
+    const element = this.find(role, text)
+    const row = element?.closest('[role=listitem]')
+
+    return Boolean(row) && this.press(element, row)
+  },
+
+  press(element, scope) {
     const { x, y, width, height } = element.getBoundingClientRect()
     const target = document.elementFromPoint(x + width / 2, y + height / 2)
 
-    if (!element.contains(target)) {
+    if (!scope.contains(target)) {
       return false
     }
 

@@ -17,7 +17,7 @@
 {#if step?.status === 'action'}
   {#if !locked}
     <ItemActions>
-      <div class="grid min-w-22">
+      <div class="relative z-2 grid min-w-22">
         <Button variant="secondary" onclick={step.run}>{step.label}</Button>
       </div>
     </ItemActions>

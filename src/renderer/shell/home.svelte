@@ -95,7 +95,11 @@
 
   <AppCard {apps} locked={sources.refreshing} onselect={(id) => onselect({ page: 'app', id })} />
   {#if packages.installed}
-    <PackageCard {packages} locked={sources.refreshing} />
+    <PackageCard
+      {packages}
+      locked={sources.refreshing}
+      onselect={(id) => onselect({ page: 'package', id })}
+    />
   {/if}
   <RepoCard {repos} locked={sources.refreshing} onselect={(id) => onselect({ page: 'repo', id })} />
 </Page>

@@ -3,8 +3,9 @@
   import FailureText from '$primitives/failure-text.svelte'
   import { clauses, megabytes } from '$primitives/format'
   import ListCard from '$primitives/list-card.svelte'
-  import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '$primitives/ui/item'
+  import { Item, ItemContent, ItemDescription, ItemMedia } from '$primitives/ui/item'
   import RowStep from '$source/row-step.svelte'
+  import RowTitle from '$source/row-title.svelte'
   import StandingNote from '$source/standing-note.svelte'
   import { failureOf, labelOf, releaseOf } from './apps.svelte'
   import type { Apps, Entry } from './apps.svelte'
@@ -37,11 +38,7 @@
   <Item role="listitem">
     <ItemMedia><img src={app.icon} alt="" /></ItemMedia>
     <ItemContent>
-      <ItemTitle>
-        <button type="button" class="stretched min-w-0" onclick={() => onselect(entry.id)}>
-          <span class="block truncate-fade">{app.name}</span>
-        </button>
-      </ItemTitle>
+      <RowTitle name={app.name} onselect={() => onselect(entry.id)} />
       <ItemDescription>
         {#if failed}
           <FailureText message={failed.message} />
