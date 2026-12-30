@@ -31,7 +31,7 @@ func Open(s *Service) {
 		TitleBarStyle:        mygo.TitleBarHidden,
 		TrafficLightPosition: &mygo.Point{X: 18, Y: 18},
 		BackgroundColor:      "light-dark(#f5f5f5, #101010)",
-		Page:                 mygo.PageOptions{HighRefreshRate: true},
+		Page:                 mygo.PageOptions{HighRefreshRate: true, BackgroundThrottling: throttling},
 	})
 
 	s.pane.attach(window)
